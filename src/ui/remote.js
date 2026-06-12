@@ -54,8 +54,12 @@
 			} else {
 				this.player.pause();
 			}
+		} else if (code === 37 && event.shiftKey && this.player.playlist().length > 1) {
+			this.player.prev();
 		} else if (code === 37) {
 			this.player.currentTime(Math.max(0, this.player.currentTime() - step));
+		} else if (code === 39 && event.shiftKey && this.player.playlist().length > 1) {
+			this.player.next();
 		} else if (code === 39) {
 			this.player.currentTime(this.player.currentTime() + step);
 		} else if (code === 38) {

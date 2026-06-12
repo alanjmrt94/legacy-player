@@ -607,11 +607,13 @@
 		},
 		playlist: {
 			autoAdvance: true,
-			loop: false
+			loop: false,
+			playOnAdvance: true
 		},
 		memory: {
 			preload: 'none',
 			lazyLoadPolyfills: true,
+			lazyLoadExternalApis: true,
 			maxBufferLength: 30
 		},
 		offline: {
@@ -626,6 +628,7 @@
 			showFullscreen: true,
 			showVolume: true,
 			showProgress: true,
+			showPlaylist: true,
 			largeControls: false,
 			touchFriendly: false
 		}
@@ -772,6 +775,33 @@
 				showVolume: true,
 				showProgress: true,
 				largeControls: true
+			}
+		},
+		'ultra-minimal': {
+			preload: 'none',
+			techOrder: ['native'],
+			features: {
+				hls: false,
+				vimeo: false,
+				codecCheck: false,
+				flash: false
+			},
+			memory: {
+				preload: 'none',
+				lazyLoadPolyfills: true,
+				lazyLoadExternalApis: true,
+				maxBufferLength: 15
+			},
+			ui: {
+				theme: 'minimal',
+				customControls: false,
+				keyboard: false,
+				showFullscreen: false,
+				showVolume: false,
+				showProgress: false,
+				showPlaylist: false,
+				largeControls: false,
+				touchFriendly: false
 			}
 		}
 	};
@@ -2328,6 +2358,7 @@
 		this._listeners = [];
 		this._build();
 		this._bindPlayerEvents();
+		this._updatePlaylistControls();
 	}
 
 	LegacyUIControls.prototype._build = function() {
@@ -2336,6 +2367,18 @@
 		this.root = LegacyUtils.createElement('div', 'lp-controls');
 		this.root.setAttribute('role', 'toolbar');
 		this.root.setAttribute('aria-label', 'Controles de video');
+
+		this.playlistWrap = LegacyUtils.createElement('div', 'lp-playlist-controls');
+		this.btnPrev = this._createButton('lp-btn-prev', 'Anterior en lista', 'prev');
+		this.btnPrev.innerHTML = '&#9664;';
+		this.playlistLabel = LegacyUtils.createElement('span', 'lp-playlist-label');
+		this.playlistLabel.innerHTML = '';
+		this.btnNext = this._createButton('lp-btn-next', 'Siguiente en lista', 'next');
+		this.btnNext.innerHTML = '&#9654;';
+
+		this.playlistWrap.appendChild(this.btnPrev);
+		this.playlistWrap.appendChild(this.playlistLabel);
+		this.playlistWrap.appendChild(this.btnNext);
 
 		this.btnPlay = this._createButton('lp-btn-play', 'Reproducir', 'play');
 		this.timeCurrent = LegacyUtils.createElement('span', 'lp-time lp-time-current');
@@ -2364,6 +2407,7 @@
 
 		this.btnFullscreen = this._createButton('lp-btn-fullscreen', 'Pantalla completa', 'fullscreen');
 
+		this.root.appendChild(this.playlistWrap);
 		this.root.appendChild(this.btnPlay);
 		this.root.appendChild(this.timeCurrent);
 		this.root.appendChild(this.timeSep);
@@ -2404,8 +2448,36 @@
 		return btn;
 	};
 
+	LegacyUIControls.prototype._updatePlaylistControls = function() {
+		var list = this.player.playlist();
+		var index = this.player.playlistIndex();
+		var show = list.length > 1 && this.ui.showPlaylist !== false;
+
+		if (!this.playlistWrap) {
+			return;
+		}
+
+		this.playlistWrap.style.display = show ? 'inline-block' : 'none';
+
+		if (!show) {
+			return;
+		}
+
+		this.playlistLabel.innerHTML = (index + 1) + ' / ' + list.length;
+		this.btnPrev.disabled = index <= 0;
+		this.btnNext.disabled = index >= list.length - 1;
+	};
+
 	LegacyUIControls.prototype._bindControlEvents = function() {
 		var self = this;
+
+		this._on(this.btnPrev, 'click', function() {
+			self.player.prev();
+		});
+
+		this._on(this.btnNext, 'click', function() {
+			self.player.next();
+		});
 
 		this._on(this.btnPlay, 'click', function() {
 			if (self.player.paused()) {
@@ -2462,6 +2534,13 @@
 		this._on(this.el, 'ready', function() {
 			self._updateProgress();
 			self._updateVolume();
+			self._updatePlaylistControls();
+		});
+		this._on(this.el, 'playlistindex', function() {
+			self._updatePlaylistControls();
+		});
+		this._on(this.el, 'src', function() {
+			self._updatePlaylistControls();
 		});
 	};
 
@@ -2517,7 +2596,12 @@
 	};
 
 	LegacyUIControls.prototype.getFocusableElements = function() {
-		var list = [this.btnPlay];
+		var list = [];
+		if (this.playlistWrap && this.playlistWrap.style.display !== 'none') {
+			list.push(this.btnPrev);
+			list.push(this.btnNext);
+		}
+		list.push(this.btnPlay);
 		if (this.ui.showProgress !== false) {
 			list.push(this.progress);
 		}
@@ -2612,8 +2696,12 @@
 			} else {
 				this.player.pause();
 			}
+		} else if (code === 37 && event.shiftKey && this.player.playlist().length > 1) {
+			this.player.prev();
 		} else if (code === 37) {
 			this.player.currentTime(Math.max(0, this.player.currentTime() - step));
+		} else if (code === 39 && event.shiftKey && this.player.playlist().length > 1) {
+			this.player.next();
 		} else if (code === 39) {
 			this.player.currentTime(this.player.currentTime() + step);
 		} else if (code === 38) {
@@ -2691,7 +2779,7 @@
 
 	window.LegacyUIRemote = LegacyUIRemote;
 }(window, window.LegacyUtils));
-/*! @license Legacy Player v0.4.1 MIT License */
+/*! @license Legacy Player v0.5.0 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyNativeTech, LegacyHlsTech, LegacyYouTubeTech, LegacyYouTubeCompatTech, LegacyVimeoTech, LegacyFlashTech, LegacyUIControls, LegacyUIRemote, LegacyOffline) {
 	'use strict';
 
@@ -2722,6 +2810,8 @@
 		this._activeSourceType = null;
 		this._playlist = LegacyUtils.isArray(this.options.playlist) ? this.options.playlist.slice() : [];
 		this._playlistIndex = 0;
+		this._playlistAutoplay = false;
+		this._techListeners = [];
 
 		if (!this.el) {
 			throw new Error('LegacyPlayer: se requiere un elemento contenedor (el).');
@@ -2777,6 +2867,45 @@
 		});
 	};
 
+	LegacyPlayer.prototype._shouldAutoplayPlaylist = function() {
+		var playlistCfg = this.config.playlist || {};
+		if (playlistCfg.playOnAdvance === false) {
+			return false;
+		}
+		return this._playlistAutoplay;
+	};
+
+	LegacyPlayer.prototype._clearTechListeners = function() {
+		var i;
+		var item;
+
+		if (!this.tech || !this._techListeners.length) {
+			this._techListeners = [];
+			return;
+		}
+
+		for (i = 0; i < this._techListeners.length; i++) {
+			item = this._techListeners[i];
+			this.tech.off(item.type, item.listener);
+		}
+		this._techListeners = [];
+	};
+
+	LegacyPlayer.prototype._schedulePlaylistAutoplay = function() {
+		var self = this;
+
+		if (!this._shouldAutoplayPlaylist()) {
+			return;
+		}
+
+		window.setTimeout(function() {
+			if (self.tech && self._shouldAutoplayPlaylist()) {
+				self.play();
+			}
+			self._playlistAutoplay = false;
+		}, 0);
+	};
+
 	LegacyPlayer.prototype._onMediaEnded = function() {
 		if (!this._playlist.length) {
 			return;
@@ -2785,10 +2914,19 @@
 			return;
 		}
 		if (this._playlistIndex < this._playlist.length - 1) {
+			this._playlistAutoplay = true;
 			this.next();
 		} else if (this.config.playlist && this.config.playlist.loop) {
-			this.playlist(0);
+			this._playlistAutoplay = true;
+			this.playlist(this._playlist, 0);
 		}
+	};
+
+	LegacyPlayer.prototype._getPlaylistItem = function(index) {
+		if (!this._playlist.length) {
+			return '';
+		}
+		return this._playlist[index || this._playlistIndex] || '';
 	};
 
 	LegacyPlayer.prototype._applyThemeClasses = function() {
@@ -2928,18 +3066,25 @@
 			}
 		}
 
+		this._emit('src', { src: src });
+
 		if (this.tech && this._activeSourceType === sourceType && !(sourceType === 'native' && Tech === LegacyFlashTech)) {
 			this.tech.setSrc(src);
-			this._emit('src', { src: src });
 			this._emit('playlistindex', { index: this._playlistIndex });
+			this._schedulePlaylistAutoplay();
 			return this;
 		}
 
 		if (this.tech) {
+			this._clearTechListeners();
 			this.tech.destroy();
 			this.tech = null;
 			this.ready = false;
 			this._activeSourceType = null;
+		}
+
+		if (this.stageEl) {
+			this.stageEl.innerHTML = '';
 		}
 
 		if (!Tech) {
@@ -2955,6 +3100,7 @@
 
 		this.tech.init(function(error) {
 			if (error) {
+				self._playlistAutoplay = false;
 				self._emit('error', error);
 				return;
 			}
@@ -2962,6 +3108,7 @@
 			self._flushReadyQueue();
 			self._emit('ready', {});
 			self._emit('playlistindex', { index: self._playlistIndex });
+			self._schedulePlaylistAutoplay();
 		});
 
 		this._activeSourceType = Tech === LegacyFlashTech ? 'flash' : sourceType;
@@ -2975,18 +3122,23 @@
 		var i;
 		var type;
 		var self = this;
+		var listener;
 
 		if (!this.tech) {
 			return;
 		}
 
+		this._clearTechListeners();
+
 		for (i = 0; i < events.length; i++) {
 			type = events[i];
-			this.tech.on(type, (function(eventType) {
+			listener = (function(eventType) {
 				return function(event) {
 					self._emit(eventType, event);
 				};
-			}(type)));
+			}(type));
+			this._techListeners.push({ type: type, listener: listener });
+			this.tech.on(type, listener);
 		}
 	};
 
@@ -3100,6 +3252,7 @@
 		}
 
 		if (this._playlist.length) {
+			this._playlistAutoplay = true;
 			this.load(this._playlist[this._playlistIndex]);
 		}
 
@@ -3110,12 +3263,17 @@
 		return this._playlistIndex;
 	};
 
+	LegacyPlayer.prototype.currentPlaylistItem = function() {
+		return this._getPlaylistItem(this._playlistIndex);
+	};
+
 	LegacyPlayer.prototype.next = function() {
 		if (!this._playlist.length) {
 			return this;
 		}
 		if (this._playlistIndex < this._playlist.length - 1) {
 			this._playlistIndex++;
+			this._playlistAutoplay = true;
 			this.load(this._playlist[this._playlistIndex]);
 		}
 		return this;
@@ -3127,6 +3285,7 @@
 		}
 		if (this._playlistIndex > 0) {
 			this._playlistIndex--;
+			this._playlistAutoplay = true;
 			this.load(this._playlist[this._playlistIndex]);
 		}
 		return this;
@@ -3142,6 +3301,7 @@
 			this.ui = null;
 		}
 		if (this.tech) {
+			this._clearTechListeners();
 			this.tech.destroy();
 			this.tech = null;
 		}
@@ -3159,7 +3319,7 @@
 	LegacyPlayer.detectSourceType = LegacyUtils.detectSourceType;
 	LegacyPlayer.detectPlatform = LegacyPlatform ? LegacyPlatform.detect : function() { return {}; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '0.4.1';
+	LegacyPlayer.VERSION = '0.5.0';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyNativeTech, window.LegacyHlsTech, window.LegacyYouTubeTech, window.LegacyYouTubeCompatTech, window.LegacyVimeoTech, window.LegacyFlashTech, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline));

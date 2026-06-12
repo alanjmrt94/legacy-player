@@ -1,20 +1,24 @@
 {
   "name": "legacy-player",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Reproductor de video web compatible con navegadores y dispositivos antiguos.",
   "scripts": {
     "build": "mkdir -p dist && cat src/utils.js src/platform.js src/config.js src/polyfills/loader.js src/techs/native-tech.js src/techs/hls-tech.js src/techs/youtube-tech.js src/techs/youtube-compat-tech.js src/techs/vimeo-tech.js src/techs/flash-tech.js src/offline/register.js src/ui/controls.js src/ui/remote.js src/legacy-player.js > dist/legacy-player.js && uglifyjs -c -m --comments \"/@license|@preserve/\" -- dist/legacy-player.js > dist/legacy-player.min.js",
     "build:youtube": "uglifyjs -c -m --comments \"/@license/\" -- old/html5-youtube/html5-youtube.js > old/html5-youtube/html5-youtube.min.js && uglifyjs -c -m --comments \"/@license/\" -- old/html5-youtube/html5-youtube.compat.js > old/html5-youtube/html5-youtube.compat.min.js",
     "build:all": "npm run build",
-    "test": "npm run test:legacy",
+    "test": "npm run test:legacy && npm run test:browser",
     "test:legacy": "node test/legacy-utils-node-test.js",
+    "test:browser": "npm run build:all && npx playwright install chromium && node test/browser/run-playwright.js",
+    "test:browser:testem": "npm run build:all && testem ci --file test/testem.json",
+    "size": "npm run build:all && wc -c dist/legacy-player.js dist/legacy-player.min.js src/css/legacy-player.css && gzip -c dist/legacy-player.min.js | wc -c",
     "test:youtube": "testem --file old/html5-youtube/testem.json --port 3001",
     "download-video": "curl -o examples/video.mp4 http://www.html5rocks.com/en/tutorials/video/basics/Chrome_ImF.mp4",
-    "start": "npm install && (test -f node_modules/.bin/serve || npm install serve --no-save --no-fund --no-audit) && npm run build:all && printf '\\n  Legacy Player v0.4.1 listo:\\n  http://localhost:3000/?profile=auto\\n\\n  Perfiles: android-legacy · samsung-orsay · samsung-tizen · ie8\\n  Offline: ?offline=1\\n\\n' && sh -c \"npx serve . -l 3000 --no-port-switching & sleep 2 && node scripts/open-browser.js && wait\"",
+    "start": "npm install && (test -f node_modules/.bin/serve || npm install serve --no-save --no-fund --no-audit) && npm run build:all && printf '\\n  Legacy Player v0.5.0 listo:\\n  http://localhost:3000/?profile=auto\\n\\n  Playlist: botones ◀ ▶ en la barra del reproductor\\n\\n' && sh -c \"npx serve . -l 3000 --no-port-switching & sleep 2 && node scripts/open-browser.js && wait\"",
     "start:open": "npm start",
     "run": "npm start"
   },
   "devDependencies": {
+    "playwright": "^1.49.0",
     "serve": "^14.2.4",
     "testem": "~1.16.1",
     "uglify-js": "~2.8.22"

@@ -2,6 +2,33 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.5.0] — 2026-06-12
+
+### Añadido
+
+- Controles de **playlist** integrados (◀ contador ▶) en `LegacyUIControls`
+- API `currentPlaylistItem()`; atajos Shift+←/→
+- Perfil **`ultra-minimal`** (solo `<video>` nativo, sin UI custom)
+- Tests navegador: `npm run test:browser` (Playwright + QUnit); `test:browser:testem` opcional
+- Script `npm run size` y [BUNDLE-SIZE.md](docs/BUNDLE-SIZE.md)
+- `memory.lazyLoadExternalApis` documentado (Fase 4.2–4.3)
+
+### Corregido
+
+- Playlist: autoplay al avanzar (`playlist.playOnAdvance`); limpieza de tech/stage al cambiar pista
+- Demo: lista de 2 YouTube; botones sueltos del panel eliminados
+
+### Documentación
+
+- [VERSION-0.4.2.md](docs/VERSION-0.4.2.md), [VERSION-0.5.0.md](docs/VERSION-0.5.0.md)
+- Fase 4 marcada completa en PLAN; pruebas manuales confirmadas
+
+## [0.4.2] — 2026-06-12
+
+### Corregido
+
+- Navegación de playlist en barra del reproductor (ver v0.5.0 para release consolidado)
+
 ## [0.4.1] — 2026-06-12
 
 ### Corregido
@@ -83,6 +110,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Demo web, build npm, scripts `npm start`.
 - Reorganización de código legado en `old/`.
 
+[0.5.0]: docs/VERSION-0.5.0.md
+[0.4.2]: docs/VERSION-0.4.2.md
 [0.4.1]: docs/VERSION-0.4.1.md
 [0.4.0]: docs/VERSION-0.4.0.md
 [0.3.0]: docs/VERSION-0.3.0.md

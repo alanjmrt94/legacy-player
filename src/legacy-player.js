@@ -1,4 +1,4 @@
-/*! @license Legacy Player v0.4.1 MIT License */
+/*! @license Legacy Player v0.5.0 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyNativeTech, LegacyHlsTech, LegacyYouTubeTech, LegacyYouTubeCompatTech, LegacyVimeoTech, LegacyFlashTech, LegacyUIControls, LegacyUIRemote, LegacyOffline) {
 	'use strict';
 
@@ -29,6 +29,8 @@
 		this._activeSourceType = null;
 		this._playlist = LegacyUtils.isArray(this.options.playlist) ? this.options.playlist.slice() : [];
 		this._playlistIndex = 0;
+		this._playlistAutoplay = false;
+		this._techListeners = [];
 
 		if (!this.el) {
 			throw new Error('LegacyPlayer: se requiere un elemento contenedor (el).');
@@ -84,6 +86,45 @@
 		});
 	};
 
+	LegacyPlayer.prototype._shouldAutoplayPlaylist = function() {
+		var playlistCfg = this.config.playlist || {};
+		if (playlistCfg.playOnAdvance === false) {
+			return false;
+		}
+		return this._playlistAutoplay;
+	};
+
+	LegacyPlayer.prototype._clearTechListeners = function() {
+		var i;
+		var item;
+
+		if (!this.tech || !this._techListeners.length) {
+			this._techListeners = [];
+			return;
+		}
+
+		for (i = 0; i < this._techListeners.length; i++) {
+			item = this._techListeners[i];
+			this.tech.off(item.type, item.listener);
+		}
+		this._techListeners = [];
+	};
+
+	LegacyPlayer.prototype._schedulePlaylistAutoplay = function() {
+		var self = this;
+
+		if (!this._shouldAutoplayPlaylist()) {
+			return;
+		}
+
+		window.setTimeout(function() {
+			if (self.tech && self._shouldAutoplayPlaylist()) {
+				self.play();
+			}
+			self._playlistAutoplay = false;
+		}, 0);
+	};
+
 	LegacyPlayer.prototype._onMediaEnded = function() {
 		if (!this._playlist.length) {
 			return;
@@ -92,10 +133,19 @@
 			return;
 		}
 		if (this._playlistIndex < this._playlist.length - 1) {
+			this._playlistAutoplay = true;
 			this.next();
 		} else if (this.config.playlist && this.config.playlist.loop) {
-			this.playlist(0);
+			this._playlistAutoplay = true;
+			this.playlist(this._playlist, 0);
 		}
+	};
+
+	LegacyPlayer.prototype._getPlaylistItem = function(index) {
+		if (!this._playlist.length) {
+			return '';
+		}
+		return this._playlist[index || this._playlistIndex] || '';
 	};
 
 	LegacyPlayer.prototype._applyThemeClasses = function() {
@@ -235,18 +285,25 @@
 			}
 		}
 
+		this._emit('src', { src: src });
+
 		if (this.tech && this._activeSourceType === sourceType && !(sourceType === 'native' && Tech === LegacyFlashTech)) {
 			this.tech.setSrc(src);
-			this._emit('src', { src: src });
 			this._emit('playlistindex', { index: this._playlistIndex });
+			this._schedulePlaylistAutoplay();
 			return this;
 		}
 
 		if (this.tech) {
+			this._clearTechListeners();
 			this.tech.destroy();
 			this.tech = null;
 			this.ready = false;
 			this._activeSourceType = null;
+		}
+
+		if (this.stageEl) {
+			this.stageEl.innerHTML = '';
 		}
 
 		if (!Tech) {
@@ -262,6 +319,7 @@
 
 		this.tech.init(function(error) {
 			if (error) {
+				self._playlistAutoplay = false;
 				self._emit('error', error);
 				return;
 			}
@@ -269,6 +327,7 @@
 			self._flushReadyQueue();
 			self._emit('ready', {});
 			self._emit('playlistindex', { index: self._playlistIndex });
+			self._schedulePlaylistAutoplay();
 		});
 
 		this._activeSourceType = Tech === LegacyFlashTech ? 'flash' : sourceType;
@@ -282,18 +341,23 @@
 		var i;
 		var type;
 		var self = this;
+		var listener;
 
 		if (!this.tech) {
 			return;
 		}
 
+		this._clearTechListeners();
+
 		for (i = 0; i < events.length; i++) {
 			type = events[i];
-			this.tech.on(type, (function(eventType) {
+			listener = (function(eventType) {
 				return function(event) {
 					self._emit(eventType, event);
 				};
-			}(type)));
+			}(type));
+			this._techListeners.push({ type: type, listener: listener });
+			this.tech.on(type, listener);
 		}
 	};
 
@@ -407,6 +471,7 @@
 		}
 
 		if (this._playlist.length) {
+			this._playlistAutoplay = true;
 			this.load(this._playlist[this._playlistIndex]);
 		}
 
@@ -417,12 +482,17 @@
 		return this._playlistIndex;
 	};
 
+	LegacyPlayer.prototype.currentPlaylistItem = function() {
+		return this._getPlaylistItem(this._playlistIndex);
+	};
+
 	LegacyPlayer.prototype.next = function() {
 		if (!this._playlist.length) {
 			return this;
 		}
 		if (this._playlistIndex < this._playlist.length - 1) {
 			this._playlistIndex++;
+			this._playlistAutoplay = true;
 			this.load(this._playlist[this._playlistIndex]);
 		}
 		return this;
@@ -434,6 +504,7 @@
 		}
 		if (this._playlistIndex > 0) {
 			this._playlistIndex--;
+			this._playlistAutoplay = true;
 			this.load(this._playlist[this._playlistIndex]);
 		}
 		return this;
@@ -449,6 +520,7 @@
 			this.ui = null;
 		}
 		if (this.tech) {
+			this._clearTechListeners();
 			this.tech.destroy();
 			this.tech = null;
 		}
@@ -466,7 +538,7 @@
 	LegacyPlayer.detectSourceType = LegacyUtils.detectSourceType;
 	LegacyPlayer.detectPlatform = LegacyPlatform ? LegacyPlatform.detect : function() { return {}; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '0.4.1';
+	LegacyPlayer.VERSION = '0.5.0';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyNativeTech, window.LegacyHlsTech, window.LegacyYouTubeTech, window.LegacyYouTubeCompatTech, window.LegacyVimeoTech, window.LegacyFlashTech, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline));

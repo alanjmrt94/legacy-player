@@ -11,6 +11,7 @@
 		this._listeners = [];
 		this._build();
 		this._bindPlayerEvents();
+		this._updatePlaylistControls();
 	}
 
 	LegacyUIControls.prototype._build = function() {
@@ -19,6 +20,18 @@
 		this.root = LegacyUtils.createElement('div', 'lp-controls');
 		this.root.setAttribute('role', 'toolbar');
 		this.root.setAttribute('aria-label', 'Controles de video');
+
+		this.playlistWrap = LegacyUtils.createElement('div', 'lp-playlist-controls');
+		this.btnPrev = this._createButton('lp-btn-prev', 'Anterior en lista', 'prev');
+		this.btnPrev.innerHTML = '&#9664;';
+		this.playlistLabel = LegacyUtils.createElement('span', 'lp-playlist-label');
+		this.playlistLabel.innerHTML = '';
+		this.btnNext = this._createButton('lp-btn-next', 'Siguiente en lista', 'next');
+		this.btnNext.innerHTML = '&#9654;';
+
+		this.playlistWrap.appendChild(this.btnPrev);
+		this.playlistWrap.appendChild(this.playlistLabel);
+		this.playlistWrap.appendChild(this.btnNext);
 
 		this.btnPlay = this._createButton('lp-btn-play', 'Reproducir', 'play');
 		this.timeCurrent = LegacyUtils.createElement('span', 'lp-time lp-time-current');
@@ -47,6 +60,7 @@
 
 		this.btnFullscreen = this._createButton('lp-btn-fullscreen', 'Pantalla completa', 'fullscreen');
 
+		this.root.appendChild(this.playlistWrap);
 		this.root.appendChild(this.btnPlay);
 		this.root.appendChild(this.timeCurrent);
 		this.root.appendChild(this.timeSep);
@@ -87,8 +101,36 @@
 		return btn;
 	};
 
+	LegacyUIControls.prototype._updatePlaylistControls = function() {
+		var list = this.player.playlist();
+		var index = this.player.playlistIndex();
+		var show = list.length > 1 && this.ui.showPlaylist !== false;
+
+		if (!this.playlistWrap) {
+			return;
+		}
+
+		this.playlistWrap.style.display = show ? 'inline-block' : 'none';
+
+		if (!show) {
+			return;
+		}
+
+		this.playlistLabel.innerHTML = (index + 1) + ' / ' + list.length;
+		this.btnPrev.disabled = index <= 0;
+		this.btnNext.disabled = index >= list.length - 1;
+	};
+
 	LegacyUIControls.prototype._bindControlEvents = function() {
 		var self = this;
+
+		this._on(this.btnPrev, 'click', function() {
+			self.player.prev();
+		});
+
+		this._on(this.btnNext, 'click', function() {
+			self.player.next();
+		});
 
 		this._on(this.btnPlay, 'click', function() {
 			if (self.player.paused()) {
@@ -145,6 +187,13 @@
 		this._on(this.el, 'ready', function() {
 			self._updateProgress();
 			self._updateVolume();
+			self._updatePlaylistControls();
+		});
+		this._on(this.el, 'playlistindex', function() {
+			self._updatePlaylistControls();
+		});
+		this._on(this.el, 'src', function() {
+			self._updatePlaylistControls();
 		});
 	};
 
@@ -200,7 +249,12 @@
 	};
 
 	LegacyUIControls.prototype.getFocusableElements = function() {
-		var list = [this.btnPlay];
+		var list = [];
+		if (this.playlistWrap && this.playlistWrap.style.display !== 'none') {
+			list.push(this.btnPrev);
+			list.push(this.btnNext);
+		}
+		list.push(this.btnPlay);
 		if (this.ui.showProgress !== false) {
 			list.push(this.progress);
 		}

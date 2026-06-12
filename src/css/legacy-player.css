@@ -205,6 +205,47 @@
 	outline: 4px solid #ffd54a;
 }
 
+.legacy-player .lp-playlist-controls {
+	display: inline-block;
+	vertical-align: middle;
+	margin: 0 8px 4px 0;
+}
+
+.legacy-player .lp-playlist-label {
+	display: inline-block;
+	vertical-align: middle;
+	min-width: 48px;
+	margin: 0 4px;
+	font-size: 12px;
+	color: #ccc;
+	text-align: center;
+}
+
+.legacy-player .lp-btn-prev,
+.legacy-player .lp-btn-next {
+	min-width: 36px;
+	padding: 6px 8px;
+	font-size: 14px;
+	line-height: 1;
+}
+
+.legacy-player .lp-btn-prev:disabled,
+.legacy-player .lp-btn-next:disabled {
+	opacity: 0.35;
+	cursor: default;
+}
+
+.legacy-player.lp-theme-tv .lp-playlist-label {
+	font-size: 16px;
+	min-width: 64px;
+}
+
+.legacy-player.lp-theme-tv .lp-btn-prev,
+.legacy-player.lp-theme-tv .lp-btn-next {
+	min-width: 56px;
+	font-size: 18px;
+}
+
 /* Demo page */
 .lp-demo-panel {
 	margin-top: 16px;

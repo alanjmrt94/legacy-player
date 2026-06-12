@@ -4,11 +4,11 @@
 	<meta charset="UTF-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Legacy Player v0.4.1</title>
+	<title>Legacy Player v0.5.0</title>
 	<link rel="stylesheet" href="src/css/legacy-player.css">
 </head>
 <body>
-	<h1>Legacy Player <span class="lp-version-badge" id="js-version-label">v0.4.1</span></h1>
+	<h1>Legacy Player <span class="lp-version-badge" id="js-version-label">v0.5.0</span></h1>
 	<p>
 		Reproductor web para navegadores y dispositivos antiguos.
 		Perfil: <span class="lp-profile-badge" id="js-profile-label">minimal</span>
@@ -27,26 +27,17 @@
 			<label>Archivo local:</label>
 			<input type="file" id="js-file-input" accept="video/*">
 		</p>
-		<p>
-			<button type="button" id="js-prev">Anterior</button>
-			<button type="button" id="js-next">Siguiente</button>
-			<span id="js-playlist-info"></span>
-		</p>
 		<p class="lp-status" id="js-status">Inicializando...</p>
-		<p class="lp-help-keys">Perfiles: <code>?profile=auto</code> · <code>android-legacy</code> · <code>samsung-orsay</code> · <code>samsung-tizen</code> · <code>offline=1</code></p>
-		<p class="lp-help-keys">Fuentes: YouTube · Vimeo · MP4/WebM · HLS (.m3u8 en perfiles TV)</p>
-		<p class="lp-help-keys">Teclado / mando: Espacio · ←/→ ±5s · ↑/↓ volumen · M mute · F fullscreen · Return</p>
-		<p class="lp-status-note">Firefox: si no reproduce, desactiva protección estricta para este sitio o prueba <code>127.0.0.1:3000</code> en lugar de <code>localhost</code>.</p>
+		<p class="lp-help-keys">Lista de demo: 2 videos YouTube — usa <strong>&#9664; / &#9654;</strong> en la barra del reproductor o <strong>Shift+← / Shift+→</strong></p>
+		<p class="lp-help-keys">Perfiles: <code>?profile=auto</code> · <code>ultra-minimal</code> · <code>offline=1</code></p>
+		<p class="lp-help-keys">Teclado: Espacio play/pausa · ←/→ ±5s · ↑/↓ volumen · M mute · F fullscreen</p>
 	</div>
 
 	<h2>Enlaces</h2>
 	<ul>
 		<li><a href="examples/legacy-player-demo.html">Demo con perfiles</a></li>
-		<li><a href="examples/android-legacy-demo.html">Demo Android 4/5</a></li>
-		<li><a href="examples/samsung-tv-demo.html">Demo Samsung TV</a></li>
-		<li><a href="docs/VERSION-0.4.1.md">Documentación v0.4.1</a></li>
-		<li><a href="docs/DEVICE-PROFILES.md">Guía de perfiles por dispositivo</a></li>
-		<li><a href="docs/TRANSCODING.md">Transcodificación en servidor</a></li>
+		<li><a href="docs/VERSION-0.5.0.md">Documentación v0.5.0</a></li>
+		<li><a href="docs/BUNDLE-SIZE.md">Tamaño del bundle</a></li>
 		<li><a href="CHANGELOG.md">Changelog</a></li>
 		<li><a href="PLAN-DESARROLLO.md">Plan de desarrollo</a></li>
 	</ul>
@@ -62,7 +53,7 @@
 	var player;
 	var objectUrl = null;
 	var demoPlaylist = [
-		'https://www.youtube.com/watch?v=KFstP0C9sVk',
+		'https://www.youtube.com/watch?v=RD83oy7ksUE',
 		'https://vimeo.com/76979871'
 	];
 
@@ -88,25 +79,18 @@
 	var elFileInput = document.getElementById('js-file-input');
 	var elStatus = document.getElementById('js-status');
 	var elLoad = document.getElementById('js-load');
-	var elPrev = document.getElementById('js-prev');
-	var elNext = document.getElementById('js-next');
-	var elPlaylistInfo = document.getElementById('js-playlist-info');
 	var elPlayer = document.getElementById('js-player');
 
 	function setStatus(text) {
 		elStatus.innerHTML = text;
 	}
 
-	function updatePlaylistInfo() {
+	function syncSrcInput() {
 		if (!player) {
 			return;
 		}
-		var list = player.playlist();
-		if (list.length) {
-			elPlaylistInfo.innerHTML = 'Lista ' + (player.playlistIndex() + 1) + '/' + list.length;
-		} else {
-			elPlaylistInfo.innerHTML = '';
-		}
+		var item = player.currentPlaylistItem();
+		elSrcInput.value = item || player.src();
 	}
 
 	function revokeObjectUrl() {
@@ -130,15 +114,13 @@
 				return;
 			}
 			player = instance;
-			elSrcInput.value = demoPlaylist[0];
-			updatePlaylistInfo();
+			syncSrcInput();
 			if (profile === 'auto' && player.config) {
 				document.getElementById('js-profile-label').innerHTML = player.config.profile;
 			}
 		});
 	}
 
-	/* Quitar SW residual (Firefox lo mantiene activo) antes de crear el player */
 	if (!offline && window.LegacyOffline && LegacyOffline.unregister) {
 		LegacyOffline.unregister(function() {
 			if (navigator.serviceWorker && navigator.serviceWorker.controller) {
@@ -158,23 +140,6 @@
 		revokeObjectUrl();
 		player.playlist([]);
 		player.src(elSrcInput.value);
-		updatePlaylistInfo();
-	};
-
-	elPrev.onclick = function() {
-		if (player) {
-			player.prev();
-			elSrcInput.value = player.src();
-			updatePlaylistInfo();
-		}
-	};
-
-	elNext.onclick = function() {
-		if (player) {
-			player.next();
-			elSrcInput.value = player.src();
-			updatePlaylistInfo();
-		}
 	};
 
 	elFileInput.onchange = function() {
@@ -192,16 +157,20 @@
 			player.playlist([]);
 			elSrcInput.value = objectUrl;
 			player.src(objectUrl);
-			updatePlaylistInfo();
 		});
 	};
 
 	elPlayer.addEventListener('ready', function() {
-		setStatus('Listo. Fuente: ' + player.src());
-		updatePlaylistInfo();
+		setStatus('Listo. Lista: ' + (player.playlist().length ? (player.playlistIndex() + 1) + '/' + player.playlist().length : '1 video'));
+		syncSrcInput();
 	});
 	elPlayer.addEventListener('src', function() {
+		syncSrcInput();
 		setStatus('Cargando: ' + elSrcInput.value);
+	});
+	elPlayer.addEventListener('playlistindex', function() {
+		syncSrcInput();
+		setStatus('Lista: ' + (player.playlistIndex() + 1) + '/' + player.playlist().length);
 	});
 	elPlayer.addEventListener('play', function() {
 		setStatus('Reproduciendo...');
@@ -211,12 +180,6 @@
 	});
 	elPlayer.addEventListener('error', function() {
 		setStatus('Error al cargar el video.');
-	});
-	elPlayer.addEventListener('formatunsupported', function(e) {
-		setStatus('Formato posiblemente no compatible: ' + (e.detail && e.detail.mime ? e.detail.mime : ''));
-	});
-	elPlayer.addEventListener('playlistindex', function() {
-		updatePlaylistInfo();
 	});
 })();
 	</script>

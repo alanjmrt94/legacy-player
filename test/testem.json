@@ -1,0 +1,12 @@
+{
+  "test_page": "test/browser/legacy-player-test.html",
+  "disable_watch": true,
+  "launch_in_ci": ["Chrome", "Firefox"],
+  "launch_in_dev": false,
+  "browser_start_timeout": 120,
+  "browser_args": {
+    "Chrome": ["--headless=new", "--disable-gpu", "--no-sandbox"],
+    "Chromium": ["--headless=new", "--disable-gpu", "--no-sandbox"],
+    "Firefox": ["-headless"]
+  }
+}

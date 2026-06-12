@@ -62,12 +62,12 @@ assert(LegacyUtils.detectSourceType('https://example.com/video.mp4') === 'native
 assert(LegacyUtils.detectSourceType('blob:http://localhost/x') === 'native', 'detecta blob');
 assert(LegacyUtils.detectSourceType('') === 'unknown', 'cadena vacía es unknown');
 
-assert(LegacyUtils.extractYouTubeId('https://www.youtube.com/watch?v=dQw4w9WgXcQ') === 'dQw4w9WgXcQ', 'extrae id YouTube');
+assert(LegacyUtils.extractYouTubeId('https://www.youtube.com/watch?v=RD83oy7ksUE') === 'RD83oy7ksUE', 'extrae id YouTube');
 assert(LegacyUtils.extractVimeoId('https://vimeo.com/76979871') === '76979871', 'extrae id Vimeo');
 
 assert(LegacyUtils.getMimeTypeForSrc('video.webm') === 'video/webm', 'mime webm');
 assert(LegacyUtils.getMimeTypeForSrc('video.mp4') === 'video/mp4', 'mime mp4');
-assert(LegacyUtils.extractYouTubeId('dQw4w9WgXcQ') === 'dQw4w9WgXcQ', 'extrae id corto');
+assert(LegacyUtils.extractYouTubeId('RD83oy7ksUE') === 'RD83oy7ksUE', 'extrae id corto');
 
 assert(LegacyUtils.formatTime(0) === '0:00', 'formatTime cero');
 assert(LegacyUtils.formatTime(65) === '1:05', 'formatTime minutos');

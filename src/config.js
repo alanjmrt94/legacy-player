@@ -33,11 +33,13 @@
 		},
 		playlist: {
 			autoAdvance: true,
-			loop: false
+			loop: false,
+			playOnAdvance: true
 		},
 		memory: {
 			preload: 'none',
 			lazyLoadPolyfills: true,
+			lazyLoadExternalApis: true,
 			maxBufferLength: 30
 		},
 		offline: {
@@ -52,6 +54,7 @@
 			showFullscreen: true,
 			showVolume: true,
 			showProgress: true,
+			showPlaylist: true,
 			largeControls: false,
 			touchFriendly: false
 		}
@@ -198,6 +201,33 @@
 				showVolume: true,
 				showProgress: true,
 				largeControls: true
+			}
+		},
+		'ultra-minimal': {
+			preload: 'none',
+			techOrder: ['native'],
+			features: {
+				hls: false,
+				vimeo: false,
+				codecCheck: false,
+				flash: false
+			},
+			memory: {
+				preload: 'none',
+				lazyLoadPolyfills: true,
+				lazyLoadExternalApis: true,
+				maxBufferLength: 15
+			},
+			ui: {
+				theme: 'minimal',
+				customControls: false,
+				keyboard: false,
+				showFullscreen: false,
+				showVolume: false,
+				showProgress: false,
+				showPlaylist: false,
+				largeControls: false,
+				touchFriendly: false
 			}
 		}
 	};
