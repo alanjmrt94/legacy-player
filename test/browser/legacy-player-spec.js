@@ -1,4 +1,4 @@
-/* global QUnit, LegacyUtils, LegacyPlatform, LegacyPlayer, LegacyConfig */
+/* global QUnit, LegacyUtils, LegacyPlatform, LegacyPlayer, LegacyConfig, LegacyI18n */
 (function() {
 	'use strict';
 
@@ -13,6 +13,21 @@
 
 	QUnit.test('detectSourceType Vimeo', function(assert) {
 		assert.strictEqual(LegacyUtils.detectSourceType('https://vimeo.com/76979871'), 'vimeo');
+	});
+
+	QUnit.test('detectSourceType Big Buck Bunny Blender', function(assert) {
+		assert.strictEqual(
+			LegacyUtils.detectSourceType(
+				'https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v'
+			),
+			'native'
+		);
+		assert.strictEqual(
+			LegacyUtils.detectSourceType(
+				'https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4'
+			),
+			'native'
+		);
 	});
 
 	QUnit.module('LegacyPlatform');
@@ -63,5 +78,57 @@
 			player.destroy();
 			done();
 		});
+	});
+
+	QUnit.test('textTracks API', function(assert) {
+		var done = assert.async();
+		var fixture = document.createElement('div');
+		document.getElementById('qunit-fixture').appendChild(fixture);
+
+		LegacyPlayer.bootstrap({
+			el: fixture,
+			src: 'https://example.com/a.mp4',
+			textTracks: [
+				{ src: 'sub.vtt', label: 'ES', default: true },
+				{ src: 'en.vtt', label: 'EN' }
+			],
+			config: {
+				profile: 'ultra-minimal',
+				ui: { customControls: false }
+			}
+		}, function(err, player) {
+			assert.notOk(err);
+			assert.strictEqual(player.textTracks().length, 2);
+			assert.strictEqual(player.textTrack(), 0);
+			player.textTrack(-1);
+			assert.strictEqual(player.textTrack(), -1);
+			assert.ok(player.hasTextTracks());
+			player.destroy();
+			done();
+		});
+	});
+
+	QUnit.test('detectSourceType Dailymotion', function(assert) {
+		assert.strictEqual(
+			LegacyUtils.detectSourceType('https://www.dailymotion.com/video/x7tfy3'),
+			'dailymotion'
+		);
+	});
+
+	QUnit.test('LegacyI18n ES/EN', function(assert) {
+		assert.strictEqual(LegacyI18n.t('play', 'es'), 'Play');
+		assert.strictEqual(LegacyI18n.t('pause', 'en'), 'Pause');
+		assert.strictEqual(LegacyI18n.resolveLang({ lang: 'en' }), 'en');
+	});
+
+	QUnit.test('LegacyConfig.parseExternal', function(assert) {
+		var parsed = LegacyConfig.parseExternal({
+			profile: 'minimal',
+			src: 'x.mp4',
+			ui: { theme: 'tv' }
+		});
+		assert.strictEqual(parsed.config.profile, 'minimal');
+		assert.strictEqual(parsed.config.ui.theme, 'tv');
+		assert.strictEqual(parsed.src, 'x.mp4');
 	});
 }());

@@ -3,7 +3,7 @@
 (function() {
 	'use strict';
 
-	var CACHE_NAME = 'legacy-player-v0.5.0';
+	var CACHE_NAME = 'legacy-player-v0.7.0';
 	var PRECACHE = [
 		'./offline.html',
 		'./dist/legacy-player.js',

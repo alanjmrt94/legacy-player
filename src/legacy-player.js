@@ -1,15 +1,34 @@
-/*! @license Legacy Player v0.5.0 MIT License */
-(function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyNativeTech, LegacyHlsTech, LegacyYouTubeTech, LegacyYouTubeCompatTech, LegacyVimeoTech, LegacyFlashTech, LegacyUIControls, LegacyUIRemote, LegacyOffline) {
+/*! @license Legacy Player v0.7.0 MIT License */
+(function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
-	var TECH_REGISTRY = {
-		native: LegacyNativeTech,
-		hls: LegacyHlsTech,
-		youtube: LegacyYouTubeTech,
-		'youtube-compat': LegacyYouTubeCompatTech,
-		vimeo: LegacyVimeoTech,
-		flash: LegacyFlashTech
-	};
+	var TECH_REGISTRY = {};
+
+	function syncTechRegistry() {
+		if (window.LegacyNativeTech) {
+			TECH_REGISTRY.native = window.LegacyNativeTech;
+		}
+		if (window.LegacyHlsTech) {
+			TECH_REGISTRY.hls = window.LegacyHlsTech;
+		}
+		if (window.LegacyYouTubeTech) {
+			TECH_REGISTRY.youtube = window.LegacyYouTubeTech;
+		}
+		if (window.LegacyYouTubeCompatTech) {
+			TECH_REGISTRY['youtube-compat'] = window.LegacyYouTubeCompatTech;
+		}
+		if (window.LegacyVimeoTech) {
+			TECH_REGISTRY.vimeo = window.LegacyVimeoTech;
+		}
+		if (window.LegacyDailymotionTech) {
+			TECH_REGISTRY.dailymotion = window.LegacyDailymotionTech;
+		}
+		if (window.LegacyFlashTech) {
+			TECH_REGISTRY.flash = window.LegacyFlashTech;
+		}
+	}
+
+	syncTechRegistry();
 
 	function LegacyPlayer(options) {
 		if (!(this instanceof LegacyPlayer)) {
@@ -22,7 +41,9 @@
 		this.el = this._resolveElement(this.options.el);
 		this.tech = null;
 		this.ui = null;
+		this.settings = null;
 		this.remote = null;
+		this.logoEl = null;
 		this.stageEl = null;
 		this.ready = false;
 		this._readyQueue = [];
@@ -31,17 +52,23 @@
 		this._playlistIndex = 0;
 		this._playlistAutoplay = false;
 		this._techListeners = [];
+		this._textTracks = this._resolveInitialTextTracks();
+		this._activeTextTrack = LegacyUtils.defaultTextTrackIndex(this._textTracks);
 
 		if (!this.el) {
 			throw new Error('LegacyPlayer: se requiere un elemento contenedor (el).');
 		}
 
 		this._applyThemeClasses();
+		this._setupLogo();
 		this._setupStage();
 
-		if (this.config.ui.customControls !== false) {
+		if (this.config.ui.customControls !== false && window.LegacyUIControls) {
 			this.ui = new LegacyUIControls(this, this.config);
-			if (this.config.ui.keyboard !== false) {
+			if (this.config.ui.settingsPanel !== false && LegacyUISettings) {
+				this.settings = new LegacyUISettings(this, this.config, this.ui);
+			}
+			if (this.config.ui.keyboard !== false && LegacyUIRemote) {
 				this.remote = new LegacyUIRemote(this, this.ui, this.config);
 			}
 		}
@@ -77,6 +104,60 @@
 				callback(null, player);
 			}
 		});
+	};
+
+	/**
+	 * Bootstrap cargando opciones desde un JSON externo (configUrl).
+	 */
+	LegacyPlayer.bootstrapFromConfig = function(options, callback) {
+		var configUrl = (options && (options.configUrl || options.configFile)) || null;
+		var baseOptions = options || {};
+
+		if (!configUrl) {
+			LegacyPlayer.bootstrap(baseOptions, callback);
+			return;
+		}
+
+		LegacyConfig.loadJson(configUrl, function(err, json) {
+			var parsed;
+			var merged;
+
+			if (err) {
+				if (callback) {
+					callback(err);
+				}
+				return;
+			}
+
+			parsed = LegacyConfig.parseExternal(json);
+			merged = LegacyUtils.extend({}, baseOptions);
+			merged.config = LegacyUtils.extend({}, parsed.config, baseOptions.config || {});
+
+			if (parsed.src && !merged.src) {
+				merged.src = parsed.src;
+			}
+			if (parsed.playlist && !merged.playlist) {
+				merged.playlist = parsed.playlist;
+			}
+			if (parsed.textTracks && parsed.textTracks.length && !merged.textTracks) {
+				merged.textTracks = parsed.textTracks;
+			}
+
+			LegacyPlayer.bootstrap(merged, callback);
+		});
+	};
+
+	LegacyPlayer.prototype._resolveInitialTextTracks = function() {
+		var fromOptions = this.options.textTracks;
+		var fromConfig = this.config.subtitles && this.config.subtitles.tracks;
+
+		if (LegacyUtils.isArray(fromOptions) && fromOptions.length) {
+			return LegacyUtils.normalizeTextTracks(fromOptions);
+		}
+		if (LegacyUtils.isArray(fromConfig) && fromConfig.length) {
+			return LegacyUtils.normalizeTextTracks(fromConfig);
+		}
+		return [];
 	};
 
 	LegacyPlayer.prototype._bindPlaylistEvents = function() {
@@ -167,6 +248,30 @@
 		}
 	};
 
+	LegacyPlayer.prototype._setupLogo = function() {
+		var logo = this.config.ui && this.config.ui.logo;
+		var img;
+		var pos;
+
+		if (!logo || !logo.src) {
+			return;
+		}
+
+		pos = logo.position || 'top-left';
+		this.logoEl = document.createElement(logo.url ? 'a' : 'div');
+		this.logoEl.className = 'lp-logo lp-logo-' + pos;
+		if (logo.url) {
+			this.logoEl.href = logo.url;
+			this.logoEl.target = logo.target || '_blank';
+			this.logoEl.rel = 'noopener noreferrer';
+		}
+		img = document.createElement('img');
+		img.src = logo.src;
+		img.alt = logo.alt || '';
+		this.logoEl.appendChild(img);
+		this.el.appendChild(this.logoEl);
+	};
+
 	LegacyPlayer.prototype._setupStage = function() {
 		this.stageEl = LegacyUtils.createElement('div', 'lp-stage');
 		this.el.appendChild(this.stageEl);
@@ -184,10 +289,56 @@
 	};
 
 	LegacyPlayer.prototype._resolveYoutubeTech = function() {
-		if (this.config.profile === 'ie8' && LegacyYouTubeCompatTech.isSupported()) {
-			return LegacyYouTubeCompatTech;
+		var Compat = window.LegacyYouTubeCompatTech;
+		var Normal = window.LegacyYouTubeTech;
+		if (this.config.profile === 'ie8' && Compat && Compat.isSupported()) {
+			return Compat;
 		}
-		return LegacyYouTubeTech;
+		return Normal;
+	};
+
+	LegacyPlayer.prototype._getTechScriptUrl = function(sourceType) {
+		var memory = this.config.memory || {};
+		var scripts = memory.techScripts || {};
+		return scripts[sourceType] || null;
+	};
+
+	LegacyPlayer.prototype._ensureTechLoaded = function(sourceType, callback) {
+		var self = this;
+		var url;
+
+		syncTechRegistry();
+
+		if (sourceType === 'native' || sourceType === 'unknown') {
+			callback(null);
+			return;
+		}
+
+		if (sourceType === 'youtube' && (TECH_REGISTRY.youtube || TECH_REGISTRY['youtube-compat'])) {
+			callback(null);
+			return;
+		}
+
+		if (TECH_REGISTRY[sourceType]) {
+			callback(null);
+			return;
+		}
+
+		if (!this.config.memory || this.config.memory.splitTechBundles !== true) {
+			callback(new Error('Tech no disponible en el bundle: ' + sourceType));
+			return;
+		}
+
+		url = this._getTechScriptUrl(sourceType);
+		if (!url) {
+			callback(new Error('No hay script configurado para tech: ' + sourceType));
+			return;
+		}
+
+		LegacyUtils.loadScript(url, function(err) {
+			syncTechRegistry();
+			callback(err);
+		});
 	};
 
 	LegacyPlayer.prototype._isTechEnabled = function(name) {
@@ -199,6 +350,9 @@
 		if (name === 'vimeo' && features.vimeo === false) {
 			return false;
 		}
+		if (name === 'dailymotion' && features.dailymotion === false) {
+			return false;
+		}
 		if (name === 'flash' && features.flash === false) {
 			return false;
 		}
@@ -206,13 +360,14 @@
 	};
 
 	LegacyPlayer.prototype._resolveFlashTech = function(src) {
-		if (!LegacyFlashTech || !LegacyFlashTech.isSupported()) {
+		var Flash = window.LegacyFlashTech;
+		if (!Flash || !Flash.isSupported()) {
 			return null;
 		}
-		if (!LegacyFlashTech.canPlaySrc(src)) {
+		if (!Flash.canPlaySrc(src)) {
 			return null;
 		}
-		return LegacyFlashTech;
+		return Flash;
 	};
 
 	LegacyPlayer.prototype._selectTech = function(sourceType, src) {
@@ -273,6 +428,20 @@
 	LegacyPlayer.prototype.load = function(src) {
 		var self = this;
 		var sourceType = LegacyUtils.detectSourceType(src);
+
+		this._ensureTechLoaded(sourceType, function(err) {
+			if (err) {
+				self._emit('error', { message: err.message || String(err) });
+				return;
+			}
+			self._loadWithTech(src, sourceType);
+		});
+
+		return this;
+	};
+
+	LegacyPlayer.prototype._loadWithTech = function(src, sourceType) {
+		var self = this;
 		var Tech = this._selectTech(sourceType, src);
 		var i;
 
@@ -287,7 +456,7 @@
 
 		this._emit('src', { src: src });
 
-		if (this.tech && this._activeSourceType === sourceType && !(sourceType === 'native' && Tech === LegacyFlashTech)) {
+		if (this.tech && this._activeSourceType === sourceType && !(sourceType === 'native' && Tech === window.LegacyFlashTech)) {
 			this.tech.setSrc(src);
 			this._emit('playlistindex', { index: this._playlistIndex });
 			this._schedulePlaylistAutoplay();
@@ -314,7 +483,8 @@
 		this.tech = new Tech({
 			el: this._getTechContainer(),
 			src: src,
-			config: this.config
+			config: this.config,
+			textTracks: this._textTracks
 		});
 
 		this.tech.init(function(error) {
@@ -325,19 +495,22 @@
 			}
 			self.ready = true;
 			self._flushReadyQueue();
+			if (self.tech && typeof self.tech.getActiveTextTrack === 'function') {
+				self._activeTextTrack = self.tech.getActiveTextTrack();
+			}
 			self._emit('ready', {});
 			self._emit('playlistindex', { index: self._playlistIndex });
 			self._schedulePlaylistAutoplay();
 		});
 
-		this._activeSourceType = Tech === LegacyFlashTech ? 'flash' : sourceType;
+		this._activeSourceType = Tech === window.LegacyFlashTech ? 'flash' : sourceType;
 		this._proxyTechEvents();
 
 		return this;
 	};
 
 	LegacyPlayer.prototype._proxyTechEvents = function() {
-		var events = ['play', 'pause', 'ended', 'timeupdate', 'durationchange', 'volumechange', 'error', 'canplay', 'src', 'formatunsupported'];
+		var events = ['play', 'pause', 'ended', 'timeupdate', 'durationchange', 'volumechange', 'error', 'canplay', 'src', 'formatunsupported', 'texttrackchange'];
 		var i;
 		var type;
 		var self = this;
@@ -510,7 +683,65 @@
 		return this;
 	};
 
+	LegacyPlayer.prototype.textTracks = function(list) {
+		if (arguments.length === 0) {
+			return this._textTracks.slice();
+		}
+
+		this._textTracks = LegacyUtils.normalizeTextTracks(list);
+
+		if (this.tech && typeof this.tech.setTextTracks === 'function') {
+			this.tech.setTextTracks(this._textTracks);
+		}
+
+		this._emit('texttracks', { tracks: this._textTracks.slice() });
+		return this;
+	};
+
+	LegacyPlayer.prototype.textTrack = function(index) {
+		if (arguments.length === 0) {
+			return this._activeTextTrack;
+		}
+
+		this._activeTextTrack = typeof index === 'number' ? index : -1;
+
+		if (this.tech && typeof this.tech.setActiveTextTrack === 'function') {
+			this.tech.setActiveTextTrack(this._activeTextTrack);
+		} else {
+			this._emit('texttrackchange', { index: this._activeTextTrack });
+		}
+
+		return this;
+	};
+
+	LegacyPlayer.prototype.hasTextTracks = function() {
+		return this._textTracks.length > 0;
+	};
+
+	LegacyPlayer.prototype.qualities = function() {
+		if (this.tech && typeof this.tech.getQualities === 'function') {
+			return this.tech.getQualities();
+		}
+		return [{ id: 'auto', label: 'Auto' }];
+	};
+
+	LegacyPlayer.prototype.quality = function(value) {
+		if (arguments.length === 0) {
+			return this._quality || 'auto';
+		}
+		this._quality = value;
+		if (this.tech && typeof this.tech.setQuality === 'function') {
+			this.tech.setQuality(value);
+		}
+		this._emit('qualitychange', { quality: value });
+		return this;
+	};
+
 	LegacyPlayer.prototype.destroy = function() {
+		if (this.settings) {
+			this.settings.destroy();
+			this.settings = null;
+		}
 		if (this.remote) {
 			this.remote.destroy();
 			this.remote = null;
@@ -524,21 +755,29 @@
 			this.tech.destroy();
 			this.tech = null;
 		}
+		if (this.logoEl && this.logoEl.parentNode) {
+			this.logoEl.parentNode.removeChild(this.logoEl);
+		}
+		this.logoEl = null;
 		this.ready = false;
 		this._readyQueue = [];
 		this._activeSourceType = null;
 		this._playlist = [];
 		this._playlistIndex = 0;
+		this._textTracks = [];
+		this._activeTextTrack = -1;
 	};
 
 	LegacyPlayer.registerTech = function(name, Tech) {
 		TECH_REGISTRY[name] = Tech;
 	};
 
+	LegacyPlayer.syncTechRegistry = syncTechRegistry;
+
 	LegacyPlayer.detectSourceType = LegacyUtils.detectSourceType;
 	LegacyPlayer.detectPlatform = LegacyPlatform ? LegacyPlatform.detect : function() { return {}; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '0.5.0';
+	LegacyPlayer.VERSION = '0.7.0';
 
 	window.LegacyPlayer = LegacyPlayer;
-}(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyNativeTech, window.LegacyHlsTech, window.LegacyYouTubeTech, window.LegacyYouTubeCompatTech, window.LegacyVimeoTech, window.LegacyFlashTech, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline));
+}(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));

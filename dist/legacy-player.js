@@ -20,6 +20,136 @@
 		return target;
 	};
 
+	/**
+	 * Normaliza pistas de subtítulos WebVTT para tech native.
+	 * @param {Array|*} tracks
+	 * @returns {Array}
+	 */
+	LegacyUtils.normalizeTextTracks = function(tracks) {
+		var list = LegacyUtils.isArray(tracks) ? tracks : [];
+		var normalized = [];
+		var i;
+		var item;
+		var entry;
+
+		for (i = 0; i < list.length; i++) {
+			item = list[i];
+			if (!item || !item.src) {
+				continue;
+			}
+			entry = {
+				src: item.src,
+				kind: item.kind || 'subtitles',
+				srclang: item.srclang || item.lang || 'es',
+				label: item.label || item.srclang || ('Track ' + (i + 1)),
+				default: !!item.default
+			};
+			normalized.push(entry);
+		}
+
+		return normalized;
+	};
+
+	/**
+	 * Índice de la pista marcada como default, o -1.
+	 */
+	LegacyUtils.defaultTextTrackIndex = function(tracks) {
+		var i;
+		for (i = 0; i < tracks.length; i++) {
+			if (tracks[i].default) {
+				return i;
+			}
+		}
+		return tracks.length ? 0 : -1;
+	};
+
+	/**
+	 * Carga JSON vía XHR (compatible IE8+).
+	 */
+	LegacyUtils.loadJson = function(url, callback) {
+		var xhr = new XMLHttpRequest();
+
+		xhr.open('GET', url, true);
+		xhr.onreadystatechange = function() {
+			var text;
+			if (xhr.readyState !== 4) {
+				return;
+			}
+			if (xhr.status >= 200 && xhr.status < 300 || (xhr.status === 0 && xhr.responseText)) {
+				try {
+					text = xhr.responseText;
+					callback(null, JSON.parse(text));
+				} catch (err) {
+					callback(err || new Error('JSON inválido'));
+				}
+				return;
+			}
+			callback(new Error('No se pudo cargar config: HTTP ' + xhr.status));
+		};
+		xhr.onerror = function() {
+			callback(new Error('Error de red al cargar ' + url));
+		};
+		xhr.send(null);
+	};
+
+	LegacyUtils.getFullscreenElement = function() {
+		var doc = document;
+		return doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement || doc.msFullscreenElement || null;
+	};
+
+	LegacyUtils.isFullscreen = function() {
+		return !!LegacyUtils.getFullscreenElement();
+	};
+
+	LegacyUtils.requestFullscreen = function(el) {
+		var video;
+		var fn;
+		var result;
+
+		if (!el) {
+			return false;
+		}
+
+		fn = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+		if (fn) {
+			try {
+				result = fn.call(el);
+				if (result && typeof result.catch === 'function') {
+					result.catch(function() {});
+				}
+				return true;
+			} catch (ignore) {}
+		}
+
+		video = el.querySelector ? el.querySelector('video') : null;
+		if (video && video.webkitEnterFullscreen) {
+			try {
+				video.webkitEnterFullscreen();
+				return true;
+			} catch (ignoreVideo) {}
+		}
+
+		return false;
+	};
+
+	LegacyUtils.exitFullscreen = function() {
+		var exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+		if (exit) {
+			try {
+				exit.call(document);
+				return true;
+			} catch (ignore) {}
+		}
+		return false;
+	};
+
+	LegacyUtils.toggleFullscreen = function(el) {
+		if (LegacyUtils.isFullscreen()) {
+			return LegacyUtils.exitFullscreen();
+		}
+		return LegacyUtils.requestFullscreen(el);
+	};
+
 	LegacyUtils.isArray = function(value) {
 		return Object.prototype.toString.call(value) === '[object Array]';
 	};
@@ -61,12 +191,13 @@
 
 	/**
 	 * Detecta el tipo de fuente a partir de una URL o identificador.
-	 * @returns {'youtube'|'vimeo'|'hls'|'native'|'unknown'}
+	 * @returns {'youtube'|'vimeo'|'dailymotion'|'hls'|'native'|'unknown'}
 	 */
 	LegacyUtils.detectSourceType = function(src) {
 		var value = (src || '').toString().trim();
 		var youtubePattern = /(?:youtube\.com\/(?:watch\?v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/;
 		var vimeoPattern = /(?:vimeo\.com\/(?:channels\/[^/]+\/|groups\/[^/]+\/videos\/|video\/|)?|player\.vimeo\.com\/video\/)(\d+)/;
+		var dailymotionPattern = /(?:dailymotion\.com\/(?:video|embed\/video)\/|dai\.ly\/)([a-zA-Z0-9]+)/;
 		var match;
 
 		if (!value) {
@@ -81,6 +212,11 @@
 		match = value.match(vimeoPattern);
 		if (match && match[1]) {
 			return 'vimeo';
+		}
+
+		match = value.match(dailymotionPattern);
+		if (match && match[1]) {
+			return 'dailymotion';
 		}
 
 		if (/\.m3u8(\?|#|$)/i.test(value)) {
@@ -107,6 +243,25 @@
 		var patterns = [
 			/(?:vimeo\.com\/(?:channels\/[^/]+\/|groups\/[^/]+\/videos\/|video\/|)?|player\.vimeo\.com\/video\/)(\d+)/,
 			/^(\d{6,})$/
+		];
+		var i;
+		var match;
+
+		for (i = 0; i < patterns.length; i++) {
+			match = value.match(patterns[i]);
+			if (match && match[1]) {
+				return match[1];
+			}
+		}
+
+		return value;
+	};
+
+	LegacyUtils.extractDailymotionId = function(src) {
+		var value = (src || '').toString().trim();
+		var patterns = [
+			/(?:dailymotion\.com\/(?:video|embed\/video)\/|dai\.ly\/)([a-zA-Z0-9]+)/,
+			/^([a-zA-Z0-9]{5,})$/
 		];
 		var i;
 		var match;
@@ -356,6 +511,36 @@
 		});
 	};
 
+	LegacyUtils._dmApiLoaded = false;
+	LegacyUtils._dmApiCallbacks = [];
+
+	LegacyUtils.loadDailymotionApi = function(config, callback) {
+		var dmConfig = config || {};
+		var scriptUrl = dmConfig.apiScript || 'https://api.dmcdn.net/all.js';
+
+		if (window.DM && window.DM.player) {
+			callback(null);
+			return;
+		}
+
+		if (LegacyUtils._dmApiLoaded) {
+			LegacyUtils._dmApiCallbacks.push(callback);
+			return;
+		}
+
+		LegacyUtils._dmApiLoaded = true;
+		LegacyUtils._dmApiCallbacks = [callback];
+
+		LegacyUtils.loadScript(scriptUrl, function(err) {
+			var cbs = LegacyUtils._dmApiCallbacks;
+			var i;
+			LegacyUtils._dmApiCallbacks = [];
+			for (i = 0; i < cbs.length; i++) {
+				cbs[i](err);
+			}
+		});
+	};
+
 	LegacyUtils._hlsScriptLoading = false;
 	LegacyUtils._hlsScriptCallbacks = [];
 
@@ -444,6 +629,7 @@
 
 	window.LegacyUtils = LegacyUtils;
 }(window));
+
 /*! @preserve Legacy Player - detección de plataforma y perfil */
 (function(window, LegacyUtils) {
 	'use strict';
@@ -572,6 +758,7 @@
 		profiles: PROFILE_ORDER
 	};
 }(window, window.LegacyUtils));
+
 /*! @preserve Legacy Player - configuración por defecto */
 (function(window, LegacyUtils, LegacyPlatform) {
 	'use strict';
@@ -585,10 +772,11 @@
 		muted: false,
 		width: 640,
 		height: 360,
-		techOrder: ['native', 'hls', 'youtube', 'vimeo'],
+		techOrder: ['native', 'hls', 'youtube', 'vimeo', 'dailymotion'],
 		features: {
 			hls: true,
 			vimeo: true,
+			dailymotion: true,
 			codecCheck: true,
 			flash: false
 		},
@@ -605,15 +793,30 @@
 			privacyEnhanced: false,
 			firefoxNativeControls: true
 		},
+		dailymotion: {
+			apiScript: 'https://api.dmcdn.net/all.js'
+		},
 		playlist: {
 			autoAdvance: true,
 			loop: false,
 			playOnAdvance: true
 		},
+		subtitles: {
+			enabled: true,
+			tracks: []
+		},
 		memory: {
 			preload: 'none',
 			lazyLoadPolyfills: true,
 			lazyLoadExternalApis: true,
+			splitTechBundles: false,
+			techScripts: {
+				hls: 'dist/techs/hls.js',
+				youtube: 'dist/techs/youtube.js',
+				vimeo: 'dist/techs/vimeo.js',
+				dailymotion: 'dist/techs/dailymotion.js',
+				flash: 'dist/techs/flash.js'
+			},
 			maxBufferLength: 30
 		},
 		offline: {
@@ -623,12 +826,16 @@
 		},
 		ui: {
 			theme: 'default',
+			lang: 'es',
 			customControls: true,
 			keyboard: true,
 			showFullscreen: true,
 			showVolume: true,
 			showProgress: true,
 			showPlaylist: true,
+			showSubtitles: true,
+			settingsPanel: true,
+			logo: null,
 			largeControls: false,
 			touchFriendly: false
 		}
@@ -645,7 +852,8 @@
 			},
 			memory: {
 				preload: 'none',
-				lazyLoadPolyfills: true
+				lazyLoadPolyfills: true,
+				splitTechBundles: true
 			},
 			ui: {
 				theme: 'minimal',
@@ -800,6 +1008,8 @@
 				showVolume: false,
 				showProgress: false,
 				showPlaylist: false,
+				showSubtitles: false,
+				settingsPanel: false,
 				largeControls: false,
 				touchFriendly: false
 			}
@@ -807,6 +1017,37 @@
 	};
 
 	window.LegacyConfig = {
+		/**
+		 * Convierte un JSON externo en opciones de bootstrap.
+		 */
+		parseExternal: function(json) {
+			var data = json || {};
+			var config = data.config ? LegacyUtils.extend({}, data.config) : {};
+			var keys = ['profile', 'preload', 'controls', 'autoplay', 'volume', 'muted', 'width', 'height', 'techOrder', 'features', 'flash', 'hls', 'youtube', 'dailymotion', 'playlist', 'subtitles', 'memory', 'offline', 'ui'];
+			var i;
+			var key;
+
+			if (!data.config) {
+				for (i = 0; i < keys.length; i++) {
+					key = keys[i];
+					if (data.hasOwnProperty(key)) {
+						config[key] = data[key];
+					}
+				}
+			}
+
+			return {
+				config: config,
+				src: data.src,
+				playlist: data.playlist,
+				textTracks: data.textTracks || (config.subtitles && config.subtitles.tracks) || []
+			};
+		},
+
+		loadJson: function(url, callback) {
+			LegacyUtils.loadJson(url, callback);
+		},
+
 		resolve: function(userConfig) {
 			var config = LegacyUtils.extend({}, BASE_CONFIG);
 			var profileName = (userConfig && userConfig.profile) || config.profile;
@@ -828,6 +1069,7 @@
 		profiles: PROFILES
 	};
 }(window, window.LegacyUtils, window.LegacyPlatform));
+
 /*! @preserve Legacy Player - carga de polyfills IE8 */
 (function(window, LegacyUtils) {
 	'use strict';
@@ -877,6 +1119,7 @@
 
 	window.LegacyPolyfills = LegacyPolyfills;
 }(window, window.LegacyUtils));
+
 /*! @preserve Legacy Player - tech nativa HTML5 */
 (function(window, LegacyUtils) {
 	'use strict';
@@ -888,6 +1131,9 @@
 		this.eventTarget = document.createElement('span');
 		this.video = null;
 		this._listeners = [];
+		this._trackElements = [];
+		this._textTracks = [];
+		this._activeTextTrack = -1;
 	}
 
 	NativeTech.isSupported = function() {
@@ -923,6 +1169,12 @@
 
 		if (this.options.src) {
 			this.setSrc(this.options.src);
+		}
+
+		if (this.options.textTracks && this.options.textTracks.length) {
+			this.setTextTracks(this.options.textTracks);
+		} else if (this.config.subtitles && this.config.subtitles.tracks && this.config.subtitles.tracks.length) {
+			this.setTextTracks(this.config.subtitles.tracks);
 		}
 
 		if (callback) {
@@ -977,6 +1229,93 @@
 		if (this.video) {
 			this.video.pause();
 		}
+	};
+
+	NativeTech.prototype._removeTextTrackElements = function() {
+		var i;
+		var trackEl;
+
+		if (!this.video) {
+			this._trackElements = [];
+			return;
+		}
+
+		for (i = 0; i < this._trackElements.length; i++) {
+			trackEl = this._trackElements[i];
+			if (trackEl.parentNode) {
+				trackEl.parentNode.removeChild(trackEl);
+			}
+		}
+		this._trackElements = [];
+	};
+
+	NativeTech.prototype.setTextTracks = function(tracks) {
+		var self = this;
+		var i;
+		var meta;
+		var trackEl;
+
+		this._textTracks = LegacyUtils.normalizeTextTracks(tracks);
+		this._removeTextTrackElements();
+
+		if (!this.video || !this._textTracks.length) {
+			this._activeTextTrack = -1;
+			return this;
+		}
+
+		for (i = 0; i < this._textTracks.length; i++) {
+			meta = this._textTracks[i];
+			trackEl = document.createElement('track');
+			trackEl.setAttribute('kind', meta.kind);
+			trackEl.setAttribute('src', meta.src);
+			trackEl.setAttribute('srclang', meta.srclang);
+			trackEl.setAttribute('label', meta.label);
+			if (meta.default) {
+				trackEl.setAttribute('default', 'default');
+			}
+			this.video.appendChild(trackEl);
+			this._trackElements.push(trackEl);
+		}
+
+		this._activeTextTrack = LegacyUtils.defaultTextTrackIndex(this._textTracks);
+		window.setTimeout(function() {
+			self._applyActiveTextTrack();
+		}, 0);
+
+		return this;
+	};
+
+	NativeTech.prototype._applyActiveTextTrack = function() {
+		var i;
+		var textTrack;
+
+		if (!this.video || !this.video.textTracks) {
+			return;
+		}
+
+		for (i = 0; i < this.video.textTracks.length; i++) {
+			textTrack = this.video.textTracks[i];
+			if (this._activeTextTrack === i) {
+				textTrack.mode = 'showing';
+			} else {
+				textTrack.mode = 'hidden';
+			}
+		}
+	};
+
+	NativeTech.prototype.getTextTracks = function() {
+		return this._textTracks.slice();
+	};
+
+	NativeTech.prototype.getActiveTextTrack = function() {
+		return this._activeTextTrack;
+	};
+
+	NativeTech.prototype.setActiveTextTrack = function(index) {
+		this._activeTextTrack = typeof index === 'number' ? index : -1;
+		this._applyActiveTextTrack();
+		this._emit('texttrackchange', { index: this._activeTextTrack });
+		return this;
 	};
 
 	NativeTech.prototype.setSrc = function(src) {
@@ -1040,9 +1379,17 @@
 		return this.video ? !!this.video.paused : true;
 	};
 
+	NativeTech.prototype.getQualities = function() {
+		return [{ id: 'auto', label: 'Auto' }];
+	};
+
 	NativeTech.prototype.destroy = function() {
 		var i;
 		var item;
+
+		this._removeTextTrackElements();
+		this._textTracks = [];
+		this._activeTextTrack = -1;
 
 		if (this.video) {
 			for (i = 0; i < this._listeners.length; i++) {
@@ -1059,6 +1406,7 @@
 
 	window.LegacyNativeTech = NativeTech;
 }(window, window.LegacyUtils));
+
 /*! @preserve Legacy Player - tech HLS (lazy-load hls.js) */
 (function(window, LegacyUtils) {
 	'use strict';
@@ -1299,6 +1647,7 @@
 
 	window.LegacyHlsTech = HlsTech;
 }(window, window.LegacyUtils));
+
 /*! @preserve Legacy Player - tech YouTube (YouTube iframe API) */
 (function(window, LegacyUtils) {
 	'use strict';
@@ -1583,6 +1932,7 @@
 
 	window.LegacyYouTubeTech = YouTubeTech;
 }(window, window.LegacyUtils));
+
 /*! @preserve Legacy Player - tech YouTube IE7/8 (html5-youtube compat) */
 (function(window, LegacyUtils) {
 	'use strict';
@@ -1814,6 +2164,7 @@
 
 	window.LegacyYouTubeCompatTech = YouTubeCompatTech;
 }(window, window.LegacyUtils));
+
 /*! @preserve Legacy Player - tech Vimeo */
 (function(window, LegacyUtils) {
 	'use strict';
@@ -2054,6 +2405,249 @@
 
 	window.LegacyVimeoTech = VimeoTech;
 }(window, window.LegacyUtils));
+
+/*! @preserve Legacy Player - tech Dailymotion */
+(function(window, LegacyUtils) {
+	'use strict';
+
+	function DailymotionTech(options) {
+		this.options = options || {};
+		this.config = this.options.config || {};
+		this.elContainer = this.options.el;
+		this.hostEl = null;
+		this.player = null;
+		this.eventTarget = document.createElement('span');
+		this._videoId = '';
+		this._cachedTime = 0;
+		this._cachedDuration = 0;
+		this._cachedVolume = 1;
+		this._cachedMuted = false;
+		this._cachedPaused = true;
+		this._timeUpdateTimer = null;
+	}
+
+	DailymotionTech.isSupported = function() {
+		return !LegacyUtils.isLegacyIE() && typeof document.createElement !== 'undefined';
+	};
+
+	DailymotionTech.prototype.init = function(callback) {
+		var self = this;
+
+		this._videoId = LegacyUtils.extractDailymotionId(this.options.src || '');
+
+		LegacyUtils.loadDailymotionApi(this.config.dailymotion, function(err) {
+			if (err) {
+				if (callback) {
+					callback(err);
+				}
+				return;
+			}
+			self._createPlayer(callback);
+		});
+	};
+
+	DailymotionTech.prototype._createPlayer = function(callback) {
+		var self = this;
+		var useNativeChrome = this.config.controls !== false &&
+			(!this.config.ui || this.config.ui.customControls === false);
+		var params = {
+			autoplay: this.config.autoplay ? 1 : 0,
+			mute: this.config.muted ? 1 : 0
+		};
+
+		if (!useNativeChrome) {
+			params.controls = 0;
+		}
+
+		this.hostEl = LegacyUtils.createElement('div', 'lp-dailymotion-host');
+		this.hostEl.id = 'lp-dm-' + String(Math.random()).replace('.', '');
+		this.elContainer.appendChild(this.hostEl);
+
+		this.player = window.DM.player(this.hostEl, {
+			video: this._videoId,
+			width: this.config.width || 640,
+			height: this.config.height || 360,
+			params: params
+		});
+
+		this.player.addEventListener('play', function() {
+			self._startTimeUpdate();
+			self._emit('play', {});
+		});
+		this.player.addEventListener('pause', function() {
+			self._stopTimeUpdate();
+			self._emit('pause', {});
+		});
+		this.player.addEventListener('ended', function() {
+			self._stopTimeUpdate();
+			self._emit('ended', {});
+		});
+		this.player.addEventListener('error', function(event) {
+			self._emit('error', event);
+		});
+		this.player.addEventListener('apiready', function() {
+			self._refreshState();
+			self._emit('ready', {});
+			self._emit('canplay', {});
+			if (callback) {
+				callback(null, self);
+			}
+		});
+	};
+
+	DailymotionTech.prototype._refreshState = function() {
+		var self = this;
+		if (!this.player) {
+			return;
+		}
+		if (this.player.getCurrentTime) {
+			this.player.getCurrentTime(function(t) {
+				self._cachedTime = t || 0;
+			});
+		}
+		if (this.player.getDuration) {
+			this.player.getDuration(function(d) {
+				self._cachedDuration = d || 0;
+				self._emit('durationchange', {});
+			});
+		}
+		if (this.player.getVolume) {
+			this.player.getVolume(function(v) {
+				self._cachedVolume = typeof v === 'number' ? v / 100 : 1;
+			});
+		}
+	};
+
+	DailymotionTech.prototype._startTimeUpdate = function() {
+		var self = this;
+		this._stopTimeUpdate();
+		this._timeUpdateTimer = window.setInterval(function() {
+			self._refreshState();
+			self._emit('timeupdate', {});
+		}, 500);
+	};
+
+	DailymotionTech.prototype._stopTimeUpdate = function() {
+		if (this._timeUpdateTimer !== null) {
+			window.clearInterval(this._timeUpdateTimer);
+			this._timeUpdateTimer = null;
+		}
+	};
+
+	DailymotionTech.prototype._emit = function(type, event) {
+		LegacyUtils.dispatchEvent(this.eventTarget, type, event);
+	};
+
+	DailymotionTech.prototype.on = function(type, listener) {
+		LegacyUtils.addEvent(this.eventTarget, type, listener);
+		return this;
+	};
+
+	DailymotionTech.prototype.off = function(type, listener) {
+		LegacyUtils.removeEvent(this.eventTarget, type, listener);
+		return this;
+	};
+
+	DailymotionTech.prototype.play = function() {
+		if (this.player && this.player.play) {
+			this.player.play();
+		}
+	};
+
+	DailymotionTech.prototype.pause = function() {
+		if (this.player && this.player.pause) {
+			this.player.pause();
+		}
+	};
+
+	DailymotionTech.prototype.setSrc = function(src) {
+		var videoId = LegacyUtils.extractDailymotionId(src);
+		this._videoId = videoId;
+		if (this.player && this.player.load) {
+			this.player.load(videoId);
+			this._emit('src', { src: src });
+		}
+	};
+
+	DailymotionTech.prototype.getSrc = function() {
+		if (!this._videoId) {
+			return '';
+		}
+		return 'https://www.dailymotion.com/video/' + this._videoId;
+	};
+
+	DailymotionTech.prototype.getCurrentTime = function() {
+		return this._cachedTime || 0;
+	};
+
+	DailymotionTech.prototype.setCurrentTime = function(time) {
+		if (this.player && this.player.seek) {
+			this.player.seek(time);
+		}
+	};
+
+	DailymotionTech.prototype.getDuration = function() {
+		return this._cachedDuration || 0;
+	};
+
+	DailymotionTech.prototype.getVolume = function() {
+		return this._cachedVolume !== undefined ? this._cachedVolume : 1;
+	};
+
+	DailymotionTech.prototype.setVolume = function(value) {
+		var self = this;
+		if (this.player && this.player.setVolume) {
+			this.player.setVolume(Math.round(value * 100));
+			self._cachedVolume = value;
+			self._emit('volumechange', {});
+		}
+	};
+
+	DailymotionTech.prototype.isMuted = function() {
+		return !!this._cachedMuted;
+	};
+
+	DailymotionTech.prototype.setMuted = function(muted) {
+		var self = this;
+		if (!this.player) {
+			return;
+		}
+		if (muted && this.player.setMuted) {
+			this.player.setMuted(true);
+			self._cachedMuted = true;
+			self._emit('volumechange', {});
+		} else if (!muted && this.player.setMuted) {
+			this.player.setMuted(false);
+			self._cachedMuted = false;
+			self._emit('volumechange', {});
+		}
+	};
+
+	DailymotionTech.prototype.isPaused = function() {
+		return this._cachedPaused !== false;
+	};
+
+	DailymotionTech.prototype.getQualities = function() {
+		return [{ id: 'auto', label: 'Auto' }];
+	};
+
+	DailymotionTech.prototype.destroy = function() {
+		this._stopTimeUpdate();
+		if (this.player && this.player.destroy) {
+			try {
+				this.player.destroy();
+			} catch (ignore) {}
+		}
+		this.player = null;
+		if (this.hostEl && this.hostEl.parentNode) {
+			this.hostEl.parentNode.removeChild(this.hostEl);
+		}
+		this.hostEl = null;
+	};
+
+	window.LegacyDailymotionTech = DailymotionTech;
+}(window, window.LegacyUtils));
+
 /*! @preserve Legacy Player - tech Flash para IE7/8 (video local MP4) */
 (function(window, LegacyUtils) {
 	'use strict';
@@ -2271,6 +2865,7 @@
 
 	window.LegacyFlashTech = FlashTech;
 }(window, window.LegacyUtils));
+
 /*! @preserve Legacy Player - registro de Service Worker (modo offline) */
 (function(window, LegacyUtils) {
 	'use strict';
@@ -2345,6 +2940,77 @@
 
 	window.LegacyOffline = LegacyOffline;
 }(window, window.LegacyUtils));
+
+/*! @preserve Legacy Player - i18n ES/EN */
+(function(window) {
+	'use strict';
+
+	var STRINGS = {
+		es: {
+			controls: 'Controles de video',
+			play: 'Play',
+			pause: 'Pausa',
+			mute: 'Mute',
+			unmute: 'Unmute',
+			fullscreen: 'Pantalla completa',
+			exitFullscreen: 'Salir',
+			prev: 'Anterior en lista',
+			next: 'Siguiente en lista',
+			progress: 'Progreso',
+			volume: 'Volumen',
+			subtitles: 'Subtítulos',
+			subtitlesOn: 'Subtítulos activos',
+			subtitlesActivate: 'Activar subtítulos',
+			subtitlesOff: 'Desactivados',
+			settings: 'Ajustes',
+			settingsTitle: 'Ajustes del reproductor',
+			settingsVolume: 'Volumen',
+			settingsSubtitles: 'Subtítulos',
+			settingsQuality: 'Calidad',
+			settingsClose: 'Cerrar',
+			qualityAuto: 'Automática'
+		},
+		en: {
+			controls: 'Video controls',
+			play: 'Play',
+			pause: 'Pause',
+			mute: 'Mute',
+			unmute: 'Unmute',
+			fullscreen: 'Fullscreen',
+			exitFullscreen: 'Exit',
+			prev: 'Previous in playlist',
+			next: 'Next in playlist',
+			progress: 'Progress',
+			volume: 'Volume',
+			subtitles: 'Subtitles',
+			subtitlesOn: 'Subtitles on',
+			subtitlesActivate: 'Enable subtitles',
+			subtitlesOff: 'Off',
+			settings: 'Settings',
+			settingsTitle: 'Player settings',
+			settingsVolume: 'Volume',
+			settingsSubtitles: 'Subtitles',
+			settingsQuality: 'Quality',
+			settingsClose: 'Close',
+			qualityAuto: 'Auto'
+		}
+	};
+
+	window.LegacyI18n = {
+		strings: STRINGS,
+
+		resolveLang: function(ui) {
+			var lang = (ui && ui.lang) || 'es';
+			return STRINGS[lang] ? lang : 'es';
+		},
+
+		t: function(key, lang) {
+			var bucket = STRINGS[lang] || STRINGS.es;
+			return bucket[key] || STRINGS.es[key] || key;
+		}
+	};
+}(window));
+
 /*! @preserve Legacy Player - barra de controles */
 (function(window, LegacyUtils) {
 	'use strict';
@@ -2353,6 +3019,7 @@
 		this.player = player;
 		this.config = config || {};
 		this.ui = this.config.ui || {};
+		this.lang = window.LegacyI18n ? LegacyI18n.resolveLang(this.ui) : 'es';
 		this.el = player.el;
 		this.root = null;
 		this._listeners = [];
@@ -2361,26 +3028,34 @@
 		this._updatePlaylistControls();
 	}
 
+	LegacyUIControls.prototype._t = function(key) {
+		if (window.LegacyI18n) {
+			return LegacyI18n.t(key, this.lang);
+		}
+		return key;
+	};
+
 	LegacyUIControls.prototype._build = function() {
 		var ui = this.ui;
+		var t = this._t.bind(this);
 
 		this.root = LegacyUtils.createElement('div', 'lp-controls');
 		this.root.setAttribute('role', 'toolbar');
-		this.root.setAttribute('aria-label', 'Controles de video');
+		this.root.setAttribute('aria-label', t('controls'));
 
 		this.playlistWrap = LegacyUtils.createElement('div', 'lp-playlist-controls');
-		this.btnPrev = this._createButton('lp-btn-prev', 'Anterior en lista', 'prev');
+		this.btnPrev = this._createButton('lp-btn-prev', t('prev'), 'prev');
 		this.btnPrev.innerHTML = '&#9664;';
 		this.playlistLabel = LegacyUtils.createElement('span', 'lp-playlist-label');
 		this.playlistLabel.innerHTML = '';
-		this.btnNext = this._createButton('lp-btn-next', 'Siguiente en lista', 'next');
+		this.btnNext = this._createButton('lp-btn-next', t('next'), 'next');
 		this.btnNext.innerHTML = '&#9654;';
 
 		this.playlistWrap.appendChild(this.btnPrev);
 		this.playlistWrap.appendChild(this.playlistLabel);
 		this.playlistWrap.appendChild(this.btnNext);
 
-		this.btnPlay = this._createButton('lp-btn-play', 'Reproducir', 'play');
+		this.btnPlay = this._createButton('lp-btn-play', t('play'), 'play');
 		this.timeCurrent = LegacyUtils.createElement('span', 'lp-time lp-time-current');
 		this.timeCurrent.innerHTML = '0:00';
 		this.timeSep = LegacyUtils.createElement('span', 'lp-time-sep');
@@ -2394,18 +3069,20 @@
 		this.progress.min = 0;
 		this.progress.max = 1000;
 		this.progress.value = 0;
-		this.progress.setAttribute('aria-label', 'Progreso');
+		this.progress.setAttribute('aria-label', t('progress'));
 
-		this.btnMute = this._createButton('lp-btn-mute', 'Silenciar', 'mute');
+		this.btnMute = this._createButton('lp-btn-mute', t('mute'), 'mute');
 		this.volume = document.createElement('input');
 		this.volume.type = 'range';
 		this.volume.className = 'lp-volume';
 		this.volume.min = 0;
 		this.volume.max = 100;
 		this.volume.value = 100;
-		this.volume.setAttribute('aria-label', 'Volumen');
+		this.volume.setAttribute('aria-label', t('volume'));
 
-		this.btnFullscreen = this._createButton('lp-btn-fullscreen', 'Pantalla completa', 'fullscreen');
+		this.btnFullscreen = this._createButton('lp-btn-fullscreen', t('fullscreen'), 'fullscreen');
+		this.btnSubtitles = this._createButton('lp-btn-subtitles', t('subtitles'), 'subtitles');
+		this.btnSubtitles.innerHTML = 'CC';
 
 		this.root.appendChild(this.playlistWrap);
 		this.root.appendChild(this.btnPlay);
@@ -2433,8 +3110,16 @@
 			this.btnFullscreen.style.display = 'none';
 		}
 
+		if (ui.showSubtitles !== false) {
+			this.root.appendChild(this.btnSubtitles);
+			this.btnSubtitles.style.display = 'none';
+		} else {
+			this.btnSubtitles.style.display = 'none';
+		}
+
 		this.el.appendChild(this.root);
 		this._bindControlEvents();
+		this._bindFullscreenEvents();
 		this._updatePlayButton(false);
 	};
 
@@ -2508,6 +3193,22 @@
 		this._on(this.btnFullscreen, 'click', function() {
 			self.toggleFullscreen();
 		});
+
+		this._on(this.btnSubtitles, 'click', function() {
+			self.cycleTextTrack();
+		});
+	};
+
+	LegacyUIControls.prototype._bindFullscreenEvents = function() {
+		var self = this;
+		var types = ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'];
+		var i;
+
+		for (i = 0; i < types.length; i++) {
+			this._on(document, types[i], function() {
+				self._updateFullscreenButton();
+			});
+		}
 	};
 
 	LegacyUIControls.prototype._bindPlayerEvents = function() {
@@ -2535,22 +3236,30 @@
 			self._updateProgress();
 			self._updateVolume();
 			self._updatePlaylistControls();
+			self._updateSubtitlesButton();
+		});
+		this._on(this.el, 'texttracks', function() {
+			self._updateSubtitlesButton();
+		});
+		this._on(this.el, 'texttrackchange', function() {
+			self._updateSubtitlesButton();
 		});
 		this._on(this.el, 'playlistindex', function() {
 			self._updatePlaylistControls();
 		});
 		this._on(this.el, 'src', function() {
 			self._updatePlaylistControls();
+			self._updateSubtitlesButton();
 		});
 	};
 
 	LegacyUIControls.prototype._updatePlayButton = function(playing) {
 		if (playing) {
-			this.btnPlay.innerHTML = 'Pausa';
-			this.btnPlay.setAttribute('aria-label', 'Pausar');
+			this.btnPlay.innerHTML = this._t('pause');
+			this.btnPlay.setAttribute('aria-label', this._t('pause'));
 		} else {
-			this.btnPlay.innerHTML = 'Play';
-			this.btnPlay.setAttribute('aria-label', 'Reproducir');
+			this.btnPlay.innerHTML = this._t('play');
+			this.btnPlay.setAttribute('aria-label', this._t('play'));
 		}
 	};
 
@@ -2568,24 +3277,73 @@
 
 	LegacyUIControls.prototype._updateVolume = function() {
 		this.volume.value = Math.round(this.player.volume() * 100);
-		this.btnMute.innerHTML = this.player.muted() ? 'Unmute' : 'Mute';
+		this.btnMute.innerHTML = this.player.muted() ? this._t('unmute') : this._t('mute');
 	};
 
 	LegacyUIControls.prototype.toggleFullscreen = function() {
-		var el = this.el;
-		var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
-		var exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+		LegacyUtils.toggleFullscreen(this.el);
+		this._updateFullscreenButton();
+	};
 
-		if (!fn) {
+	LegacyUIControls.prototype._updateFullscreenButton = function() {
+		if (!this.btnFullscreen) {
+			return;
+		}
+		if (LegacyUtils.isFullscreen()) {
+			this.btnFullscreen.innerHTML = this._t('exitFullscreen');
+			this.btnFullscreen.setAttribute('aria-label', this._t('exitFullscreen'));
+		} else {
+			this.btnFullscreen.innerHTML = this._t('fullscreen');
+			this.btnFullscreen.setAttribute('aria-label', this._t('fullscreen'));
+		}
+	};
+
+	LegacyUIControls.prototype.cycleTextTrack = function() {
+		var tracks = this.player.textTracks();
+		var current = this.player.textTrack();
+		var next;
+
+		if (!tracks.length) {
 			return;
 		}
 
-		if (document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement) {
-			if (exit) {
-				exit.call(document);
-			}
+		if (current < 0) {
+			next = 0;
+		} else if (current >= tracks.length - 1) {
+			next = -1;
 		} else {
-			fn.call(el);
+			next = current + 1;
+		}
+
+		this.player.textTrack(next);
+		this._updateSubtitlesButton();
+	};
+
+	LegacyUIControls.prototype._updateSubtitlesButton = function() {
+		var tracks = this.player.textTracks();
+		var current = this.player.textTrack();
+		var activeLabel;
+		var show = tracks.length > 0 && this.ui.showSubtitles !== false;
+
+		if (!this.btnSubtitles) {
+			return;
+		}
+
+		this.btnSubtitles.style.display = show ? 'inline-block' : 'none';
+
+		if (!show) {
+			return;
+		}
+
+		if (current < 0) {
+			this.btnSubtitles.innerHTML = 'CC';
+			this.btnSubtitles.setAttribute('aria-label', this._t('subtitlesActivate'));
+			this.btnSubtitles.className = 'lp-btn lp-btn-subtitles';
+		} else {
+			activeLabel = tracks[current] ? tracks[current].label : ('Track ' + (current + 1));
+			this.btnSubtitles.innerHTML = 'CC: ' + activeLabel;
+			this.btnSubtitles.setAttribute('aria-label', this._t('subtitlesOn') + ': ' + activeLabel);
+			this.btnSubtitles.className = 'lp-btn lp-btn-subtitles lp-btn-subtitles-on';
 		}
 	};
 
@@ -2611,6 +3369,9 @@
 		}
 		if (this.ui.showFullscreen !== false) {
 			list.push(this.btnFullscreen);
+		}
+		if (this.btnSubtitles && this.btnSubtitles.style.display !== 'none') {
+			list.push(this.btnSubtitles);
 		}
 		return list;
 	};
@@ -2640,6 +3401,217 @@
 
 	window.LegacyUIControls = LegacyUIControls;
 }(window, window.LegacyUtils));
+
+/*! @preserve Legacy Player - panel de ajustes */
+(function(window, LegacyUtils, LegacyI18n) {
+	'use strict';
+
+	function LegacyUISettings(player, config, controls) {
+		this.player = player;
+		this.config = config || {};
+		this.ui = this.config.ui || {};
+		this.controls = controls;
+		this.lang = LegacyI18n ? LegacyI18n.resolveLang(this.ui) : 'es';
+		this.el = player.el;
+		this.panel = null;
+		this.btnSettings = null;
+		this._listeners = [];
+		this._build();
+	}
+
+	LegacyUISettings.prototype._t = function(key) {
+		if (window.LegacyI18n) {
+			return LegacyI18n.t(key, this.lang);
+		}
+		return key;
+	};
+
+	LegacyUISettings.prototype._build = function() {
+		var self = this;
+
+		this.btnSettings = document.createElement('button');
+		this.btnSettings.type = 'button';
+		this.btnSettings.className = 'lp-btn lp-btn-settings';
+		this.btnSettings.setAttribute('data-lp-action', 'settings');
+		this.btnSettings.setAttribute('aria-label', this._t('settings'));
+		this.btnSettings.innerHTML = '&#9881;';
+
+		this.panel = LegacyUtils.createElement('div', 'lp-settings-panel');
+		this.panel.setAttribute('role', 'dialog');
+		this.panel.setAttribute('aria-label', this._t('settingsTitle'));
+		this.panel.style.display = 'none';
+
+		this.panelTitle = LegacyUtils.createElement('div', 'lp-settings-title');
+		this.panelTitle.innerHTML = this._t('settingsTitle');
+
+		this.panelVolumeLabel = LegacyUtils.createElement('label', 'lp-settings-label');
+		this.panelVolumeLabel.innerHTML = this._t('settingsVolume');
+		this.panelVolume = document.createElement('input');
+		this.panelVolume.type = 'range';
+		this.panelVolume.className = 'lp-settings-volume';
+		this.panelVolume.min = 0;
+		this.panelVolume.max = 100;
+		this.panelVolume.value = 100;
+
+		this.panelSubtitlesLabel = LegacyUtils.createElement('label', 'lp-settings-label');
+		this.panelSubtitlesLabel.innerHTML = this._t('settingsSubtitles');
+		this.panelSubtitles = document.createElement('select');
+		this.panelSubtitles.className = 'lp-settings-subtitles';
+
+		this.panelQualityLabel = LegacyUtils.createElement('label', 'lp-settings-label');
+		this.panelQualityLabel.innerHTML = this._t('settingsQuality');
+		this.panelQuality = document.createElement('select');
+		this.panelQuality.className = 'lp-settings-quality';
+
+		this.btnClose = document.createElement('button');
+		this.btnClose.type = 'button';
+		this.btnClose.className = 'lp-btn lp-btn-settings-close';
+		this.btnClose.innerHTML = this._t('settingsClose');
+
+		this.panel.appendChild(this.panelTitle);
+		this.panel.appendChild(this.panelVolumeLabel);
+		this.panel.appendChild(this.panelVolume);
+		this.panel.appendChild(this.panelSubtitlesLabel);
+		this.panel.appendChild(this.panelSubtitles);
+		this.panel.appendChild(this.panelQualityLabel);
+		this.panel.appendChild(this.panelQuality);
+		this.panel.appendChild(this.btnClose);
+
+		if (this.controls && this.controls.root) {
+			this.controls.root.appendChild(this.btnSettings);
+		}
+		this.el.appendChild(this.panel);
+
+		this._on(this.btnSettings, 'click', function() {
+			self.toggle();
+		});
+		this._on(this.btnClose, 'click', function() {
+			self.hide();
+		});
+		this._on(this.panelVolume, 'change', function() {
+			self.player.volume(self.panelVolume.value / 100);
+			if (self.controls && self.controls.volume) {
+				self.controls.volume.value = self.panelVolume.value;
+			}
+		});
+		this._on(this.panelSubtitles, 'change', function() {
+			self.player.textTrack(parseInt(self.panelSubtitles.value, 10));
+		});
+		this._on(this.panelQuality, 'change', function() {
+			if (self.player.quality) {
+				self.player.quality(self.panelQuality.value);
+			}
+		});
+		this._on(this.el, 'ready', function() {
+			self.refresh();
+		});
+		this._on(this.el, 'volumechange', function() {
+			self.panelVolume.value = Math.round(self.player.volume() * 100);
+		});
+		this._on(this.el, 'texttracks', function() {
+			self._fillSubtitles();
+		});
+		this._on(this.el, 'texttrackchange', function() {
+			self._fillSubtitles();
+		});
+		this._on(this.el, 'src', function() {
+			self._fillQuality();
+		});
+
+		this.refresh();
+	};
+
+	LegacyUISettings.prototype.refresh = function() {
+		this.panelVolume.value = Math.round(this.player.volume() * 100);
+		this._fillSubtitles();
+		this._fillQuality();
+	};
+
+	LegacyUISettings.prototype._fillSubtitles = function() {
+		var tracks = this.player.textTracks();
+		var current = this.player.textTrack();
+		var i;
+		var show = tracks.length > 0 && this.ui.showSubtitles !== false;
+
+		this.panelSubtitlesLabel.style.display = show ? 'block' : 'none';
+		this.panelSubtitles.style.display = show ? 'block' : 'none';
+
+		if (!show) {
+			return;
+		}
+
+		this.panelSubtitles.innerHTML = '';
+		this._addOption(this.panelSubtitles, '-1', this._t('subtitlesOff'));
+		for (i = 0; i < tracks.length; i++) {
+			this._addOption(this.panelSubtitles, String(i), tracks[i].label);
+		}
+		this.panelSubtitles.value = String(current);
+	};
+
+	LegacyUISettings.prototype._fillQuality = function() {
+		var qualities = this.player.qualities ? this.player.qualities() : [{ id: 'auto', label: this._t('qualityAuto') }];
+		var i;
+
+		this.panelQuality.innerHTML = '';
+		for (i = 0; i < qualities.length; i++) {
+			this._addOption(this.panelQuality, qualities[i].id, qualities[i].label);
+		}
+	};
+
+	LegacyUISettings.prototype._addOption = function(select, value, label) {
+		var opt = document.createElement('option');
+		opt.value = value;
+		if (opt.textContent !== undefined) {
+			opt.textContent = label;
+		} else {
+			opt.text = label;
+		}
+		select.appendChild(opt);
+	};
+
+	LegacyUISettings.prototype.toggle = function() {
+		if (this.panel.style.display === 'none') {
+			this.show();
+		} else {
+			this.hide();
+		}
+	};
+
+	LegacyUISettings.prototype.show = function() {
+		this.refresh();
+		this.panel.style.display = 'block';
+	};
+
+	LegacyUISettings.prototype.hide = function() {
+		this.panel.style.display = 'none';
+	};
+
+	LegacyUISettings.prototype._on = function(target, type, listener) {
+		LegacyUtils.addEvent(target, type, listener);
+		this._listeners.push({ target: target, type: type, listener: listener });
+	};
+
+	LegacyUISettings.prototype.destroy = function() {
+		var i;
+		var item;
+
+		for (i = 0; i < this._listeners.length; i++) {
+			item = this._listeners[i];
+			LegacyUtils.removeEvent(item.target, item.type, item.listener);
+		}
+		this._listeners = [];
+
+		if (this.btnSettings && this.btnSettings.parentNode) {
+			this.btnSettings.parentNode.removeChild(this.btnSettings);
+		}
+		if (this.panel && this.panel.parentNode) {
+			this.panel.parentNode.removeChild(this.panel);
+		}
+	};
+
+	window.LegacyUISettings = LegacyUISettings;
+}(window, window.LegacyUtils, window.LegacyI18n));
+
 /*! @preserve Legacy Player - teclado y control remoto */
 (function(window, LegacyUtils) {
 	'use strict';
@@ -2779,18 +3751,38 @@
 
 	window.LegacyUIRemote = LegacyUIRemote;
 }(window, window.LegacyUtils));
-/*! @license Legacy Player v0.5.0 MIT License */
-(function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyNativeTech, LegacyHlsTech, LegacyYouTubeTech, LegacyYouTubeCompatTech, LegacyVimeoTech, LegacyFlashTech, LegacyUIControls, LegacyUIRemote, LegacyOffline) {
+
+/*! @license Legacy Player v0.7.0 MIT License */
+(function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
-	var TECH_REGISTRY = {
-		native: LegacyNativeTech,
-		hls: LegacyHlsTech,
-		youtube: LegacyYouTubeTech,
-		'youtube-compat': LegacyYouTubeCompatTech,
-		vimeo: LegacyVimeoTech,
-		flash: LegacyFlashTech
-	};
+	var TECH_REGISTRY = {};
+
+	function syncTechRegistry() {
+		if (window.LegacyNativeTech) {
+			TECH_REGISTRY.native = window.LegacyNativeTech;
+		}
+		if (window.LegacyHlsTech) {
+			TECH_REGISTRY.hls = window.LegacyHlsTech;
+		}
+		if (window.LegacyYouTubeTech) {
+			TECH_REGISTRY.youtube = window.LegacyYouTubeTech;
+		}
+		if (window.LegacyYouTubeCompatTech) {
+			TECH_REGISTRY['youtube-compat'] = window.LegacyYouTubeCompatTech;
+		}
+		if (window.LegacyVimeoTech) {
+			TECH_REGISTRY.vimeo = window.LegacyVimeoTech;
+		}
+		if (window.LegacyDailymotionTech) {
+			TECH_REGISTRY.dailymotion = window.LegacyDailymotionTech;
+		}
+		if (window.LegacyFlashTech) {
+			TECH_REGISTRY.flash = window.LegacyFlashTech;
+		}
+	}
+
+	syncTechRegistry();
 
 	function LegacyPlayer(options) {
 		if (!(this instanceof LegacyPlayer)) {
@@ -2803,7 +3795,9 @@
 		this.el = this._resolveElement(this.options.el);
 		this.tech = null;
 		this.ui = null;
+		this.settings = null;
 		this.remote = null;
+		this.logoEl = null;
 		this.stageEl = null;
 		this.ready = false;
 		this._readyQueue = [];
@@ -2812,17 +3806,23 @@
 		this._playlistIndex = 0;
 		this._playlistAutoplay = false;
 		this._techListeners = [];
+		this._textTracks = this._resolveInitialTextTracks();
+		this._activeTextTrack = LegacyUtils.defaultTextTrackIndex(this._textTracks);
 
 		if (!this.el) {
 			throw new Error('LegacyPlayer: se requiere un elemento contenedor (el).');
 		}
 
 		this._applyThemeClasses();
+		this._setupLogo();
 		this._setupStage();
 
-		if (this.config.ui.customControls !== false) {
+		if (this.config.ui.customControls !== false && window.LegacyUIControls) {
 			this.ui = new LegacyUIControls(this, this.config);
-			if (this.config.ui.keyboard !== false) {
+			if (this.config.ui.settingsPanel !== false && LegacyUISettings) {
+				this.settings = new LegacyUISettings(this, this.config, this.ui);
+			}
+			if (this.config.ui.keyboard !== false && LegacyUIRemote) {
 				this.remote = new LegacyUIRemote(this, this.ui, this.config);
 			}
 		}
@@ -2858,6 +3858,60 @@
 				callback(null, player);
 			}
 		});
+	};
+
+	/**
+	 * Bootstrap cargando opciones desde un JSON externo (configUrl).
+	 */
+	LegacyPlayer.bootstrapFromConfig = function(options, callback) {
+		var configUrl = (options && (options.configUrl || options.configFile)) || null;
+		var baseOptions = options || {};
+
+		if (!configUrl) {
+			LegacyPlayer.bootstrap(baseOptions, callback);
+			return;
+		}
+
+		LegacyConfig.loadJson(configUrl, function(err, json) {
+			var parsed;
+			var merged;
+
+			if (err) {
+				if (callback) {
+					callback(err);
+				}
+				return;
+			}
+
+			parsed = LegacyConfig.parseExternal(json);
+			merged = LegacyUtils.extend({}, baseOptions);
+			merged.config = LegacyUtils.extend({}, parsed.config, baseOptions.config || {});
+
+			if (parsed.src && !merged.src) {
+				merged.src = parsed.src;
+			}
+			if (parsed.playlist && !merged.playlist) {
+				merged.playlist = parsed.playlist;
+			}
+			if (parsed.textTracks && parsed.textTracks.length && !merged.textTracks) {
+				merged.textTracks = parsed.textTracks;
+			}
+
+			LegacyPlayer.bootstrap(merged, callback);
+		});
+	};
+
+	LegacyPlayer.prototype._resolveInitialTextTracks = function() {
+		var fromOptions = this.options.textTracks;
+		var fromConfig = this.config.subtitles && this.config.subtitles.tracks;
+
+		if (LegacyUtils.isArray(fromOptions) && fromOptions.length) {
+			return LegacyUtils.normalizeTextTracks(fromOptions);
+		}
+		if (LegacyUtils.isArray(fromConfig) && fromConfig.length) {
+			return LegacyUtils.normalizeTextTracks(fromConfig);
+		}
+		return [];
 	};
 
 	LegacyPlayer.prototype._bindPlaylistEvents = function() {
@@ -2948,6 +4002,30 @@
 		}
 	};
 
+	LegacyPlayer.prototype._setupLogo = function() {
+		var logo = this.config.ui && this.config.ui.logo;
+		var img;
+		var pos;
+
+		if (!logo || !logo.src) {
+			return;
+		}
+
+		pos = logo.position || 'top-left';
+		this.logoEl = document.createElement(logo.url ? 'a' : 'div');
+		this.logoEl.className = 'lp-logo lp-logo-' + pos;
+		if (logo.url) {
+			this.logoEl.href = logo.url;
+			this.logoEl.target = logo.target || '_blank';
+			this.logoEl.rel = 'noopener noreferrer';
+		}
+		img = document.createElement('img');
+		img.src = logo.src;
+		img.alt = logo.alt || '';
+		this.logoEl.appendChild(img);
+		this.el.appendChild(this.logoEl);
+	};
+
 	LegacyPlayer.prototype._setupStage = function() {
 		this.stageEl = LegacyUtils.createElement('div', 'lp-stage');
 		this.el.appendChild(this.stageEl);
@@ -2965,10 +4043,56 @@
 	};
 
 	LegacyPlayer.prototype._resolveYoutubeTech = function() {
-		if (this.config.profile === 'ie8' && LegacyYouTubeCompatTech.isSupported()) {
-			return LegacyYouTubeCompatTech;
+		var Compat = window.LegacyYouTubeCompatTech;
+		var Normal = window.LegacyYouTubeTech;
+		if (this.config.profile === 'ie8' && Compat && Compat.isSupported()) {
+			return Compat;
 		}
-		return LegacyYouTubeTech;
+		return Normal;
+	};
+
+	LegacyPlayer.prototype._getTechScriptUrl = function(sourceType) {
+		var memory = this.config.memory || {};
+		var scripts = memory.techScripts || {};
+		return scripts[sourceType] || null;
+	};
+
+	LegacyPlayer.prototype._ensureTechLoaded = function(sourceType, callback) {
+		var self = this;
+		var url;
+
+		syncTechRegistry();
+
+		if (sourceType === 'native' || sourceType === 'unknown') {
+			callback(null);
+			return;
+		}
+
+		if (sourceType === 'youtube' && (TECH_REGISTRY.youtube || TECH_REGISTRY['youtube-compat'])) {
+			callback(null);
+			return;
+		}
+
+		if (TECH_REGISTRY[sourceType]) {
+			callback(null);
+			return;
+		}
+
+		if (!this.config.memory || this.config.memory.splitTechBundles !== true) {
+			callback(new Error('Tech no disponible en el bundle: ' + sourceType));
+			return;
+		}
+
+		url = this._getTechScriptUrl(sourceType);
+		if (!url) {
+			callback(new Error('No hay script configurado para tech: ' + sourceType));
+			return;
+		}
+
+		LegacyUtils.loadScript(url, function(err) {
+			syncTechRegistry();
+			callback(err);
+		});
 	};
 
 	LegacyPlayer.prototype._isTechEnabled = function(name) {
@@ -2980,6 +4104,9 @@
 		if (name === 'vimeo' && features.vimeo === false) {
 			return false;
 		}
+		if (name === 'dailymotion' && features.dailymotion === false) {
+			return false;
+		}
 		if (name === 'flash' && features.flash === false) {
 			return false;
 		}
@@ -2987,13 +4114,14 @@
 	};
 
 	LegacyPlayer.prototype._resolveFlashTech = function(src) {
-		if (!LegacyFlashTech || !LegacyFlashTech.isSupported()) {
+		var Flash = window.LegacyFlashTech;
+		if (!Flash || !Flash.isSupported()) {
 			return null;
 		}
-		if (!LegacyFlashTech.canPlaySrc(src)) {
+		if (!Flash.canPlaySrc(src)) {
 			return null;
 		}
-		return LegacyFlashTech;
+		return Flash;
 	};
 
 	LegacyPlayer.prototype._selectTech = function(sourceType, src) {
@@ -3054,6 +4182,20 @@
 	LegacyPlayer.prototype.load = function(src) {
 		var self = this;
 		var sourceType = LegacyUtils.detectSourceType(src);
+
+		this._ensureTechLoaded(sourceType, function(err) {
+			if (err) {
+				self._emit('error', { message: err.message || String(err) });
+				return;
+			}
+			self._loadWithTech(src, sourceType);
+		});
+
+		return this;
+	};
+
+	LegacyPlayer.prototype._loadWithTech = function(src, sourceType) {
+		var self = this;
 		var Tech = this._selectTech(sourceType, src);
 		var i;
 
@@ -3068,7 +4210,7 @@
 
 		this._emit('src', { src: src });
 
-		if (this.tech && this._activeSourceType === sourceType && !(sourceType === 'native' && Tech === LegacyFlashTech)) {
+		if (this.tech && this._activeSourceType === sourceType && !(sourceType === 'native' && Tech === window.LegacyFlashTech)) {
 			this.tech.setSrc(src);
 			this._emit('playlistindex', { index: this._playlistIndex });
 			this._schedulePlaylistAutoplay();
@@ -3095,7 +4237,8 @@
 		this.tech = new Tech({
 			el: this._getTechContainer(),
 			src: src,
-			config: this.config
+			config: this.config,
+			textTracks: this._textTracks
 		});
 
 		this.tech.init(function(error) {
@@ -3106,19 +4249,22 @@
 			}
 			self.ready = true;
 			self._flushReadyQueue();
+			if (self.tech && typeof self.tech.getActiveTextTrack === 'function') {
+				self._activeTextTrack = self.tech.getActiveTextTrack();
+			}
 			self._emit('ready', {});
 			self._emit('playlistindex', { index: self._playlistIndex });
 			self._schedulePlaylistAutoplay();
 		});
 
-		this._activeSourceType = Tech === LegacyFlashTech ? 'flash' : sourceType;
+		this._activeSourceType = Tech === window.LegacyFlashTech ? 'flash' : sourceType;
 		this._proxyTechEvents();
 
 		return this;
 	};
 
 	LegacyPlayer.prototype._proxyTechEvents = function() {
-		var events = ['play', 'pause', 'ended', 'timeupdate', 'durationchange', 'volumechange', 'error', 'canplay', 'src', 'formatunsupported'];
+		var events = ['play', 'pause', 'ended', 'timeupdate', 'durationchange', 'volumechange', 'error', 'canplay', 'src', 'formatunsupported', 'texttrackchange'];
 		var i;
 		var type;
 		var self = this;
@@ -3291,7 +4437,65 @@
 		return this;
 	};
 
+	LegacyPlayer.prototype.textTracks = function(list) {
+		if (arguments.length === 0) {
+			return this._textTracks.slice();
+		}
+
+		this._textTracks = LegacyUtils.normalizeTextTracks(list);
+
+		if (this.tech && typeof this.tech.setTextTracks === 'function') {
+			this.tech.setTextTracks(this._textTracks);
+		}
+
+		this._emit('texttracks', { tracks: this._textTracks.slice() });
+		return this;
+	};
+
+	LegacyPlayer.prototype.textTrack = function(index) {
+		if (arguments.length === 0) {
+			return this._activeTextTrack;
+		}
+
+		this._activeTextTrack = typeof index === 'number' ? index : -1;
+
+		if (this.tech && typeof this.tech.setActiveTextTrack === 'function') {
+			this.tech.setActiveTextTrack(this._activeTextTrack);
+		} else {
+			this._emit('texttrackchange', { index: this._activeTextTrack });
+		}
+
+		return this;
+	};
+
+	LegacyPlayer.prototype.hasTextTracks = function() {
+		return this._textTracks.length > 0;
+	};
+
+	LegacyPlayer.prototype.qualities = function() {
+		if (this.tech && typeof this.tech.getQualities === 'function') {
+			return this.tech.getQualities();
+		}
+		return [{ id: 'auto', label: 'Auto' }];
+	};
+
+	LegacyPlayer.prototype.quality = function(value) {
+		if (arguments.length === 0) {
+			return this._quality || 'auto';
+		}
+		this._quality = value;
+		if (this.tech && typeof this.tech.setQuality === 'function') {
+			this.tech.setQuality(value);
+		}
+		this._emit('qualitychange', { quality: value });
+		return this;
+	};
+
 	LegacyPlayer.prototype.destroy = function() {
+		if (this.settings) {
+			this.settings.destroy();
+			this.settings = null;
+		}
 		if (this.remote) {
 			this.remote.destroy();
 			this.remote = null;
@@ -3305,21 +4509,29 @@
 			this.tech.destroy();
 			this.tech = null;
 		}
+		if (this.logoEl && this.logoEl.parentNode) {
+			this.logoEl.parentNode.removeChild(this.logoEl);
+		}
+		this.logoEl = null;
 		this.ready = false;
 		this._readyQueue = [];
 		this._activeSourceType = null;
 		this._playlist = [];
 		this._playlistIndex = 0;
+		this._textTracks = [];
+		this._activeTextTrack = -1;
 	};
 
 	LegacyPlayer.registerTech = function(name, Tech) {
 		TECH_REGISTRY[name] = Tech;
 	};
 
+	LegacyPlayer.syncTechRegistry = syncTechRegistry;
+
 	LegacyPlayer.detectSourceType = LegacyUtils.detectSourceType;
 	LegacyPlayer.detectPlatform = LegacyPlatform ? LegacyPlatform.detect : function() { return {}; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '0.5.0';
+	LegacyPlayer.VERSION = '0.7.0';
 
 	window.LegacyPlayer = LegacyPlayer;
-}(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyNativeTech, window.LegacyHlsTech, window.LegacyYouTubeTech, window.LegacyYouTubeCompatTech, window.LegacyVimeoTech, window.LegacyFlashTech, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline));
+}(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));

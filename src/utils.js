@@ -20,6 +20,136 @@
 		return target;
 	};
 
+	/**
+	 * Normaliza pistas de subtítulos WebVTT para tech native.
+	 * @param {Array|*} tracks
+	 * @returns {Array}
+	 */
+	LegacyUtils.normalizeTextTracks = function(tracks) {
+		var list = LegacyUtils.isArray(tracks) ? tracks : [];
+		var normalized = [];
+		var i;
+		var item;
+		var entry;
+
+		for (i = 0; i < list.length; i++) {
+			item = list[i];
+			if (!item || !item.src) {
+				continue;
+			}
+			entry = {
+				src: item.src,
+				kind: item.kind || 'subtitles',
+				srclang: item.srclang || item.lang || 'es',
+				label: item.label || item.srclang || ('Track ' + (i + 1)),
+				default: !!item.default
+			};
+			normalized.push(entry);
+		}
+
+		return normalized;
+	};
+
+	/**
+	 * Índice de la pista marcada como default, o -1.
+	 */
+	LegacyUtils.defaultTextTrackIndex = function(tracks) {
+		var i;
+		for (i = 0; i < tracks.length; i++) {
+			if (tracks[i].default) {
+				return i;
+			}
+		}
+		return tracks.length ? 0 : -1;
+	};
+
+	/**
+	 * Carga JSON vía XHR (compatible IE8+).
+	 */
+	LegacyUtils.loadJson = function(url, callback) {
+		var xhr = new XMLHttpRequest();
+
+		xhr.open('GET', url, true);
+		xhr.onreadystatechange = function() {
+			var text;
+			if (xhr.readyState !== 4) {
+				return;
+			}
+			if (xhr.status >= 200 && xhr.status < 300 || (xhr.status === 0 && xhr.responseText)) {
+				try {
+					text = xhr.responseText;
+					callback(null, JSON.parse(text));
+				} catch (err) {
+					callback(err || new Error('JSON inválido'));
+				}
+				return;
+			}
+			callback(new Error('No se pudo cargar config: HTTP ' + xhr.status));
+		};
+		xhr.onerror = function() {
+			callback(new Error('Error de red al cargar ' + url));
+		};
+		xhr.send(null);
+	};
+
+	LegacyUtils.getFullscreenElement = function() {
+		var doc = document;
+		return doc.fullscreenElement || doc.webkitFullscreenElement || doc.mozFullScreenElement || doc.msFullscreenElement || null;
+	};
+
+	LegacyUtils.isFullscreen = function() {
+		return !!LegacyUtils.getFullscreenElement();
+	};
+
+	LegacyUtils.requestFullscreen = function(el) {
+		var video;
+		var fn;
+		var result;
+
+		if (!el) {
+			return false;
+		}
+
+		fn = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+		if (fn) {
+			try {
+				result = fn.call(el);
+				if (result && typeof result.catch === 'function') {
+					result.catch(function() {});
+				}
+				return true;
+			} catch (ignore) {}
+		}
+
+		video = el.querySelector ? el.querySelector('video') : null;
+		if (video && video.webkitEnterFullscreen) {
+			try {
+				video.webkitEnterFullscreen();
+				return true;
+			} catch (ignoreVideo) {}
+		}
+
+		return false;
+	};
+
+	LegacyUtils.exitFullscreen = function() {
+		var exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+		if (exit) {
+			try {
+				exit.call(document);
+				return true;
+			} catch (ignore) {}
+		}
+		return false;
+	};
+
+	LegacyUtils.toggleFullscreen = function(el) {
+		if (LegacyUtils.isFullscreen()) {
+			return LegacyUtils.exitFullscreen();
+		}
+		return LegacyUtils.requestFullscreen(el);
+	};
+
 	LegacyUtils.isArray = function(value) {
 		return Object.prototype.toString.call(value) === '[object Array]';
 	};
@@ -61,12 +191,13 @@
 
 	/**
 	 * Detecta el tipo de fuente a partir de una URL o identificador.
-	 * @returns {'youtube'|'vimeo'|'hls'|'native'|'unknown'}
+	 * @returns {'youtube'|'vimeo'|'dailymotion'|'hls'|'native'|'unknown'}
 	 */
 	LegacyUtils.detectSourceType = function(src) {
 		var value = (src || '').toString().trim();
 		var youtubePattern = /(?:youtube\.com\/(?:watch\?v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/;
 		var vimeoPattern = /(?:vimeo\.com\/(?:channels\/[^/]+\/|groups\/[^/]+\/videos\/|video\/|)?|player\.vimeo\.com\/video\/)(\d+)/;
+		var dailymotionPattern = /(?:dailymotion\.com\/(?:video|embed\/video)\/|dai\.ly\/)([a-zA-Z0-9]+)/;
 		var match;
 
 		if (!value) {
@@ -81,6 +212,11 @@
 		match = value.match(vimeoPattern);
 		if (match && match[1]) {
 			return 'vimeo';
+		}
+
+		match = value.match(dailymotionPattern);
+		if (match && match[1]) {
+			return 'dailymotion';
 		}
 
 		if (/\.m3u8(\?|#|$)/i.test(value)) {
@@ -107,6 +243,25 @@
 		var patterns = [
 			/(?:vimeo\.com\/(?:channels\/[^/]+\/|groups\/[^/]+\/videos\/|video\/|)?|player\.vimeo\.com\/video\/)(\d+)/,
 			/^(\d{6,})$/
+		];
+		var i;
+		var match;
+
+		for (i = 0; i < patterns.length; i++) {
+			match = value.match(patterns[i]);
+			if (match && match[1]) {
+				return match[1];
+			}
+		}
+
+		return value;
+	};
+
+	LegacyUtils.extractDailymotionId = function(src) {
+		var value = (src || '').toString().trim();
+		var patterns = [
+			/(?:dailymotion\.com\/(?:video|embed\/video)\/|dai\.ly\/)([a-zA-Z0-9]+)/,
+			/^([a-zA-Z0-9]{5,})$/
 		];
 		var i;
 		var match;
@@ -350,6 +505,36 @@
 			var cbs = LegacyUtils._vimeoApiCallbacks;
 			var i;
 			LegacyUtils._vimeoApiCallbacks = [];
+			for (i = 0; i < cbs.length; i++) {
+				cbs[i](err);
+			}
+		});
+	};
+
+	LegacyUtils._dmApiLoaded = false;
+	LegacyUtils._dmApiCallbacks = [];
+
+	LegacyUtils.loadDailymotionApi = function(config, callback) {
+		var dmConfig = config || {};
+		var scriptUrl = dmConfig.apiScript || 'https://api.dmcdn.net/all.js';
+
+		if (window.DM && window.DM.player) {
+			callback(null);
+			return;
+		}
+
+		if (LegacyUtils._dmApiLoaded) {
+			LegacyUtils._dmApiCallbacks.push(callback);
+			return;
+		}
+
+		LegacyUtils._dmApiLoaded = true;
+		LegacyUtils._dmApiCallbacks = [callback];
+
+		LegacyUtils.loadScript(scriptUrl, function(err) {
+			var cbs = LegacyUtils._dmApiCallbacks;
+			var i;
+			LegacyUtils._dmApiCallbacks = [];
 			for (i = 0; i < cbs.length; i++) {
 				cbs[i](err);
 			}

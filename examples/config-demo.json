@@ -1,0 +1,28 @@
+{
+	"profile": "minimal",
+	"src": "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v",
+	"textTracks": [
+		{
+			"src": "examples/subtitles/es.vtt",
+			"srclang": "es",
+			"label": "Español",
+			"kind": "subtitles",
+			"default": true
+		}
+	],
+	"config": {
+		"ui": {
+			"lang": "es",
+			"theme": "minimal",
+			"showSubtitles": true,
+			"showFullscreen": true,
+			"settingsPanel": true,
+			"logo": {
+				"src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='24'%3E%3Ctext x='0' y='18' fill='%234da3ff' font-family='Arial' font-size='14'%3ELegacy Player%3C/text%3E%3C/svg%3E",
+				"alt": "Legacy Player",
+				"url": "https://github.com/",
+				"position": "top-left"
+			}
+		}
+	}
+}

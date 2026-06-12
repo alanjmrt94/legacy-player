@@ -2,6 +2,36 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.7.0] — 2026-06-12
+
+### Añadido
+
+- Tech **Dailymotion** (`LegacyDailymotionTech`) + detección URL
+- **Bundle split**: `dist/legacy-player.minimal.min.js` y `dist/techs/*.js`; `memory.splitTechBundles`
+- **Panel de ajustes** (`LegacyUISettings`): volumen, subtítulos, calidad
+- **i18n ES/EN** (`LegacyI18n`, `ui.lang`)
+- **Logo / branding** (`ui.logo`)
+- API `qualities()` / `quality()`; build vía `scripts/build.js`
+- Demo [examples/ultra-minimal.html](examples/ultra-minimal.html)
+
+### Documentación
+
+- [VERSION-0.7.0.md](docs/VERSION-0.7.0.md) — Camino B completo
+- [BUNDLE-SIZE.md](docs/BUNDLE-SIZE.md) actualizado
+
+## [0.6.0] — 2026-06-12
+
+### Añadido
+
+- **WebVTT** en tech `native`: `textTracks()`, `textTrack()`, `hasTextTracks()`, botón **CC** en controles
+- **Config JSON externa**: `LegacyPlayer.bootstrapFromConfig({ configUrl })`, `LegacyConfig.parseExternal`, `LegacyConfig.loadJson`
+- **Fullscreen** centralizado en `LegacyUtils` (prefijos webkit/moz/ms + `webkitEnterFullscreen` iOS)
+- Demo: `?config=examples/config-demo.json`, `examples/subtitles/es.vtt`
+
+### Documentación
+
+- [VERSION-0.6.0.md](docs/VERSION-0.6.0.md) — Fase 5 parcial (Camino B)
+
 ## [0.5.0] — 2026-06-12
 
 ### Añadido
@@ -110,6 +140,8 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Demo web, build npm, scripts `npm start`.
 - Reorganización de código legado en `old/`.
 
+[0.7.0]: docs/VERSION-0.7.0.md
+[0.6.0]: docs/VERSION-0.6.0.md
 [0.5.0]: docs/VERSION-0.5.0.md
 [0.4.2]: docs/VERSION-0.4.2.md
 [0.4.1]: docs/VERSION-0.4.1.md

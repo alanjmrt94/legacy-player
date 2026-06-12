@@ -1,0 +1,17 @@
+{
+	"_comment": "Fuente oficial: https://download.blender.org/peach/bigbuckbunny_movies/",
+	"base": "https://download.blender.org/peach/bigbuckbunny_movies/",
+	"demo": {
+		"mp4_320": "BigBuckBunny_320x180.mp4",
+		"m4v_640": "BigBuckBunny_640x360.m4v",
+		"recommended": "BigBuckBunny_640x360.m4v"
+	},
+	"files": [
+		"BigBuckBunny_320x180.mp4",
+		"BigBuckBunny_640x360.m4v",
+		"big_buck_bunny_480p_h264.mov",
+		"big_buck_bunny_480p_stereo.avi",
+		"big_buck_bunny_720p_h264.mov",
+		"big_buck_bunny_1080p_h264.mov"
+	]
+}

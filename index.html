@@ -4,11 +4,11 @@
 	<meta charset="UTF-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Legacy Player v0.5.0</title>
+	<title>Legacy Player v0.7.0</title>
 	<link rel="stylesheet" href="src/css/legacy-player.css">
 </head>
 <body>
-	<h1>Legacy Player <span class="lp-version-badge" id="js-version-label">v0.5.0</span></h1>
+	<h1>Legacy Player <span class="lp-version-badge" id="js-version-label">v0.7.0</span></h1>
 	<p>
 		Reproductor web para navegadores y dispositivos antiguos.
 		Perfil: <span class="lp-profile-badge" id="js-profile-label">minimal</span>
@@ -28,7 +28,8 @@
 			<input type="file" id="js-file-input" accept="video/*">
 		</p>
 		<p class="lp-status" id="js-status">Inicializando...</p>
-		<p class="lp-help-keys">Lista de demo: 2 videos YouTube — usa <strong>&#9664; / &#9654;</strong> en la barra del reproductor o <strong>Shift+← / Shift+→</strong></p>
+		<p class="lp-help-keys">Lista de demo: 2 videos — <strong>&#9664; / &#9654;</strong> en la barra o <strong>Shift+← / Shift+→</strong></p>
+		<p class="lp-help-keys">Subtítulos WebVTT: <code>?config=examples/config-demo.json</code> (Big Buck Bunny Blender + CC)</p>
 		<p class="lp-help-keys">Perfiles: <code>?profile=auto</code> · <code>ultra-minimal</code> · <code>offline=1</code></p>
 		<p class="lp-help-keys">Teclado: Espacio play/pausa · ←/→ ±5s · ↑/↓ volumen · M mute · F fullscreen</p>
 	</div>
@@ -36,8 +37,8 @@
 	<h2>Enlaces</h2>
 	<ul>
 		<li><a href="examples/legacy-player-demo.html">Demo con perfiles</a></li>
-		<li><a href="docs/VERSION-0.5.0.md">Documentación v0.5.0</a></li>
-		<li><a href="docs/BUNDLE-SIZE.md">Tamaño del bundle</a></li>
+		<li><a href="?config=examples/config-demo.json">Demo subtítulos + config JSON</a></li>
+		<li><a href="docs/VERSION-0.7.0.md">Documentación v0.7.0</a></li>
 		<li><a href="CHANGELOG.md">Changelog</a></li>
 		<li><a href="PLAN-DESARROLLO.md">Plan de desarrollo</a></li>
 	</ul>
@@ -47,6 +48,7 @@
 (function() {
 	var profile = 'minimal';
 	var offline = false;
+	var configUrl = null;
 	var params = window.location.search.replace(/^\?/, '').split('&');
 	var i;
 	var pair;
@@ -64,6 +66,9 @@
 		}
 		if (pair[0] === 'offline' && pair[1] === '1') {
 			offline = true;
+		}
+		if (pair[0] === 'config' && pair[1]) {
+			configUrl = decodeURIComponent(pair[1]);
 		}
 	}
 
@@ -100,24 +105,45 @@
 		}
 	}
 
+	function onPlayerReady(instance) {
+		player = instance;
+		syncSrcInput();
+		if (profile === 'auto' && player.config) {
+			document.getElementById('js-profile-label').innerHTML = player.config.profile;
+		}
+		if (configUrl) {
+			setStatus('Config cargada: ' + configUrl + (player.hasTextTracks() ? ' · CC disponible' : ''));
+		}
+	}
+
 	function startPlayer() {
-		LegacyPlayer.bootstrap({
+		var bootstrapOptions = {
 			el: elPlayer,
-			playlist: demoPlaylist,
 			config: {
 				profile: profile,
 				offline: { enabled: offline }
 			}
-		}, function(err, instance) {
+		};
+
+		if (configUrl) {
+			bootstrapOptions.configUrl = configUrl;
+			LegacyPlayer.bootstrapFromConfig(bootstrapOptions, function(err, instance) {
+				if (err) {
+					setStatus('Error al cargar config: ' + (err.message || err));
+					return;
+				}
+				onPlayerReady(instance);
+			});
+			return;
+		}
+
+		bootstrapOptions.playlist = demoPlaylist;
+		LegacyPlayer.bootstrap(bootstrapOptions, function(err, instance) {
 			if (err) {
 				setStatus('Error al inicializar: ' + (err.message || 'YouTube API'));
 				return;
 			}
-			player = instance;
-			syncSrcInput();
-			if (profile === 'auto' && player.config) {
-				document.getElementById('js-profile-label').innerHTML = player.config.profile;
-			}
+			onPlayerReady(instance);
 		});
 	}
 

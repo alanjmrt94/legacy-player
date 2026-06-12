@@ -56,9 +56,21 @@ var LegacyPlatform = loadLegacyPlatform();
 assert(LegacyUtils.detectSourceType('https://www.youtube.com/watch?v=abc12345678') === 'youtube', 'detecta YouTube watch');
 assert(LegacyUtils.detectSourceType('https://youtu.be/abc12345678') === 'youtube', 'detecta youtu.be');
 assert(LegacyUtils.detectSourceType('https://vimeo.com/76979871') === 'vimeo', 'detecta Vimeo');
+assert(LegacyUtils.detectSourceType('https://www.dailymotion.com/video/x7tfy3') === 'dailymotion', 'detecta Dailymotion');
+assert(LegacyUtils.detectSourceType('https://dai.ly/x7tfy3') === 'dailymotion', 'detecta dai.ly');
+assert(LegacyUtils.extractDailymotionId('https://www.dailymotion.com/video/x7tfy3') === 'x7tfy3', 'extrae id Dailymotion');
 assert(LegacyUtils.detectSourceType('https://player.vimeo.com/video/76979871') === 'vimeo', 'detecta Vimeo player URL');
 assert(LegacyUtils.detectSourceType('https://cdn.example.com/live/stream.m3u8') === 'hls', 'detecta HLS');
 assert(LegacyUtils.detectSourceType('https://example.com/video.mp4') === 'native', 'detecta mp4 remoto');
+assert(
+	LegacyUtils.detectSourceType('https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4') === 'native',
+	'BBB mp4 Blender'
+);
+assert(
+	LegacyUtils.detectSourceType('https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v') === 'native',
+	'BBB m4v Blender'
+);
+assert(LegacyUtils.getMimeTypeForSrc('BigBuckBunny_640x360.m4v') === 'video/mp4', 'mime m4v como mp4');
 assert(LegacyUtils.detectSourceType('blob:http://localhost/x') === 'native', 'detecta blob');
 assert(LegacyUtils.detectSourceType('') === 'unknown', 'cadena vacía es unknown');
 
@@ -75,6 +87,39 @@ assert(LegacyUtils.formatTime(600) === '10:00', 'formatTime diez minutos');
 
 assert(LegacyUtils.extend({ a: 1 }, { b: 2 }).a === 1, 'extend conserva target');
 assert(LegacyUtils.extend({ a: 1 }, { b: 2 }).b === 2, 'extend agrega source');
+
+var tracks = LegacyUtils.normalizeTextTracks([
+	{ src: 'a.vtt', label: 'ES', default: true },
+	{ invalid: true },
+	{ src: 'b.vtt', lang: 'en', label: 'EN' }
+]);
+assert(tracks.length === 2, 'normalizeTextTracks filtra inválidos');
+assert(tracks[0].srclang === 'ES' || tracks[0].label === 'ES', 'normalizeTextTracks conserva label');
+assert(tracks[0].default === true, 'normalizeTextTracks default');
+assert(LegacyUtils.defaultTextTrackIndex(tracks) === 0, 'defaultTextTrackIndex');
+
+function loadLegacyConfig() {
+	var sandbox = {
+		window: {},
+		document: {},
+		navigator: { userAgent: 'Node.js test' }
+	};
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	vm.runInNewContext(fs.readFileSync(path.join(root, 'src', 'platform.js'), 'utf8'), sandbox);
+	vm.runInNewContext(fs.readFileSync(path.join(root, 'src', 'config.js'), 'utf8'), sandbox);
+	return sandbox.window.LegacyConfig;
+}
+
+var LegacyConfig = loadLegacyConfig();
+var parsed = LegacyConfig.parseExternal({
+	profile: 'minimal',
+	src: 'video.mp4',
+	textTracks: [{ src: 'es.vtt', label: 'ES' }]
+});
+assert(parsed.config.profile === 'minimal', 'parseExternal profile');
+assert(parsed.src === 'video.mp4', 'parseExternal src');
+assert(parsed.textTracks.length === 1, 'parseExternal textTracks');
 
 var androidUa = 'Mozilla/5.0 (Linux; Android 4.4.2; GT-I9500 Build/KOT49H) AppleWebKit/537.36 Chrome/30.0.0.0 Mobile Safari/537.36';
 var orsayUa = 'Mozilla/5.0 (SmartHub; SMART-TV; U; Maple2012) AppleWebKit/534.7 Safari/534.7 SmartTV';

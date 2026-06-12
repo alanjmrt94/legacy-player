@@ -2,13 +2,13 @@
 
 Reproductor de video web pensado para navegadores y dispositivos antiguos: Internet Explorer 7–9, Android 4/5 y Samsung Smart TV.
 
-**Versión actual:** 0.5.0 — ver [CHANGELOG.md](CHANGELOG.md) y [docs/VERSION-0.5.0.md](docs/VERSION-0.5.0.md)
+**Versión actual:** 0.7.0 — ver [CHANGELOG.md](CHANGELOG.md) y [docs/VERSION-0.7.0.md](docs/VERSION-0.7.0.md)
 
 ## Metas del proyecto
 
 - [x] Reproducir videos locales (MP4 y formatos soportados por el dispositivo)
 - [x] Reproducir videos por URL directa
-- [x] Reproducir YouTube y otras plataformas — YouTube + Vimeo; Dailymotion pendiente
+- [x] Reproducir YouTube y otras plataformas — YouTube, Vimeo, Dailymotion
 - [ ] Compatibilidad con IE 7/8/9 — IE8 con compat + Flash MP4; falta prueba real IE7/9
 - [ ] Bajo uso de memoria (configurable) — Fase 4: lazy-load APIs, perfil `ultra-minimal`, `memory.*`
 - [x] API tipo HTML5 Video emulada
@@ -27,6 +27,8 @@ Abre en Firefox o Chrome: `http://localhost:3000/?profile=auto`
 Perfiles: `minimal` · `ultra-minimal` · `android-legacy` · `samsung-orsay` · `samsung-tizen` · `samsung-tv` · `ie8` · `auto`
 
 Modo offline (localhost): `?offline=1`
+
+Config JSON externa: `?config=examples/config-demo.json` (subtítulos WebVTT)
 
 ### Perfiles
 
@@ -103,6 +105,7 @@ old/              # Archivo histórico
 ## Documentación de versiones
 
 - [v0.1.0 — núcleo inicial](docs/VERSION-0.1.0.md)
+- [v0.7.0 — Camino B: Dailymotion, split, i18n, logo](docs/VERSION-0.7.0.md)
 - [v0.5.0 — Fase 4 + tests navegador + playlist](docs/VERSION-0.5.0.md)
 - [v0.4.2 — playlist en controles](docs/VERSION-0.4.2.md)
 - [Plan de desarrollo](PLAN-DESARROLLO.md)

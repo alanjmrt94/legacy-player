@@ -79,6 +79,11 @@
 	outline: none;
 }
 
+.legacy-player .lp-btn-subtitles.lp-btn-subtitles-on {
+	background: rgba(77, 163, 255, 0.35);
+	border-color: #4da3ff;
+}
+
 .legacy-player .lp-time {
 	display: inline-block;
 	vertical-align: middle;
@@ -244,6 +249,75 @@
 .legacy-player.lp-theme-tv .lp-btn-next {
 	min-width: 56px;
 	font-size: 18px;
+}
+
+.legacy-player .lp-dailymotion-host {
+	width: 100%;
+	min-height: 200px;
+}
+
+/* Logo / branding */
+.legacy-player .lp-logo {
+	position: absolute;
+	z-index: 6;
+	display: block;
+	line-height: 0;
+}
+
+.legacy-player .lp-logo-top-left {
+	top: 8px;
+	left: 8px;
+}
+
+.legacy-player .lp-logo-top-right {
+	top: 8px;
+	right: 8px;
+}
+
+.legacy-player .lp-logo img {
+	display: block;
+	max-height: 42px;
+	max-width: 160px;
+}
+
+/* Panel de ajustes */
+.legacy-player .lp-btn-settings {
+	min-width: 40px;
+}
+
+.legacy-player .lp-settings-panel {
+	position: absolute;
+	right: 8px;
+	bottom: 52px;
+	z-index: 8;
+	min-width: 220px;
+	padding: 12px;
+	background: rgba(0, 0, 0, 0.92);
+	border: 1px solid rgba(255, 255, 255, 0.15);
+	border-radius: 4px;
+	font-size: 13px;
+}
+
+.legacy-player .lp-settings-title {
+	margin-bottom: 10px;
+	font-weight: bold;
+}
+
+.legacy-player .lp-settings-label {
+	display: block;
+	margin: 8px 0 4px;
+	color: #ccc;
+}
+
+.legacy-player .lp-settings-panel select,
+.legacy-player .lp-settings-panel input[type="range"] {
+	width: 100%;
+	box-sizing: border-box;
+}
+
+.legacy-player .lp-btn-settings-close {
+	margin-top: 10px;
+	width: 100%;
 }
 
 /* Demo page */

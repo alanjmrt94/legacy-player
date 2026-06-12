@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Legacy Player — ultra-minimal</title>
+	<link rel="stylesheet" href="../src/css/legacy-player.css">
+</head>
+<body>
+	<h1>Bundle minimal (v0.7.0)</h1>
+	<p>Solo <code>dist/legacy-player.minimal.min.js</code> — tech native, sin UI custom.</p>
+	<div id="player" class="legacy-player" style="width:640px;"></div>
+	<script src="../dist/legacy-player.minimal.min.js"></script>
+	<script>
+		LegacyPlayer.bootstrap({
+			el: '#player',
+			src: 'https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v',
+			config: { profile: 'ultra-minimal' }
+		}, function(err, player) {
+			if (!err) { player.play(); }
+		});
+	</script>
+	<p><a href="../index.html">← Demo principal</a></p>
+</body>
+</html>
