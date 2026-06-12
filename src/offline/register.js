@@ -1,0 +1,74 @@
+/*! @preserve Legacy Player - registro de Service Worker (modo offline) */
+(function(window, LegacyUtils) {
+	'use strict';
+
+	var LegacyOffline = {};
+
+	LegacyOffline.isSupported = function() {
+		return !!(navigator.serviceWorker && navigator.serviceWorker.register);
+	};
+
+	LegacyOffline.canRegister = function() {
+		var loc = window.location;
+		if (!LegacyOffline.isSupported()) {
+			return false;
+		}
+		return loc.protocol === 'https:' || loc.hostname === 'localhost' || loc.hostname === '127.0.0.1';
+	};
+
+	LegacyOffline.register = function(config, callback) {
+		var offlineCfg = (config && config.offline) || {};
+		var swUrl = offlineCfg.swUrl || '/sw.js';
+		var scope = offlineCfg.scope || './';
+
+		if (offlineCfg.enabled === false) {
+			if (callback) {
+				callback(null, false);
+			}
+			return;
+		}
+
+		if (!LegacyOffline.canRegister()) {
+			if (callback) {
+				callback(null, false);
+			}
+			return;
+		}
+
+		navigator.serviceWorker.register(swUrl, { scope: scope }).then(function(registration) {
+			if (callback) {
+				callback(null, registration);
+			}
+		}).catch(function(err) {
+			if (callback) {
+				callback(err, null);
+			}
+		});
+	};
+
+	LegacyOffline.unregister = function(callback) {
+		if (!LegacyOffline.isSupported() || !navigator.serviceWorker.getRegistration) {
+			if (callback) {
+				callback(null);
+			}
+			return;
+		}
+
+		navigator.serviceWorker.getRegistration().then(function(registration) {
+			if (registration) {
+				return registration.unregister();
+			}
+			return false;
+		}).then(function() {
+			if (callback) {
+				callback(null);
+			}
+		}).catch(function(err) {
+			if (callback) {
+				callback(err);
+			}
+		});
+	};
+
+	window.LegacyOffline = LegacyOffline;
+}(window, window.LegacyUtils));

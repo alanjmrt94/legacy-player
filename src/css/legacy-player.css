@@ -1,0 +1,267 @@
+/* Legacy Player - layout base */
+.legacy-player {
+	position: relative;
+	display: block;
+	max-width: 100%;
+	background: #000;
+	color: #fff;
+	font-family: Arial, Helvetica, sans-serif;
+}
+
+.legacy-player .lp-stage {
+	position: relative;
+	width: 100%;
+	background: #000;
+}
+
+.legacy-player .lp-native-video {
+	display: block;
+	width: 100%;
+	height: auto;
+	max-width: 100%;
+	vertical-align: top;
+}
+
+.legacy-player .lp-youtube-host,
+.legacy-player .lp-youtube-host iframe {
+	display: block;
+	width: 100%;
+	max-width: 100%;
+	border: 0;
+}
+
+.legacy-player .lp-youtube-host {
+	min-height: 200px;
+}
+
+.legacy-player .lp-vimeo-iframe {
+	width: 100%;
+	min-height: 200px;
+	border: 0;
+}
+
+.legacy-player.lp-has-controls .lp-stage {
+	margin-bottom: 0;
+}
+
+/* Controles */
+.legacy-player .lp-controls {
+	display: block;
+	width: 100%;
+	box-sizing: border-box;
+	padding: 8px 10px;
+	background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.75));
+	border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.legacy-player .lp-controls:focus {
+	outline: 2px solid #4da3ff;
+	outline-offset: 2px;
+}
+
+.legacy-player .lp-btn {
+	display: inline-block;
+	vertical-align: middle;
+	min-width: 64px;
+	margin: 0 4px 4px 0;
+	padding: 6px 10px;
+	border: 1px solid rgba(255, 255, 255, 0.25);
+	border-radius: 3px;
+	background: rgba(255, 255, 255, 0.08);
+	color: #fff;
+	font-size: 13px;
+	cursor: pointer;
+}
+
+.legacy-player .lp-btn:hover,
+.legacy-player .lp-btn:focus {
+	background: rgba(255, 255, 255, 0.18);
+	outline: none;
+}
+
+.legacy-player .lp-time {
+	display: inline-block;
+	vertical-align: middle;
+	min-width: 36px;
+	margin: 0 2px;
+	font-size: 12px;
+	color: #ddd;
+}
+
+.legacy-player .lp-time-sep {
+	display: inline-block;
+	margin: 0 2px;
+	color: #888;
+}
+
+.legacy-player .lp-progress,
+.legacy-player .lp-volume {
+	display: inline-block;
+	vertical-align: middle;
+	margin: 0 8px 4px 0;
+}
+
+.legacy-player .lp-progress {
+	width: 42%;
+	min-width: 120px;
+	max-width: 420px;
+}
+
+.legacy-player .lp-volume {
+	width: 90px;
+}
+
+/* Tema default */
+.legacy-player.lp-theme-default .lp-controls {
+	background: linear-gradient(to top, rgba(20, 20, 20, 0.95), rgba(40, 40, 40, 0.85));
+}
+
+.legacy-player.lp-theme-default .lp-btn {
+	border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Tema minimal */
+.legacy-player.lp-theme-minimal .lp-controls {
+	padding: 6px 8px;
+	background: rgba(0, 0, 0, 0.88);
+}
+
+.legacy-player.lp-theme-minimal .lp-btn {
+	min-width: 52px;
+	padding: 4px 8px;
+	font-size: 12px;
+	border-color: rgba(255, 255, 255, 0.15);
+	background: transparent;
+}
+
+.legacy-player.lp-theme-minimal .lp-progress {
+	width: 36%;
+}
+
+.legacy-player.lp-theme-minimal .lp-volume {
+	width: 70px;
+}
+
+/* Tema TV / Samsung */
+.legacy-player.lp-theme-tv .lp-controls {
+	padding: 14px 16px;
+	background: rgba(0, 0, 0, 0.96);
+}
+
+.legacy-player.lp-theme-tv .lp-btn {
+	min-width: 96px;
+	padding: 12px 16px;
+	font-size: 18px;
+	border-width: 2px;
+	border-radius: 6px;
+}
+
+.legacy-player.lp-theme-tv .lp-btn:focus {
+	outline: 3px solid #ffd54a;
+	background: rgba(255, 213, 74, 0.15);
+}
+
+.legacy-player.lp-theme-tv .lp-time {
+	font-size: 16px;
+}
+
+.legacy-player.lp-theme-tv .lp-progress,
+.legacy-player.lp-theme-tv .lp-volume {
+	height: 24px;
+}
+
+.legacy-player.lp-theme-tv .lp-stage,
+.legacy-player.lp-large-controls .lp-stage {
+	min-height: 360px;
+}
+
+.legacy-player.lp-theme-tv.lp-large-controls .lp-stage {
+	min-height: 480px;
+}
+
+.legacy-player.lp-touch-friendly .lp-btn {
+	min-width: 72px;
+	min-height: 44px;
+	padding: 10px 14px;
+	font-size: 15px;
+}
+
+.legacy-player.lp-touch-friendly .lp-progress {
+	min-height: 28px;
+}
+
+.legacy-player.lp-touch-friendly .lp-volume {
+	min-height: 28px;
+	width: 100px;
+}
+
+.legacy-player.lp-device-orsay .lp-controls,
+.legacy-player.lp-device-tizen .lp-controls {
+	padding: 16px 18px;
+}
+
+.legacy-player.lp-device-orsay .lp-btn:focus,
+.legacy-player.lp-device-tizen .lp-btn:focus {
+	outline: 4px solid #ffd54a;
+}
+
+/* Demo page */
+.lp-demo-panel {
+	margin-top: 16px;
+	font-family: Arial, sans-serif;
+	font-size: 14px;
+	color: #222;
+}
+
+.lp-demo-panel label {
+	display: inline-block;
+	margin-right: 8px;
+}
+
+.lp-demo-panel input[type="text"],
+.lp-demo-panel input[type="url"] {
+	width: 320px;
+	max-width: 100%;
+	padding: 4px 8px;
+}
+
+.lp-demo-panel button {
+	margin: 4px 4px 4px 0;
+	padding: 6px 12px;
+	cursor: pointer;
+}
+
+.lp-demo-panel .lp-status {
+	margin-top: 8px;
+	color: #555;
+}
+
+.lp-demo-panel .lp-status-note,
+.lp-demo-panel .lp-help-keys {
+	font-size: 12px;
+	color: #888;
+}
+
+.lp-profile-badge {
+	display: inline-block;
+	padding: 2px 8px;
+	background: #333;
+	color: #fff;
+	font-size: 12px;
+	border-radius: 3px;
+}
+
+.lp-platform-badge {
+	background: #555;
+	margin-left: 4px;
+}
+
+.lp-version-badge {
+	display: inline-block;
+	margin-left: 8px;
+	padding: 2px 8px;
+	background: #1565c0;
+	color: #fff;
+	font-size: 12px;
+	border-radius: 3px;
+}

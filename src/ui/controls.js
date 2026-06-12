@@ -1,0 +1,241 @@
+/*! @preserve Legacy Player - barra de controles */
+(function(window, LegacyUtils) {
+	'use strict';
+
+	function LegacyUIControls(player, config) {
+		this.player = player;
+		this.config = config || {};
+		this.ui = this.config.ui || {};
+		this.el = player.el;
+		this.root = null;
+		this._listeners = [];
+		this._build();
+		this._bindPlayerEvents();
+	}
+
+	LegacyUIControls.prototype._build = function() {
+		var ui = this.ui;
+
+		this.root = LegacyUtils.createElement('div', 'lp-controls');
+		this.root.setAttribute('role', 'toolbar');
+		this.root.setAttribute('aria-label', 'Controles de video');
+
+		this.btnPlay = this._createButton('lp-btn-play', 'Reproducir', 'play');
+		this.timeCurrent = LegacyUtils.createElement('span', 'lp-time lp-time-current');
+		this.timeCurrent.innerHTML = '0:00';
+		this.timeSep = LegacyUtils.createElement('span', 'lp-time-sep');
+		this.timeSep.innerHTML = '/';
+		this.timeDuration = LegacyUtils.createElement('span', 'lp-time lp-time-duration');
+		this.timeDuration.innerHTML = '0:00';
+
+		this.progress = document.createElement('input');
+		this.progress.type = 'range';
+		this.progress.className = 'lp-progress';
+		this.progress.min = 0;
+		this.progress.max = 1000;
+		this.progress.value = 0;
+		this.progress.setAttribute('aria-label', 'Progreso');
+
+		this.btnMute = this._createButton('lp-btn-mute', 'Silenciar', 'mute');
+		this.volume = document.createElement('input');
+		this.volume.type = 'range';
+		this.volume.className = 'lp-volume';
+		this.volume.min = 0;
+		this.volume.max = 100;
+		this.volume.value = 100;
+		this.volume.setAttribute('aria-label', 'Volumen');
+
+		this.btnFullscreen = this._createButton('lp-btn-fullscreen', 'Pantalla completa', 'fullscreen');
+
+		this.root.appendChild(this.btnPlay);
+		this.root.appendChild(this.timeCurrent);
+		this.root.appendChild(this.timeSep);
+		this.root.appendChild(this.timeDuration);
+
+		if (ui.showProgress !== false) {
+			this.root.appendChild(this.progress);
+		} else {
+			this.progress.style.display = 'none';
+		}
+
+		if (ui.showVolume !== false) {
+			this.root.appendChild(this.btnMute);
+			this.root.appendChild(this.volume);
+		} else {
+			this.btnMute.style.display = 'none';
+			this.volume.style.display = 'none';
+		}
+
+		if (ui.showFullscreen !== false) {
+			this.root.appendChild(this.btnFullscreen);
+		} else {
+			this.btnFullscreen.style.display = 'none';
+		}
+
+		this.el.appendChild(this.root);
+		this._bindControlEvents();
+		this._updatePlayButton(false);
+	};
+
+	LegacyUIControls.prototype._createButton = function(className, label, action) {
+		var btn = document.createElement('button');
+		btn.type = 'button';
+		btn.className = 'lp-btn ' + className;
+		btn.setAttribute('data-lp-action', action);
+		btn.setAttribute('aria-label', label);
+		btn.innerHTML = label;
+		return btn;
+	};
+
+	LegacyUIControls.prototype._bindControlEvents = function() {
+		var self = this;
+
+		this._on(this.btnPlay, 'click', function() {
+			if (self.player.paused()) {
+				self.player.play();
+			} else {
+				self.player.pause();
+			}
+		});
+
+		this._on(this.progress, 'change', function() {
+			var duration = self.player.duration();
+			if (duration > 0) {
+				self.player.currentTime((self.progress.value / 1000) * duration);
+			}
+		});
+
+		this._on(this.btnMute, 'click', function() {
+			self.player.muted(!self.player.muted());
+		});
+
+		this._on(this.volume, 'change', function() {
+			self.player.volume(self.volume.value / 100);
+			if (self.player.volume() > 0) {
+				self.player.muted(false);
+			}
+		});
+
+		this._on(this.btnFullscreen, 'click', function() {
+			self.toggleFullscreen();
+		});
+	};
+
+	LegacyUIControls.prototype._bindPlayerEvents = function() {
+		var self = this;
+
+		this._on(this.el, 'play', function() {
+			self._updatePlayButton(true);
+		});
+		this._on(this.el, 'pause', function() {
+			self._updatePlayButton(false);
+		});
+		this._on(this.el, 'ended', function() {
+			self._updatePlayButton(false);
+		});
+		this._on(this.el, 'timeupdate', function() {
+			self._updateProgress();
+		});
+		this._on(this.el, 'durationchange', function() {
+			self._updateProgress();
+		});
+		this._on(this.el, 'volumechange', function() {
+			self._updateVolume();
+		});
+		this._on(this.el, 'ready', function() {
+			self._updateProgress();
+			self._updateVolume();
+		});
+	};
+
+	LegacyUIControls.prototype._updatePlayButton = function(playing) {
+		if (playing) {
+			this.btnPlay.innerHTML = 'Pausa';
+			this.btnPlay.setAttribute('aria-label', 'Pausar');
+		} else {
+			this.btnPlay.innerHTML = 'Play';
+			this.btnPlay.setAttribute('aria-label', 'Reproducir');
+		}
+	};
+
+	LegacyUIControls.prototype._updateProgress = function() {
+		var duration = this.player.duration();
+		var current = this.player.currentTime();
+
+		this.timeCurrent.innerHTML = LegacyUtils.formatTime(current);
+		this.timeDuration.innerHTML = LegacyUtils.formatTime(duration);
+
+		if (duration > 0) {
+			this.progress.value = Math.round((current / duration) * 1000);
+		}
+	};
+
+	LegacyUIControls.prototype._updateVolume = function() {
+		this.volume.value = Math.round(this.player.volume() * 100);
+		this.btnMute.innerHTML = this.player.muted() ? 'Unmute' : 'Mute';
+	};
+
+	LegacyUIControls.prototype.toggleFullscreen = function() {
+		var el = this.el;
+		var fn = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
+		var exit = document.exitFullscreen || document.webkitExitFullscreen || document.mozCancelFullScreen || document.msExitFullscreen;
+
+		if (!fn) {
+			return;
+		}
+
+		if (document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement) {
+			if (exit) {
+				exit.call(document);
+			}
+		} else {
+			fn.call(el);
+		}
+	};
+
+	LegacyUIControls.prototype.focusControls = function() {
+		if (this.root && this.root.focus) {
+			this.root.focus();
+		}
+	};
+
+	LegacyUIControls.prototype.getFocusableElements = function() {
+		var list = [this.btnPlay];
+		if (this.ui.showProgress !== false) {
+			list.push(this.progress);
+		}
+		if (this.ui.showVolume !== false) {
+			list.push(this.btnMute);
+			list.push(this.volume);
+		}
+		if (this.ui.showFullscreen !== false) {
+			list.push(this.btnFullscreen);
+		}
+		return list;
+	};
+
+	LegacyUIControls.prototype._on = function(target, type, listener) {
+		LegacyUtils.addEvent(target, type, listener);
+		this._listeners.push({ target: target, type: type, listener: listener });
+	};
+
+	LegacyUIControls.prototype.destroy = function() {
+		var i;
+		var item;
+
+		for (i = 0; i < this._listeners.length; i++) {
+			item = this._listeners[i];
+			LegacyUtils.removeEvent(item.target, item.type, item.listener);
+		}
+
+		this._listeners = [];
+
+		if (this.root && this.root.parentNode) {
+			this.root.parentNode.removeChild(this.root);
+		}
+
+		this.root = null;
+	};
+
+	window.LegacyUIControls = LegacyUIControls;
+}(window, window.LegacyUtils));

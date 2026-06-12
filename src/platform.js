@@ -1,0 +1,128 @@
+/*! @preserve Legacy Player - detección de plataforma y perfil */
+(function(window, LegacyUtils) {
+	'use strict';
+
+	var PROFILE_ORDER = [
+		'ie8',
+		'samsung-orsay',
+		'samsung-tizen',
+		'android-legacy',
+		'samsung-tv',
+		'minimal'
+	];
+
+	function parseAndroidVersion(ua) {
+		var match = ua.match(/Android\s+([\d.]+)/i);
+		if (!match || !match[1]) {
+			return null;
+		}
+		return parseFloat(match[1]);
+	}
+
+	function parseMsieVersion(ua) {
+		var match = ua.match(/MSIE\s+([\d.]+)/i);
+		if (match && match[1]) {
+			return parseInt(match[1], 10);
+		}
+		if (/Trident\/[\d.]+/.test(ua) && /rv:([\d.]+)/.test(ua)) {
+			return parseInt(RegExp.$1, 10);
+		}
+		return null;
+	}
+
+	function detectPlatform(userAgent) {
+		var ua = (userAgent || (typeof navigator !== 'undefined' && navigator.userAgent) || '').toString();
+		var info = {
+			ua: ua,
+			platform: 'desktop',
+			os: 'unknown',
+			osVersion: null,
+			device: 'unknown',
+			isTV: false,
+			isMobile: false,
+			isLegacyIE: false,
+			hasFlash: false,
+			suggestedProfile: 'minimal'
+		};
+		var androidVersion;
+		var ieVersion;
+
+		ieVersion = parseMsieVersion(ua);
+		if (ieVersion !== null && ieVersion <= 8) {
+			info.platform = 'ie';
+			info.os = 'windows';
+			info.isLegacyIE = true;
+			info.suggestedProfile = 'ie8';
+			info.hasFlash = LegacyUtils.hasFlashPlugin();
+			return info;
+		}
+
+		if (/Maple|SmartHub|SMART-TV|SmartTV|Orsay/i.test(ua) && !/Tizen/i.test(ua)) {
+			info.platform = 'samsung-tv';
+			info.device = 'orsay';
+			info.os = 'orsay';
+			info.isTV = true;
+			info.suggestedProfile = 'samsung-orsay';
+			return info;
+		}
+
+		if (/Tizen/i.test(ua) || (/SMART-TV/i.test(ua) && /TV/i.test(ua) && /AppleWebKit/i.test(ua))) {
+			info.platform = 'samsung-tv';
+			info.device = 'tizen';
+			info.os = 'tizen';
+			info.isTV = true;
+			info.suggestedProfile = 'samsung-tizen';
+			return info;
+		}
+
+		androidVersion = parseAndroidVersion(ua);
+		if (androidVersion !== null) {
+			info.platform = 'android';
+			info.os = 'android';
+			info.osVersion = androidVersion;
+			info.isMobile = true;
+			if (androidVersion < 6) {
+				info.suggestedProfile = 'android-legacy';
+			} else {
+				info.suggestedProfile = 'minimal';
+			}
+			return info;
+		}
+
+		if (/iPhone|iPad|iPod/i.test(ua)) {
+			info.platform = 'ios';
+			info.os = 'ios';
+			info.isMobile = true;
+			info.suggestedProfile = 'minimal';
+			return info;
+		}
+
+		if (/SMART-TV|SmartTV|NetCast|WebOS|webOS|HbbTV|Opera TV/i.test(ua)) {
+			info.platform = 'tv';
+			info.isTV = true;
+			info.suggestedProfile = 'samsung-tv';
+			return info;
+		}
+
+		info.suggestedProfile = 'minimal';
+		return info;
+	}
+
+	function resolveProfile(profileName, userAgent) {
+		var name = (profileName || 'minimal').toString();
+		var detected;
+
+		if (name !== 'auto') {
+			return name;
+		}
+
+		detected = detectPlatform(userAgent);
+		return detected.suggestedProfile || 'minimal';
+	}
+
+	window.LegacyPlatform = {
+		detect: detectPlatform,
+		resolveProfile: resolveProfile,
+		profiles: PROFILE_ORDER
+	};
+}(window, window.LegacyUtils));

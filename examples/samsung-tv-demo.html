@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Legacy Player — Samsung TV</title>
+	<link rel="stylesheet" href="../src/css/legacy-player.css">
+	<style>
+		body { margin: 0; padding: 16px; font-family: Arial, sans-serif; background: #0a0a0a; color: #eee; }
+		#js-player { width: 100%; max-width: 960px; }
+		ul a { color: #4da3ff; }
+	</style>
+</head>
+<body>
+	<h1>Demo Samsung Smart TV</h1>
+	<p>Perfiles optimizados para control remoto y pantallas 1080p.</p>
+
+	<ul>
+		<li><a href="../index.html?profile=samsung-orsay">Orsay (2011–2014)</a> — native + YouTube, sin HLS</li>
+		<li><a href="../index.html?profile=samsung-tizen">Tizen temprano (2015+)</a> — native + HLS + YouTube</li>
+		<li><a href="../index.html?profile=samsung-tv">samsung-tv (genérico)</a> — todas las fuentes</li>
+		<li><a href="../index.html?profile=auto">auto</a> — detecta Orsay / Tizen por User-Agent</li>
+	</ul>
+
+	<div id="js-player" class="legacy-player"></div>
+	<p id="js-status">Perfil: samsung-tizen</p>
+
+	<script src="../dist/legacy-player.js"></script>
+	<script>
+(function() {
+	var profile = 'samsung-tizen';
+	var params = window.location.search.replace(/^\?/, '').split('&');
+	var i;
+	var pair;
+
+	for (i = 0; i < params.length; i++) {
+		pair = params[i].split('=');
+		if (pair[0] === 'profile' && pair[1]) {
+			profile = decodeURIComponent(pair[1]);
+		}
+	}
+
+	LegacyPlayer.bootstrap({
+		el: document.getElementById('js-player'),
+		src: 'https://www.youtube.com/watch?v=KFstP0C9sVk',
+		config: { profile: profile }
+	}, function(err, player) {
+		var label = err ? 'Error al cargar' : 'Listo — perfil ' + (player.config && player.config.profile);
+		document.getElementById('js-status').innerHTML = label;
+	});
+})();
+	</script>
+
+	<h2>Teclas del mando (Tizen / Orsay)</h2>
+	<ul>
+		<li>415 / 179 — Play/Pausa</li>
+		<li>413 — Stop</li>
+		<li>412 / 417 — Retroceder / Avanzar 5 s</li>
+		<li>447 / 448 — Capítulo anterior / siguiente (±30 s)</li>
+		<li>10009 / 461 — Return / Back</li>
+		<li>Enter — Activar control enfocado</li>
+	</ul>
+
+	<p><a href="../docs/DEVICE-PROFILES.md">Guía completa de perfiles</a></p>
+</body>
+</html>

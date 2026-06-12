@@ -1,0 +1,90 @@
+# Changelog
+
+Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
+
+## [0.4.1] — 2026-06-12
+
+### Corregido
+
+- YouTube en Firefox: `youtube-nocookie.com`, sin `widget_referer`, controles iframe de respaldo
+- Service Worker: registro estricto (`enabled === true`), network-first, desregistro en demo sin `?offline=1`
+- CSS: regla `.lp-vimeo-iframe` rota que anulaba estilos de controles y badges
+- `index.html`: orden de init; limpieza SW antes del player
+- Build: warning UglifyJS por `self` sin usar en `vimeo-tech.js`
+- `npm start` vuelve a abrir el navegador con `?profile=auto`
+
+### Documentación
+
+- [VERSION-0.4.1.md](docs/VERSION-0.4.1.md) — correcciones y matriz de pruebas manuales
+- Plan actualizado: Fase 3 testeada en esta etapa (Firefox + demo)
+
+## [0.4.0] — 2026-06-12
+
+### Añadido
+
+- Perfiles **android-legacy**, **samsung-orsay**, **samsung-tizen**
+- Detección de plataforma (`LegacyPlatform`, `profile: 'auto'`)
+- Tech **flash** para MP4 local en IE8 (Flowplayer 3 + SWFObject)
+- Modo **offline** con Service Worker (`sw.js`, `LegacyOffline`)
+- `LegacyUtils.createObjectUrl` / `revokeObjectUrl` con fallback FileReader
+- Teclas de mando TV ampliadas (Tizen, Orsay, Android media)
+- Documentación [VERSION-0.4.0.md](docs/VERSION-0.4.0.md) y [DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md)
+- Demos: `examples/android-legacy-demo.html`, `examples/samsung-tv-demo.html`
+
+### Cambiado
+
+- Versión `0.4.0`
+- Build incluye `platform.js`, `flash-tech.js`, `offline/register.js`
+
+## [0.3.0] — 2026-06-12
+
+### Añadido
+
+- Tech **Vimeo** con Vimeo Player API
+- Tech **HLS** con lazy-load de hls.js y soporte nativo Safari/TV
+- Detección de codec (`canPlayType`) y evento `formatunsupported`
+- API de **playlist**: `playlist()`, `next()`, `prev()`, `playlistIndex()`
+- Documentación [TRANSCODING.md](docs/TRANSCODING.md) y [VERSION-0.3.0.md](docs/VERSION-0.3.0.md)
+
+### Cambiado
+
+- `techOrder` por defecto incluye `hls` y `vimeo`
+- Demo con playlist YouTube + Vimeo y botones anterior/siguiente
+- Versión `0.3.0`
+
+## [0.2.0] — 2026-06-12
+
+### Añadido
+
+- Barra de controles propia: play/pausa, progreso, tiempo, volumen, mute, pantalla completa.
+- Temas CSS: `default`, `minimal`, `tv` (configurable con `ui.theme`).
+- Navegación por teclado y control remoto (`LegacyUIRemote`).
+- Carga condicional de polyfills IE8 + `html5-youtube.compat` (`LegacyPolyfills`).
+- Tech `youtube-compat` para IE7/8 real.
+- API `LegacyPlayer.bootstrap()` para inicialización con polyfills.
+- Tests Node de `LegacyUtils` (`npm run test:legacy`).
+- Documentación de versiones en `docs/`.
+
+### Cambiado
+
+- YouTube usa controles del iframe desactivados cuando `ui.customControls` es true.
+- `<video>` nativo sin atributo `controls` cuando hay UI custom.
+- Perfil `minimal` aplica tema `minimal` por defecto.
+- Versión expuesta en `LegacyPlayer.VERSION`.
+
+## [0.1.0] — 2026-06-11
+
+### Añadido
+
+- Núcleo `LegacyPlayer` con API unificada.
+- Techs `native` y `youtube` (YouTube iframe API).
+- Perfiles `minimal`, `ie8`, `samsung-tv`.
+- Detección automática de fuente.
+- Demo web, build npm, scripts `npm start`.
+- Reorganización de código legado en `old/`.
+
+[0.4.1]: docs/VERSION-0.4.1.md
+[0.4.0]: docs/VERSION-0.4.0.md
+[0.3.0]: docs/VERSION-0.3.0.md
+[0.2.0]: docs/VERSION-0.2.0.md
+[0.1.0]: docs/VERSION-0.1.0.md

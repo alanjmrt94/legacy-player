@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<title>Legacy Player - Demo perfiles</title>
+	<link rel="stylesheet" href="../src/css/legacy-player.css">
+</head>
+<body>
+	<h1>Demo de perfiles (v0.4.1)</h1>
+	<p>Cada perfil aplica tema, techs disponibles y opciones de memoria distintas.</p>
+
+	<h2>Escritorio y móvil</h2>
+	<ul>
+		<li><a href="../index.html?profile=minimal">minimal</a> — tema compacto, bajo consumo</li>
+		<li><a href="../index.html?profile=auto">auto</a> — detecta plataforma (Android, TV, IE8)</li>
+		<li><a href="../index.html?profile=android-legacy">android-legacy</a> — WebView Android 4/5, táctil</li>
+		<li><a href="../index.html?profile=ie8">ie8</a> — YouTube SWF + Flash MP4 local</li>
+	</ul>
+
+	<h2>Samsung Smart TV</h2>
+	<ul>
+		<li><a href="../index.html?profile=samsung-orsay">samsung-orsay</a> — Orsay 2011–2014, subset mínimo</li>
+		<li><a href="../index.html?profile=samsung-tizen">samsung-tizen</a> — Tizen 2.x+, HLS nativo</li>
+		<li><a href="../index.html?profile=samsung-tv">samsung-tv</a> — genérico TV, todas las fuentes</li>
+		<li><a href="samsung-tv-demo.html">Demo TV con teclas de mando</a></li>
+	</ul>
+
+	<h2>Modo offline</h2>
+	<ul>
+		<li><a href="../index.html?profile=minimal&amp;offline=1">minimal + Service Worker</a></li>
+	</ul>
+
+	<h2>Uso con bootstrap</h2>
+	<pre><code>LegacyPlayer.bootstrap({
+  el: '#contenedor',
+  src: 'https://www.youtube.com/watch?v=KFstP0C9sVk',
+  config: { profile: 'auto' }
+}, function(err, player) {
+  if (!err) { player.play(); }
+});</code></pre>
+
+	<p><a href="../docs/VERSION-0.4.1.md">Documentación v0.4.1</a> · <a href="../docs/DEVICE-PROFILES.md">Perfiles por dispositivo</a> · <a href="../index.html">← Volver</a></p>
+</body>
+</html>

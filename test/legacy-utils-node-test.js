@@ -1,0 +1,92 @@
+#!/usr/bin/env node
+/**
+ * Tests unitarios de LegacyUtils (Node.js, sin navegador).
+ */
+var fs = require('fs');
+var path = require('path');
+var vm = require('vm');
+
+var root = path.join(__dirname, '..');
+var utilsPath = path.join(root, 'src', 'utils.js');
+var passed = 0;
+var failed = 0;
+
+function assert(condition, message) {
+	if (condition) {
+		passed++;
+		return;
+	}
+	failed++;
+	console.error('FAIL: ' + message);
+}
+
+function loadLegacyUtils() {
+	var sandbox = {
+		window: {},
+		document: {
+			createElement: function() {
+				return {};
+			},
+			createEvent: function() {
+				return { initEvent: function() {} };
+			}
+		},
+		navigator: { userAgent: 'Node.js test' }
+	};
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	return sandbox.window.LegacyUtils;
+}
+
+function loadLegacyPlatform() {
+	var sandbox = {
+		window: {},
+		document: {},
+		navigator: { userAgent: 'Node.js test' }
+	};
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	vm.runInNewContext(fs.readFileSync(path.join(root, 'src', 'platform.js'), 'utf8'), sandbox);
+	return sandbox.window.LegacyPlatform;
+}
+
+var LegacyUtils = loadLegacyUtils();
+var LegacyPlatform = loadLegacyPlatform();
+
+assert(LegacyUtils.detectSourceType('https://www.youtube.com/watch?v=abc12345678') === 'youtube', 'detecta YouTube watch');
+assert(LegacyUtils.detectSourceType('https://youtu.be/abc12345678') === 'youtube', 'detecta youtu.be');
+assert(LegacyUtils.detectSourceType('https://vimeo.com/76979871') === 'vimeo', 'detecta Vimeo');
+assert(LegacyUtils.detectSourceType('https://player.vimeo.com/video/76979871') === 'vimeo', 'detecta Vimeo player URL');
+assert(LegacyUtils.detectSourceType('https://cdn.example.com/live/stream.m3u8') === 'hls', 'detecta HLS');
+assert(LegacyUtils.detectSourceType('https://example.com/video.mp4') === 'native', 'detecta mp4 remoto');
+assert(LegacyUtils.detectSourceType('blob:http://localhost/x') === 'native', 'detecta blob');
+assert(LegacyUtils.detectSourceType('') === 'unknown', 'cadena vacía es unknown');
+
+assert(LegacyUtils.extractYouTubeId('https://www.youtube.com/watch?v=dQw4w9WgXcQ') === 'dQw4w9WgXcQ', 'extrae id YouTube');
+assert(LegacyUtils.extractVimeoId('https://vimeo.com/76979871') === '76979871', 'extrae id Vimeo');
+
+assert(LegacyUtils.getMimeTypeForSrc('video.webm') === 'video/webm', 'mime webm');
+assert(LegacyUtils.getMimeTypeForSrc('video.mp4') === 'video/mp4', 'mime mp4');
+assert(LegacyUtils.extractYouTubeId('dQw4w9WgXcQ') === 'dQw4w9WgXcQ', 'extrae id corto');
+
+assert(LegacyUtils.formatTime(0) === '0:00', 'formatTime cero');
+assert(LegacyUtils.formatTime(65) === '1:05', 'formatTime minutos');
+assert(LegacyUtils.formatTime(600) === '10:00', 'formatTime diez minutos');
+
+assert(LegacyUtils.extend({ a: 1 }, { b: 2 }).a === 1, 'extend conserva target');
+assert(LegacyUtils.extend({ a: 1 }, { b: 2 }).b === 2, 'extend agrega source');
+
+var androidUa = 'Mozilla/5.0 (Linux; Android 4.4.2; GT-I9500 Build/KOT49H) AppleWebKit/537.36 Chrome/30.0.0.0 Mobile Safari/537.36';
+var orsayUa = 'Mozilla/5.0 (SmartHub; SMART-TV; U; Maple2012) AppleWebKit/534.7 Safari/534.7 SmartTV';
+var tizenUa = 'Mozilla/5.0 (Linux; Tizen 2.4.0) AppleWebKit/538.1 (KHTML, like Gecko) Version/2.4.0 TV Safari/538.1';
+var ie8Ua = 'Mozilla/4.0 (compatible; MSIE 8.0; Windows NT 6.1; Trident/4.0)';
+
+assert(LegacyPlatform.detect(androidUa).suggestedProfile === 'android-legacy', 'detecta Android 4.4');
+assert(LegacyPlatform.detect(orsayUa).suggestedProfile === 'samsung-orsay', 'detecta Samsung Orsay');
+assert(LegacyPlatform.detect(tizenUa).suggestedProfile === 'samsung-tizen', 'detecta Samsung Tizen');
+assert(LegacyPlatform.detect(ie8Ua).suggestedProfile === 'ie8', 'detecta IE8');
+assert(LegacyPlatform.resolveProfile('auto', androidUa) === 'android-legacy', 'auto perfil Android');
+assert(LegacyPlatform.resolveProfile('minimal', androidUa) === 'minimal', 'perfil explícito no auto');
+
+console.log('\nLegacyUtils tests: ' + passed + ' passed, ' + failed + ' failed\n');
+process.exit(failed > 0 ? 1 : 0);
