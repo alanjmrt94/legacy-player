@@ -14,6 +14,7 @@ var dist = path.join(root, 'dist');
 var techDist = path.join(dist, 'techs');
 
 var CORE = [
+	'debug.js',
 	'utils.js',
 	'platform.js',
 	'config.js',
@@ -66,6 +67,8 @@ function buildBundle(name, parts) {
 	minify(outJs, outMin);
 	return outJs;
 }
+
+cp.execSync('node scripts/check-ie8-syntax.js', { stdio: 'inherit', cwd: root });
 
 fs.mkdirSync(techDist, { recursive: true });
 

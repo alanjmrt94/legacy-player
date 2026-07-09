@@ -1,6 +1,6 @@
 {
   "name": "legacy-player",
-  "version": "0.8.2",
+  "version": "0.8.3",
   "description": "Reproductor de video web compatible con navegadores y dispositivos antiguos.",
   "scripts": {
     "build": "node scripts/build.js",

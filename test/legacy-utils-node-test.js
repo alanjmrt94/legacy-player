@@ -141,6 +141,62 @@ assert(LegacyUtils.getIEVersion(ie9Ua) === 9, 'getIEVersion IE9');
 assert(LegacyUtils.getIEVersion(ie11Ua) === 11, 'getIEVersion IE11');
 assert(LegacyUtils.isIE8OrBelow(ie8Ua) === true, 'isIE8OrBelow IE8');
 assert(LegacyUtils.isIE8OrBelow(ie9Ua) === false, 'isIE8OrBelow IE9');
+assert(LegacyUtils.trimString('  abc  ') === 'abc', 'trimString sin polyfill');
+assert(LegacyUtils.isIE8OrBelow(ie11Ua) === false, 'isIE8OrBelow IE11 sin doc mode');
+
+(function ie11DocMode8() {
+	var sandbox = {
+		window: {},
+		document: { documentMode: 8, createElement: function() { return {}; } },
+		navigator: { userAgent: ie11Ua }
+	};
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	var compat = sandbox.window.LegacyUtils.getIECompatibilityInfo();
+	assert(compat.engineVersion === 8, 'motor IE11 doc mode 8');
+	assert(compat.isMismatch === true, 'IE11 UA doc8 es desajuste');
+	assert(sandbox.window.LegacyUtils.isIE8OrBelow() === true, 'isIE8OrBelow IE11 doc mode 8');
+}());
+
+(function ie8DocMode8() {
+	var sandbox = {
+		window: {},
+		document: { documentMode: 8, createElement: function() { return {}; } },
+		navigator: { userAgent: ie8Ua }
+	};
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	var compat = sandbox.window.LegacyUtils.getIECompatibilityInfo();
+	assert(compat.engineVersion === 8, 'motor IE8 doc8');
+	assert(compat.isMismatch === false, 'IE8 UA doc8 sin desajuste');
+	assert(sandbox.window.LegacyUtils.isIE8OrBelow() === true, 'isIE8OrBelow IE8 doc8');
+}());
+
+(function ie8DocMode11Mismatch() {
+	var sandbox = {
+		window: {},
+		document: { documentMode: 11, createElement: function() { return {}; } },
+		navigator: { userAgent: ie8Ua }
+	};
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	var compat = sandbox.window.LegacyUtils.getIECompatibilityInfo();
+	assert(compat.isMismatch === true, 'IE8 UA doc11 es desajuste');
+	assert(sandbox.window.LegacyUtils.isIE8OrBelow() === false, 'motor IE11 no es IE8');
+}());
+
+(function platformIe11DocMode8() {
+	var sandbox = {
+		window: {},
+		document: { documentMode: 8, createElement: function() { return {}; } },
+		navigator: { userAgent: ie11Ua }
+	};
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	vm.runInNewContext(fs.readFileSync(path.join(root, 'src', 'platform.js'), 'utf8'), sandbox);
+	assert(sandbox.window.LegacyPlatform.detect().suggestedProfile === 'ie8', 'detect IE11 doc8 sugiere ie8');
+	assert(sandbox.window.LegacyPlatform.resolveProfile('auto') === 'ie8', 'auto IE11 doc8 resuelve ie8');
+}());
 
 assert(LegacyUtils.isSwfEnabled({ features: { swf: false } }) === false, 'isSwfEnabled swf off');
 assert(LegacyUtils.isSwfEnabled({ features: { swf: true } }) === true, 'isSwfEnabled swf on');

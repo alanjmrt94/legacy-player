@@ -2,40 +2,63 @@
 (function(window, LegacyUtils) {
 	'use strict';
 
-	var VENDOR = 'src/polyfills/vendor/';
+	var VENDOR = null;
 
-	var TIER_SCRIPTS = {
+	function getVendorBase() {
+		if (VENDOR) {
+			return VENDOR;
+		}
+		if (LegacyUtils.getPolyfillVendorBase) {
+			VENDOR = LegacyUtils.getPolyfillVendorBase();
+		} else {
+			VENDOR = 'src/polyfills/vendor/';
+		}
+		return VENDOR;
+	}
+
+	function vendorPath(file) {
+		return getVendorBase() + file;
+	}
+
+	var TIER_FILES = {
 		ie8: [
-			VENDOR + 'console-noop.js',
-			VENDOR + 'html5shiv-printshiv.min.js',
-			VENDOR + 'es5-shim.min.js',
-			VENDOR + 'es5-sham.min.js',
-			VENDOR + 'json3.min.js'
+			'console-noop.js',
+			'html5shiv-printshiv.min.js',
+			'es5-shim.min.js',
+			'es5-sham.min.js',
+			'json3.min.js'
 		],
 		orsay: [
-			VENDOR + 'console-noop.js',
-			VENDOR + 'html5shiv-printshiv.min.js',
-			VENDOR + 'es5-shim.min.js',
-			VENDOR + 'es5-sham.min.js',
-			VENDOR + 'json3.min.js'
+			'console-noop.js',
+			'html5shiv-printshiv.min.js',
+			'es5-shim.min.js',
+			'es5-sham.min.js',
+			'json3.min.js'
 		],
-		ie9: [
-			VENDOR + 'console-noop.js'
-		],
+		ie9: ['console-noop.js'],
 		ie11: []
 	};
 
 	var SWFOBJECT_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/swfobject/2.2/swfobject.min.js';
 
-	var YOUTUBE_COMPAT_SCRIPTS = [
-		SWFOBJECT_CDN,
-		VENDOR + 'html5-youtube.js',
-		VENDOR + 'html5-youtube.compat.js'
-	];
+	function resolveTierFiles(files) {
+		var out = [];
+		var i;
+		for (i = 0; i < files.length; i++) {
+			out.push(vendorPath(files[i]));
+		}
+		return out;
+	}
+
+	function getYoutubeCompatScripts() {
+		return [
+			SWFOBJECT_CDN,
+			vendorPath('html5-youtube.js'),
+			vendorPath('html5-youtube.compat.js')
+		];
+	}
 
 	var LegacyPolyfills = {};
-
-	LegacyPolyfills.TIER_SCRIPTS = TIER_SCRIPTS;
 
 	/**
 	 * Resuelve el tier de polyfills según perfil y navegador.
@@ -70,10 +93,10 @@
 	};
 
 	LegacyPolyfills.getTierScripts = function(tier) {
-		if (!tier || !TIER_SCRIPTS[tier]) {
+		if (!tier || !TIER_FILES[tier]) {
 			return [];
 		}
-		return TIER_SCRIPTS[tier].slice();
+		return resolveTierFiles(TIER_FILES[tier]);
 	};
 
 	LegacyPolyfills.needsCompatYoutube = function(config) {
@@ -95,19 +118,37 @@
 		}
 
 		if (LegacyPolyfills.needsCompatYoutube(config)) {
-			scripts = scripts.concat(YOUTUBE_COMPAT_SCRIPTS);
+			scripts = scripts.concat(getYoutubeCompatScripts());
 		} else if (LegacyPolyfills.needsFlashSupport(config)) {
 			scripts.push(SWFOBJECT_CDN);
 		}
 
 		if (!scripts.length) {
+			if (window.LegacyDebug) {
+				window.LegacyDebug.log('polyfills: ninguno requerido', tier);
+			}
 			if (callback) {
 				callback(null);
 			}
 			return;
 		}
 
-		LegacyUtils.loadScriptsSequential(scripts, callback);
+		if (window.LegacyDebug) {
+			window.LegacyDebug.log('polyfills: cargando', tier, scripts.length + ' scripts');
+		}
+
+		LegacyUtils.loadScriptsSequential(scripts, function(err) {
+			if (window.LegacyDebug) {
+				if (err) {
+					window.LegacyDebug.error('polyfills fallo', err.message || err);
+				} else {
+					window.LegacyDebug.log('polyfills secuencia OK');
+				}
+			}
+			if (callback) {
+				callback(err);
+			}
+		});
 	};
 
 	window.LegacyPolyfills = LegacyPolyfills;

@@ -50,7 +50,9 @@
 	width: 100%;
 	box-sizing: border-box;
 	padding: 8px 10px;
+	background: #000;
 	background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.75));
+	border-top: 1px solid #222;
 	border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -65,8 +67,10 @@
 	min-width: 64px;
 	margin: 0 4px 4px 0;
 	padding: 6px 10px;
+	border: 1px solid #666;
 	border: 1px solid rgba(255, 255, 255, 0.25);
 	border-radius: 3px;
+	background: #222;
 	background: rgba(255, 255, 255, 0.08);
 	color: #fff;
 	font-size: 13px;
@@ -75,11 +79,13 @@
 
 .legacy-player .lp-btn:hover,
 .legacy-player .lp-btn:focus {
+	background: #444;
 	background: rgba(255, 255, 255, 0.18);
 	outline: none;
 }
 
 .legacy-player .lp-btn-subtitles.lp-btn-subtitles-on {
+	background: #336699;
 	background: rgba(77, 163, 255, 0.35);
 	border-color: #4da3ff;
 }
@@ -118,6 +124,7 @@
 
 /* Tema default */
 .legacy-player.lp-theme-default .lp-controls {
+	background: #141414;
 	background: linear-gradient(to top, rgba(20, 20, 20, 0.95), rgba(40, 40, 40, 0.85));
 }
 
@@ -128,6 +135,7 @@
 /* Tema minimal */
 .legacy-player.lp-theme-minimal .lp-controls {
 	padding: 6px 8px;
+	background: #000;
 	background: rgba(0, 0, 0, 0.88);
 }
 
@@ -237,6 +245,7 @@
 .legacy-player .lp-btn-prev:disabled,
 .legacy-player .lp-btn-next:disabled {
 	opacity: 0.35;
+	filter: alpha(opacity=35);
 	cursor: default;
 }
 
@@ -371,6 +380,23 @@
 	margin-left: 4px;
 }
 
+.lp-debug-badge {
+	background: #c62828;
+	margin-left: 4px;
+}
+
+.lp-detect-line {
+	font-size: 13px;
+	color: #ccc;
+	margin: 4px 0 12px;
+}
+
+.lp-detect-badge {
+	background: #2e7d32;
+	max-width: 100%;
+	word-wrap: break-word;
+}
+
 .lp-version-badge {
 	display: inline-block;
 	margin-left: 8px;
@@ -379,6 +405,43 @@
 	color: #fff;
 	font-size: 12px;
 	border-radius: 3px;
+}
+
+.lp-debug-panel {
+	position: fixed;
+	right: 8px;
+	bottom: 8px;
+	width: 420px;
+	max-width: 90%;
+	max-height: 220px;
+	overflow: hidden;
+	background: #111;
+	border: 1px solid #444;
+	color: #9f9;
+	font: 11px/1.35 Consolas, monospace;
+	z-index: 99999;
+	padding: 4px 6px 6px;
+}
+
+.lp-debug-log {
+	margin: 4px 0 0;
+	padding: 4px;
+	height: 170px;
+	overflow: auto;
+	background: #000;
+	white-space: pre-wrap;
+	word-wrap: break-word;
+}
+
+.lp-debug-close {
+	float: right;
+	background: #333;
+	border: 1px solid #666;
+	color: #fff;
+	cursor: pointer;
+	font-size: 11px;
+	line-height: 1;
+	padding: 0 5px;
 }
 
 .legacy-player .lp-legacy-notice {

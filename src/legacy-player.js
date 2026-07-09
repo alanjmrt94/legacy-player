@@ -1,4 +1,4 @@
-/*! @license Legacy Player v0.8.2 MIT License */
+/*! @license Legacy Player v0.8.3 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
@@ -90,18 +90,60 @@
 
 	LegacyPlayer.bootstrap = function(options, callback) {
 		var config = LegacyConfig.resolve((options && options.config) || {});
+		var Debug = window.LegacyDebug;
+
+		if (Debug) {
+			var ieCompat = LegacyUtils.getIECompatibilityInfo();
+
+			Debug.init(config);
+			Debug.log(
+				'bootstrap',
+				config.profile,
+				'motor=' + ieCompat.engineVersion,
+				'UA=' + ieCompat.uaVersion,
+				'doc=' + ieCompat.documentMode,
+				ieCompat.isMismatch ? 'DESAJUSTE UA/motor' : 'UA/motor OK'
+			);
+			if (LegacyPlatform && LegacyPlatform.formatLabel) {
+				Debug.log('deteccion', LegacyPlatform.formatLabel(LegacyPlatform.detect(), config.profile));
+			}
+			if (ieCompat.isMismatch) {
+				Debug.warn('UA y motor IE no coinciden; se usa motor IE' + ieCompat.engineVersion);
+			}
+			if (config.profile === 'minimal' && LegacyUtils.isIE8OrBelow()) {
+				Debug.warn('perfil minimal en IE8: usar ?profile=auto o ?profile=ie8');
+			}
+		}
 
 		LegacyPolyfills.loadIfNeeded(config, function(err) {
 			var player;
 
 			if (err) {
+				if (Debug) {
+					Debug.error('polyfills', err.message || err);
+				}
 				if (callback) {
 					callback(err);
 				}
 				return;
 			}
 
-			player = new LegacyPlayer(options);
+			if (Debug) {
+				Debug.log('polyfills cargados');
+			}
+
+			try {
+				player = new LegacyPlayer(options);
+			} catch (bootstrapErr) {
+				if (Debug) {
+					Debug.error('LegacyPlayer ctor', bootstrapErr.message || bootstrapErr);
+				}
+				if (callback) {
+					callback(bootstrapErr);
+				}
+				return;
+			}
+
 			if (callback) {
 				callback(null, player);
 			}
@@ -305,7 +347,13 @@
 
 	LegacyPlayer.prototype._resolveElement = function(el) {
 		if (typeof el === 'string') {
-			return document.getElementById(el) || document.querySelector(el);
+			if (el.charAt(0) === '#') {
+				return document.getElementById(el.substring(1));
+			}
+			if (document.querySelector) {
+				return document.querySelector(el);
+			}
+			return document.getElementById(el);
 		}
 		return el;
 	};
@@ -454,9 +502,17 @@
 	LegacyPlayer.prototype.load = function(src) {
 		var self = this;
 		var sourceType = LegacyUtils.detectSourceType(src);
+		var Debug = window.LegacyDebug;
+
+		if (Debug) {
+			Debug.log('load', sourceType, src);
+		}
 
 		this._ensureTechLoaded(sourceType, function(err) {
 			if (err) {
+				if (Debug) {
+					Debug.error('ensureTechLoaded', err.message || err);
+				}
 				self._emit('error', { message: err.message || String(err) });
 				return;
 			}
@@ -812,8 +868,9 @@
 
 	LegacyPlayer.detectSourceType = LegacyUtils.detectSourceType;
 	LegacyPlayer.detectPlatform = LegacyPlatform ? LegacyPlatform.detect : function() { return {}; };
+	LegacyPlayer.formatPlatformLabel = LegacyPlatform ? LegacyPlatform.formatLabel : function() { return ''; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '0.8.2';
+	LegacyPlayer.VERSION = '0.8.3';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));

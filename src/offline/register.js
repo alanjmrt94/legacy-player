@@ -5,6 +5,9 @@
 	var LegacyOffline = {};
 
 	LegacyOffline.isSupported = function() {
+		if (window.LegacyUtils && LegacyUtils.isIE8OrBelow()) {
+			return false;
+		}
 		return !!(navigator.serviceWorker && navigator.serviceWorker.register);
 	};
 
@@ -39,7 +42,7 @@
 			if (callback) {
 				callback(null, registration);
 			}
-		}).catch(function(err) {
+		})['catch'](function(err) {
 			if (callback) {
 				callback(err, null);
 			}
@@ -63,9 +66,12 @@
 			if (callback) {
 				callback(null);
 			}
-		}).catch(function(err) {
+		})['catch'](function(err) {
+			if (window.LegacyDebug && LegacyDebug.isEnabled && LegacyDebug.isEnabled()) {
+				LegacyDebug.warn('unregister SW', err.message || err);
+			}
 			if (callback) {
-				callback(err);
+				callback(null);
 			}
 		});
 	};

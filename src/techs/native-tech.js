@@ -148,7 +148,7 @@
 			trackEl.setAttribute('src', meta.src);
 			trackEl.setAttribute('srclang', meta.srclang);
 			trackEl.setAttribute('label', meta.label);
-			if (meta.default) {
+			if (meta['default']) {
 				trackEl.setAttribute('default', 'default');
 			}
 			this.video.appendChild(trackEl);

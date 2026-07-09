@@ -115,6 +115,8 @@ Demo LAN: [examples/samsung-tv-lan-demo.html](../examples/samsung-tv-lan-demo.ht
 ## No requiere polyfill
 
 - Sintaxis ES6+
+- **`default` como clave sin comillas en literales** — usar `'default': value` (IE8 SCRIPT1028)
+- **Acceso `obj.default` / `obj.catch`** — usar `obj['default']`, `promise['catch']` (IE8 SCRIPT1010)
 - `fetch`, `Promise` en código propio (solo APIs de terceros Vimeo/offline)
 - `classList`, `Object.keys`, métodos `Array` modernos
 
@@ -122,10 +124,85 @@ Demo LAN: [examples/samsung-tv-lan-demo.html](../examples/samsung-tv-lan-demo.ht
 
 ## Pendiente (post Fase A)
 
-- [ ] `input[type=range]` degradado a botones en IE9
+- [ ] `input[type=range]` degradado a botones en IE9/IE8
 - [ ] i18n del aviso `.lp-legacy-notice`
 - [ ] Validación en Samsung TV física (Maple)
 - [ ] XDomainRequest wrapper si config JSON cross-domain en IE8
+- [ ] YouTube SWF sobre HTTPS (mixed content con URL `http://` en compat)
+- [ ] WebVTT / `textTracks` en IE8 (no soportado nativamente)
+- [ ] File API (`input.files`) — deshabilitado en demo IE8
+
+---
+
+## Auditoría IE8 ampliada (v0.8.3)
+
+### Sintaxis JS (parse-time) — cubierto
+
+| Riesgo | Estado | Mitigación |
+|--------|--------|------------|
+| `default` / `catch` como clave o `.prop` | Corregido | `'default':`, `['catch']`, `['default']` |
+| Arrow functions, template literals, const/let | OK | No usados en `src/` |
+| Trailing commas | OK | No usados |
+| CI en build | Añadido | `scripts/check-ie8-syntax.js` en `npm run build` |
+
+### Runtime JS — corregido / cubierto
+
+| Riesgo | Severidad | Mitigación |
+|--------|-----------|------------|
+| `script.onload` no dispara en IE8 | **Crítico** | `onreadystatechange` en `LegacyUtils.loadScript` |
+| `String.trim` antes de es5-shim | **Alto** | `LegacyUtils.trimString` con fallback |
+| Polyfills 404 desde `examples/` | **Crítico** | `getPolyfillVendorBase()` desde ruta del bundle |
+| `addEventListener` en demo | **Alto** | `player.on()` → `LegacyUtils.addEvent` |
+| `querySelector` sin guard | Medio | `#id` → `getElementById` primero |
+| `JSON.parse` sin guard | Bajo | Comprobación antes de parsear |
+| UA vs motor IE distinto | Medio | `getIECompatibilityInfo()` — motor manda |
+
+### CSS — degradación visual
+
+| Propiedad | IE8 | Mitigación |
+|-----------|-----|------------|
+| `linear-gradient`, `rgba()` | Ignorado | Fallbacks sólidos `#000`, `#222`, `#666` |
+| `border-radius` | Ignorado | Cosmético (aceptable) |
+| `opacity` | Parcial | `filter: alpha(opacity=N)` añadido |
+| `box-sizing` | Ignorado | Layout menor |
+| `input[type=range]` | Texto | Perfil `ie8`: controles simplificados |
+
+### HTML / APIs no disponibles en IE8
+
+| Función | IE8 | Alternativa |
+|---------|-----|-------------|
+| `<video>` HTML5 | No | MP4 + Flash (`?swf=1`) o aviso legacy |
+| YouTube iframe API | No | `html5-youtube` + SWF si Flash instalado |
+| Vimeo / Dailymotion | No | Tech deshabilitada (`isLegacyIE`) |
+| HLS (.m3u8) | No | Tech no cargada en perfil `ie8` |
+| Subtítulos WebVTT | No | Oculto en perfil `ie8` |
+| Archivo local (`input.files`) | No | Deshabilitado en demo |
+| Service Worker | No | `LegacyOffline.isSupported()` → false |
+
+### Polyfills tier IE8 (orden de carga)
+
+1. `console-noop.js`
+2. `html5shiv-printshiv.min.js`
+3. `es5-shim.min.js`
+4. `es5-sham.min.js`
+5. `json3.min.js`
+6. (opcional) `swfobject` + `html5-youtube` + `.compat.js`
+
+**Importante:** los polyfills cargan en `bootstrap()` antes del constructor. No invocar APIs modernas antes de eso.
+
+### Palabras reservadas ES3 — evitar como identificador
+
+`break`, `case`, `catch`, `continue`, `debugger`, **`default`**, `delete`, `do`, `else`, `enum`, `export`, `extends`, `false`, `finally`, `for`, `function`, `if`, `import`, `in`, `instanceof`, `new`, `null`, `return`, `super`, `switch`, `this`, `throw`, `true`, `try`, `typeof`, `var`, `void`, `while`, `with`
+
+Usar siempre `obj['nombre']` si el nombre es reservado.
+
+### Meta documento
+
+```html
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+```
+
+En IE8 real usa motor IE8. Para pruebas en IE11: F12 → modo documento IE8 (UA y motor deben alinearse; ver `getIECompatibilityInfo`).
 
 ---
 

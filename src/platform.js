@@ -24,8 +24,11 @@
 		if (match && match[1]) {
 			return parseInt(match[1], 10);
 		}
-		if (/Trident\/[\d.]+/.test(ua) && /rv:([\d.]+)/.test(ua)) {
-			return parseInt(RegExp.$1, 10);
+		if (/Trident\/[\d.]+/.test(ua)) {
+			match = ua.match(/rv:([\d.]+)/i);
+			if (match && match[1]) {
+				return parseInt(match[1], 10);
+			}
 		}
 		return null;
 	}
@@ -45,10 +48,29 @@
 			suggestedProfile: 'minimal'
 		};
 		var androidVersion;
-		var ieVersion;
+		var compat;
+		var engineVersion;
 
-		ieVersion = parseMsieVersion(ua);
-		if (ieVersion !== null && ieVersion <= 8) {
+		compat = LegacyUtils.getIECompatibilityInfo
+			? LegacyUtils.getIECompatibilityInfo(ua)
+			: { uaVersion: parseMsieVersion(ua), documentMode: null, engineVersion: parseMsieVersion(ua), isMismatch: false };
+
+		engineVersion = compat.engineVersion;
+
+		if (compat.uaVersion !== null) {
+			info.ieBrowserVersion = compat.uaVersion;
+		}
+		if (compat.documentMode !== null) {
+			info.documentMode = compat.documentMode;
+		}
+		if (engineVersion !== null) {
+			info.ieVersion = engineVersion;
+		}
+		if (compat.isMismatch) {
+			info.ieMismatch = true;
+		}
+
+		if (engineVersion !== null && engineVersion <= 8) {
 			info.platform = 'ie';
 			info.os = 'windows';
 			info.isLegacyIE = true;
@@ -120,9 +142,61 @@
 		return detected.suggestedProfile || 'minimal';
 	}
 
+	/**
+	 * Texto legible para UI / depuracion (compatible IE8).
+	 */
+	function formatLabel(info, appliedProfile) {
+		var parts = [];
+		var labelInfo = info || detectPlatform();
+
+		if (labelInfo.ieMismatch && labelInfo.ieBrowserVersion !== null && labelInfo.ieBrowserVersion !== undefined &&
+				labelInfo.documentMode !== null && labelInfo.documentMode !== undefined) {
+			parts.push('UA IE' + labelInfo.ieBrowserVersion + ' / motor IE' + labelInfo.documentMode);
+		} else if (labelInfo.ieVersion !== null && labelInfo.ieVersion !== undefined) {
+			parts.push('IE ' + labelInfo.ieVersion);
+		} else if (labelInfo.isLegacyIE) {
+			parts.push('IE legacy');
+		}
+
+		if (labelInfo.platform && labelInfo.platform !== 'desktop') {
+			parts.push(labelInfo.platform);
+		}
+
+		if (labelInfo.device && labelInfo.device !== 'unknown') {
+			parts.push(labelInfo.device);
+		}
+
+		if (labelInfo.os && labelInfo.os !== 'unknown' && labelInfo.os !== labelInfo.platform) {
+			parts.push(labelInfo.os);
+		}
+
+		if (labelInfo.osVersion !== null && labelInfo.osVersion !== undefined) {
+			parts.push('v' + labelInfo.osVersion);
+		}
+
+		if (labelInfo.isTV) {
+			parts.push('TV');
+		} else if (labelInfo.isMobile) {
+			parts.push('movil');
+		}
+
+		if (labelInfo.hasFlash) {
+			parts.push('Flash');
+		}
+
+		parts.push('sugerido:' + (labelInfo.suggestedProfile || 'minimal'));
+
+		if (appliedProfile && appliedProfile !== labelInfo.suggestedProfile) {
+			parts.push('aplicado:' + appliedProfile);
+		}
+
+		return parts.join(' · ');
+	}
+
 	window.LegacyPlatform = {
 		detect: detectPlatform,
 		resolveProfile: resolveProfile,
+		formatLabel: formatLabel,
 		profiles: PROFILE_ORDER
 	};
 }(window, window.LegacyUtils));

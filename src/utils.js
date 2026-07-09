@@ -42,7 +42,7 @@
 				kind: item.kind || 'subtitles',
 				srclang: item.srclang || item.lang || 'es',
 				label: item.label || item.srclang || ('Track ' + (i + 1)),
-				default: !!item.default
+				'default': !!item['default']
 			};
 			normalized.push(entry);
 		}
@@ -56,7 +56,7 @@
 	LegacyUtils.defaultTextTrackIndex = function(tracks) {
 		var i;
 		for (i = 0; i < tracks.length; i++) {
-			if (tracks[i].default) {
+			if (tracks[i]['default']) {
 				return i;
 			}
 		}
@@ -77,6 +77,10 @@
 			}
 			if (xhr.status >= 200 && xhr.status < 300 || (xhr.status === 0 && xhr.responseText)) {
 				try {
+					if (!window.JSON || !JSON.parse) {
+						callback(new Error('JSON no disponible en este navegador'));
+						return;
+					}
 					text = xhr.responseText;
 					callback(null, JSON.parse(text));
 				} catch (err) {
@@ -114,8 +118,8 @@
 		if (fn) {
 			try {
 				result = fn.call(el);
-				if (result && typeof result.catch === 'function') {
-					result.catch(function() {});
+				if (result && typeof result['catch'] === 'function') {
+					result['catch'](function() {});
 				}
 				return true;
 			} catch (ignore) {}
@@ -166,6 +170,14 @@
 		};
 	};
 
+	LegacyUtils.trimString = function(value) {
+		var text = (value === null || typeof value === 'undefined') ? '' : String(value);
+		if (String.prototype.trim) {
+			return text.trim();
+		}
+		return text.replace(/^\s+|\s+$/g, '');
+	};
+
 	LegacyUtils.addEvent = function(target, type, listener) {
 		if (target.addEventListener) {
 			target.addEventListener(type, listener, false);
@@ -206,7 +218,7 @@
 	 * @returns {'youtube'|'vimeo'|'dailymotion'|'hls'|'native'|'unknown'}
 	 */
 	LegacyUtils.detectSourceType = function(src) {
-		var value = (src || '').toString().trim();
+		var value = LegacyUtils.trimString(src);
 		var youtubePattern = /(?:youtube\.com\/(?:watch\?v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/;
 		var vimeoPattern = /(?:vimeo\.com\/(?:channels\/[^/]+\/|groups\/[^/]+\/videos\/|video\/|)?|player\.vimeo\.com\/video\/)(\d+)/;
 		var dailymotionPattern = /(?:dailymotion\.com\/(?:video|embed\/video)\/|dai\.ly\/)([a-zA-Z0-9]+)/;
@@ -251,7 +263,7 @@
 	};
 
 	LegacyUtils.extractVimeoId = function(src) {
-		var value = (src || '').toString().trim();
+		var value = LegacyUtils.trimString(src);
 		var patterns = [
 			/(?:vimeo\.com\/(?:channels\/[^/]+\/|groups\/[^/]+\/videos\/|video\/|)?|player\.vimeo\.com\/video\/)(\d+)/,
 			/^(\d{6,})$/
@@ -270,7 +282,7 @@
 	};
 
 	LegacyUtils.extractDailymotionId = function(src) {
-		var value = (src || '').toString().trim();
+		var value = LegacyUtils.trimString(src);
 		var patterns = [
 			/(?:dailymotion\.com\/(?:video|embed\/video)\/|dai\.ly\/)([a-zA-Z0-9]+)/,
 			/^([a-zA-Z0-9]{5,})$/
@@ -326,7 +338,7 @@
 	};
 
 	LegacyUtils.extractYouTubeId = function(src) {
-		var value = (src || '').toString().trim();
+		var value = LegacyUtils.trimString(src);
 		var patterns = [
 			/(?:youtube\.com\/(?:watch\?v=|embed\/|v\/)|youtu\.be\/)([a-zA-Z0-9_-]{6,})/,
 			/^([a-zA-Z0-9_-]{11})$/
@@ -375,8 +387,48 @@
 		return null;
 	};
 
+	/**
+	 * Modo de documento Trident (IE8-11). En IE11 con emulacion IE8 devuelve 8.
+	 */
+	LegacyUtils.getDocumentMode = function() {
+		var mode;
+
+		if (typeof document === 'undefined' || !document.documentMode) {
+			return null;
+		}
+
+		mode = parseInt(document.documentMode, 10);
+		return isNaN(mode) ? null : mode;
+	};
+
+	/**
+	 * UA, modo de documento y motor efectivo (Trident).
+	 * El motor (documentMode) define el comportamiento; el UA solo identifica.
+	 */
+	LegacyUtils.getIECompatibilityInfo = function(userAgent) {
+		var uaVersion = LegacyUtils.getIEVersion(userAgent);
+		var docMode = LegacyUtils.getDocumentMode();
+		var engineVersion = docMode !== null ? docMode : uaVersion;
+		var isMismatch = uaVersion !== null && docMode !== null && uaVersion !== docMode;
+
+		return {
+			uaVersion: uaVersion,
+			documentMode: docMode,
+			engineVersion: engineVersion,
+			isMismatch: isMismatch
+		};
+	};
+
+	/**
+	 * Version del motor IE que ejecuta la pagina (documentMode o UA).
+	 */
+	LegacyUtils.getEffectiveIEVersion = function(userAgent) {
+		var info = LegacyUtils.getIECompatibilityInfo(userAgent);
+		return info.engineVersion;
+	};
+
 	LegacyUtils.isIE8OrBelow = function(userAgent) {
-		var version = LegacyUtils.getIEVersion(userAgent);
+		var version = LegacyUtils.getEffectiveIEVersion(userAgent);
 		return version !== null && version <= 8;
 	};
 
@@ -524,6 +576,35 @@
 		}
 	};
 
+	LegacyUtils.getScriptBase = function(filename) {
+		var scripts;
+		var i;
+		var src;
+		var marker = filename || 'legacy-player';
+
+		if (!document || !document.getElementsByTagName) {
+			return '';
+		}
+
+		scripts = document.getElementsByTagName('script');
+
+		for (i = scripts.length - 1; i >= 0; i--) {
+			src = scripts[i].src;
+			if (src && src.indexOf(marker) !== -1) {
+				return src.substring(0, src.lastIndexOf('/') + 1);
+			}
+		}
+		return '';
+	};
+
+	LegacyUtils.getPolyfillVendorBase = function() {
+		var scriptBase = LegacyUtils.getScriptBase('legacy-player');
+		if (scriptBase.indexOf('/dist/') !== -1 || scriptBase.indexOf('\\dist\\') !== -1) {
+			return scriptBase.replace(/dist[\/\\]$/, 'src/polyfills/vendor/');
+		}
+		return 'src/polyfills/vendor/';
+	};
+
 	LegacyUtils.getPageOrigin = function() {
 		var loc = window.location;
 		if (loc.origin) {
@@ -549,18 +630,34 @@
 
 	LegacyUtils.loadScript = function(src, callback) {
 		var script = document.createElement('script');
+		var done = false;
+		var head = document.head || document.getElementsByTagName('head')[0] || document.body;
+
+		function finish(err) {
+			if (done) {
+				return;
+			}
+			done = true;
+			if (callback) {
+				callback(err || null);
+			}
+		}
+
 		script.src = src;
 		script.onload = function() {
-			if (callback) {
-				callback(null);
-			}
+			finish(null);
 		};
 		script.onerror = function() {
-			if (callback) {
-				callback(new Error('No se pudo cargar: ' + src));
+			finish(new Error('No se pudo cargar: ' + src));
+		};
+		script.onreadystatechange = function() {
+			var state = script.readyState;
+			if (state === 'loaded' || state === 'complete') {
+				script.onreadystatechange = null;
+				finish(null);
 			}
 		};
-		(document.head || document.getElementsByTagName('head')[0] || document.body).appendChild(script);
+		head.appendChild(script);
 	};
 
 	LegacyUtils.loadScriptsSequential = function(urls, callback) {

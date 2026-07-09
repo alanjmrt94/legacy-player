@@ -4,15 +4,19 @@
 	<meta charset="UTF-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Legacy Player v0.8.1</title>
+	<title>Legacy Player v0.8.3</title>
 	<link rel="stylesheet" href="src/css/legacy-player.css">
 </head>
 <body>
-	<h1>Legacy Player <span class="lp-version-badge" id="js-version-label">v0.8.1</span></h1>
+	<h1>Legacy Player <span class="lp-version-badge" id="js-version-label">v0.8.3</span></h1>
 	<p>
 		Reproductor web para navegadores y dispositivos antiguos.
-		Perfil: <span class="lp-profile-badge" id="js-profile-label">minimal</span>
+		Perfil: <span class="lp-profile-badge" id="js-profile-label">auto</span>
 		<span class="lp-profile-badge lp-platform-badge" id="js-platform-label" title="Perfil detectado"></span>
+		<span class="lp-profile-badge lp-debug-badge" id="js-debug-label" style="display:none">debug</span>
+	</p>
+	<p class="lp-detect-line">
+		Navegador detectado: <span class="lp-profile-badge lp-detect-badge" id="js-detect-label" title="">...</span>
 	</p>
 
 	<div id="js-player" class="legacy-player" style="width:640px;"></div>
@@ -30,7 +34,7 @@
 		<p class="lp-status" id="js-status">Inicializando...</p>
 		<p class="lp-help-keys">Lista de demo: 2 videos — <strong>&#9664; / &#9654;</strong> en la barra o <strong>Shift+← / Shift+→</strong></p>
 		<p class="lp-help-keys">Subtítulos WebVTT: <code>?config=examples/config-demo.json</code> (Big Buck Bunny Blender + CC)</p>
-		<p class="lp-help-keys">Perfiles: <code>?profile=auto</code> · <code>ultra-minimal</code> · <code>offline=1</code> · <code>swf=1</code> (Flash/SWF en IE7/8)</p>
+		<p class="lp-help-keys">Perfiles: <code>?profile=auto</code> · <code>ultra-minimal</code> · <code>offline=1</code> · <code>swf=1</code> · <code>debug=1</code></p>
 		<p class="lp-help-keys">Teclado: Espacio play/pausa · ←/→ ±5s · ↑/↓ volumen · M mute · F fullscreen</p>
 	</div>
 
@@ -43,13 +47,15 @@
 		<li><a href="README.md">Documentación</a></li>
 	</ul>
 
+	<script src="src/polyfills/vendor/console-noop.js"></script>
 	<script src="dist/legacy-player.js"></script>
 	<script>
 (function() {
-	var profile = 'minimal';
+	var profile = 'auto';
 	var offline = false;
 	var configUrl = null;
 	var swfEnabled = null;
+	var debugEnabled = false;
 	var params = window.location.search.replace(/^\?/, '').split('&');
 	var i;
 	var pair;
@@ -75,19 +81,60 @@
 		if (pair[0] === 'swf' && pair[1]) {
 			swfEnabled = pair[1] !== '0' && pair[1] !== 'false';
 		}
+		if (pair[0] === 'debug' && pair[1]) {
+			debugEnabled = pair[1] !== '0' && pair[1] !== 'false';
+		}
 	}
 
-	if (profile === 'ie8') {
+	if (profile === 'ie8' || (profile === 'auto' && window.LegacyPlayer && LegacyPlayer.detectPlatform &&
+			LegacyPlayer.detectPlatform().suggestedProfile === 'ie8')) {
 		demoPlaylist = [mp4Demo];
 		document.getElementById('js-src-input').value = mp4Demo;
 	}
 
+	if (typeof LegacyPlayer === 'undefined') {
+		document.getElementById('js-status').innerHTML =
+			'Error: no se cargó legacy-player.js (revisar consola IE — SCRIPT1028 = sintaxis incompatible).';
+		return;
+	}
+
+	function renderDetection(appliedProfile) {
+		var info;
+		var label;
+		var elDetect = document.getElementById('js-detect-label');
+		var elPlatform = document.getElementById('js-platform-label');
+
+		if (!window.LegacyPlayer || !LegacyPlayer.detectPlatform) {
+			return;
+		}
+
+		info = LegacyPlayer.detectPlatform();
+		label = LegacyPlayer.formatPlatformLabel
+			? LegacyPlayer.formatPlatformLabel(info, appliedProfile)
+			: (info.suggestedProfile || 'minimal');
+
+		if (elDetect) {
+			elDetect.innerHTML = label;
+			elDetect.title = info.ua || '';
+		}
+		if (elPlatform && profile === 'auto') {
+			elPlatform.innerHTML = 'auto &rarr; ' + (appliedProfile || info.suggestedProfile || 'minimal');
+		}
+	}
+
+	function renderDebugBadge() {
+		var el = document.getElementById('js-debug-label');
+		if (debugEnabled && el) {
+			el.style.display = 'inline-block';
+			el.innerHTML = 'debug ON';
+		}
+	}
+
 	document.getElementById('js-profile-label').innerHTML = profile;
+	renderDebugBadge();
+	renderDetection(profile === 'auto' ? null : profile);
 	if (window.LegacyPlayer && LegacyPlayer.VERSION) {
 		document.getElementById('js-version-label').innerHTML = 'v' + LegacyPlayer.VERSION;
-	}
-	if (window.LegacyPlayer && LegacyPlayer.detectPlatform) {
-		document.getElementById('js-platform-label').innerHTML = 'auto: ' + LegacyPlayer.detectPlatform().suggestedProfile;
 	}
 
 	var elSrcInput = document.getElementById('js-src-input');
@@ -120,10 +167,40 @@
 		syncSrcInput();
 		if (profile === 'auto' && player.config) {
 			document.getElementById('js-profile-label').innerHTML = player.config.profile;
+			renderDetection(player.config.profile);
 		}
 		if (configUrl) {
 			setStatus('Config cargada: ' + configUrl + (player.hasTextTracks() ? ' · CC disponible' : ''));
 		}
+		bindPlayerEvents();
+	}
+
+	function bindPlayerEvents() {
+		if (!player || player._demoEventsBound) {
+			return;
+		}
+		player._demoEventsBound = true;
+		player.on('ready', function() {
+			setStatus('Listo. Lista: ' + (player.playlist().length ? (player.playlistIndex() + 1) + '/' + player.playlist().length : '1 video'));
+			syncSrcInput();
+		});
+		player.on('src', function() {
+			syncSrcInput();
+			setStatus('Cargando: ' + elSrcInput.value);
+		});
+		player.on('playlistindex', function() {
+			syncSrcInput();
+			setStatus('Lista: ' + (player.playlistIndex() + 1) + '/' + player.playlist().length);
+		});
+		player.on('play', function() {
+			setStatus('Reproduciendo...');
+		});
+		player.on('pause', function() {
+			setStatus('Pausado.');
+		});
+		player.on('error', function() {
+			setStatus('Error al cargar el video.');
+		});
 	}
 
 	function startPlayer() {
@@ -131,7 +208,8 @@
 			el: elPlayer,
 			config: {
 				profile: profile,
-				offline: { enabled: offline }
+				offline: { enabled: offline },
+				debug: { enabled: debugEnabled, panel: true }
 			}
 		};
 		var features = {};
@@ -164,7 +242,8 @@
 		});
 	}
 
-	if (!offline && window.LegacyOffline && LegacyOffline.unregister) {
+	if (!offline && window.LegacyOffline && LegacyOffline.unregister &&
+			window.LegacyUtils && !LegacyUtils.isIE8OrBelow()) {
 		LegacyOffline.unregister(function() {
 			if (navigator.serviceWorker && navigator.serviceWorker.controller) {
 				window.location.reload();
@@ -174,6 +253,11 @@
 		});
 	} else {
 		startPlayer();
+	}
+
+	if (window.LegacyUtils && LegacyUtils.isIE8OrBelow && LegacyUtils.isIE8OrBelow()) {
+		elFileInput.disabled = true;
+		elFileInput.title = 'No disponible en IE8';
 	}
 
 	elLoad.onclick = function() {
@@ -203,27 +287,6 @@
 		});
 	};
 
-	elPlayer.addEventListener('ready', function() {
-		setStatus('Listo. Lista: ' + (player.playlist().length ? (player.playlistIndex() + 1) + '/' + player.playlist().length : '1 video'));
-		syncSrcInput();
-	});
-	elPlayer.addEventListener('src', function() {
-		syncSrcInput();
-		setStatus('Cargando: ' + elSrcInput.value);
-	});
-	elPlayer.addEventListener('playlistindex', function() {
-		syncSrcInput();
-		setStatus('Lista: ' + (player.playlistIndex() + 1) + '/' + player.playlist().length);
-	});
-	elPlayer.addEventListener('play', function() {
-		setStatus('Reproduciendo...');
-	});
-	elPlayer.addEventListener('pause', function() {
-		setStatus('Pausado.');
-	});
-	elPlayer.addEventListener('error', function() {
-		setStatus('Error al cargar el video.');
-	});
 })();
 	</script>
 </body>

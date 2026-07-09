@@ -64,6 +64,11 @@
 			swUrl: '/sw.js',
 			scope: './'
 		},
+		debug: {
+			enabled: false,
+			panel: true,
+			level: 'info'
+		},
 		ui: {
 			theme: 'default',
 			lang: 'es',
@@ -301,7 +306,7 @@
 		parseExternal: function(json) {
 			var data = json || {};
 			var config = data.config ? LegacyUtils.extend({}, data.config) : {};
-			var keys = ['profile', 'preload', 'controls', 'autoplay', 'volume', 'muted', 'width', 'height', 'techOrder', 'features', 'flash', 'hls', 'youtube', 'dailymotion', 'playlist', 'subtitles', 'memory', 'offline', 'ui'];
+			var keys = ['profile', 'preload', 'controls', 'autoplay', 'volume', 'muted', 'width', 'height', 'techOrder', 'features', 'flash', 'hls', 'youtube', 'dailymotion', 'playlist', 'subtitles', 'memory', 'offline', 'debug', 'ui'];
 			var i;
 			var key;
 

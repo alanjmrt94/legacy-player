@@ -2,6 +2,42 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.8.3] — 2026-07-08
+
+### Corregido
+
+- **IE8 SCRIPT1028/SCRIPT1010:** clave reservada `default` en literales; acceso `obj.default` / `.catch` → notación con corchetes
+- **`LegacyUtils.loadScript`:** `onreadystatechange` para IE8 (polyfills y scripts externos cargaban en vano con solo `onload`)
+- **Rutas de polyfills:** `getPolyfillVendorBase()` resuelve `vendor/` desde la ruta del bundle (`dist/` → `src/polyfills/vendor/`)
+- **Detección IE:** `getIECompatibilityInfo()` — el motor (`documentMode`) define perfil/polyfills; UA≠motor se indica sin falso positivo
+- **Demo `index.html`:** eventos vía `player.on()` (compatible `attachEvent`); archivo local deshabilitado en IE8
+- **Service Worker:** sin registro/desregistro en IE≤8; errores de `unregister` ignorados con debug
+- **`querySelector`:** `#id` usa `getElementById` antes que `querySelector`
+- **`String.trim`:** `LegacyUtils.trimString()` con fallback antes de cargar es5-shim
+- **`JSON.parse`:** comprobación previa en `loadJson`
+- **CSS IE8:** fallbacks sólidos para `linear-gradient`/`rgba()`; `filter: alpha()` para `opacity`
+
+### Añadido
+
+- **`LegacyDebug`** — `?debug=1` o `config.debug.enabled`; panel en pantalla + `console` seguro (IE8)
+- **`LegacyUtils.getIECompatibilityInfo()`**, `getDocumentMode()`, `getEffectiveIEVersion()`, `getScriptBase()`
+- **`LegacyPlatform.formatLabel()`** — etiqueta de navegador detectado en UI
+- **`scripts/check-ie8-syntax.js`** — verificación de patrones IE8 en cada `npm run build`
+- **`run.ps1` / `run.sh`** — test + build + `npx serve` en puerto 3000
+- Perfil por defecto en demo: `auto` (detecta IE8 y carga MP4)
+- Badge **Navegador detectado** y **debug ON** en `index.html`
+- `console-noop.js` precargado antes del bundle en `index.html`
+
+### Cambiado
+
+- `index.html`: perfil `auto`, parámetro `?debug=1`, detección visible en pantalla
+- `sw.js`: caché `legacy-player-v0.8.3`
+- Auditoría ampliada en [docs/POLYFILLS-AUDIT.md](docs/POLYFILLS-AUDIT.md) (sintaxis, runtime, CSS, APIs)
+
+### Tests
+
+- 71 tests en `test/legacy-utils-node-test.js` (UA/motor IE, `trimString`, tiers polyfill)
+
 ## [0.8.2] — 2026-07-08
 
 ### Añadido (Fase A — polyfills)

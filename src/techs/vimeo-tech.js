@@ -227,7 +227,7 @@
 	VimeoTech.prototype.destroy = function() {
 		this._stopTimeUpdate();
 		if (this.player && this.player.destroy) {
-			this.player.destroy().catch(function() {});
+			this.player.destroy()['catch'](function() {});
 		}
 		this.player = null;
 		if (this.iframe && this.iframe.parentNode) {

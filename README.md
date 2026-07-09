@@ -2,7 +2,7 @@
 
 Reproductor de video web para navegadores y dispositivos antiguos: **Internet Explorer 8+**, Android 4/5 y Samsung Smart TV (Orsay / Tizen).
 
-**Versión actual:** 0.8.1 — ver [CHANGELOG.md](CHANGELOG.md)
+**Versión actual:** 0.8.3 — ver [CHANGELOG.md](CHANGELOG.md)
 
 ## Objetivo
 
@@ -36,8 +36,10 @@ npm start
 | URL | Descripción |
 |-----|-------------|
 | `/?profile=auto` | Detección automática de plataforma |
+| `/?profile=auto&debug=1` | Auto + panel de depuración en pantalla (IE8) |
 | `/?profile=ie8` | IE legacy — demo MP4 (Big Buck Bunny) |
 | `/?profile=ie8&swf=1` | IE7/8 con Flash/SWF (YouTube SWF) |
+| `/?debug=1` | Logs y panel debug (`LegacyDebug`) |
 | `/?config=examples/config-demo.json` | Subtítulos WebVTT |
 | `examples/ultra-minimal.html` | Bundle minimal, solo `<video>` |
 | `examples/legacy-player-demo.html` | Índice de perfiles |
@@ -87,6 +89,14 @@ config: {
 ```
 
 En URL: `?profile=ie8&swf=1`
+
+### Depuración (IE8+)
+
+```javascript
+config: { debug: { enabled: true, panel: true } }
+```
+
+O en la demo: `?debug=1`. Los logs se muestran en un panel en pantalla (no depende de F12). Ver [docs/POLYFILLS-AUDIT.md](docs/POLYFILLS-AUDIT.md) para compatibilidad IE8.
 
 ## Estructura del proyecto
 
