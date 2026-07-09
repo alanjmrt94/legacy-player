@@ -2,6 +2,22 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.8.2] — 2026-07-08
+
+### Añadido (Fase A — polyfills)
+
+- Polyfills versionados en `src/polyfills/vendor/` (html5shiv, es5-shim/sham, json3, html5-youtube)
+- Tiers `ie8`, `orsay`, `ie9` en `LegacyPolyfills.resolveTier()`
+- `LegacyUtils.bind()` — fallback sin `Function.prototype.bind`
+- `npm run vendor:polyfills` — descarga de vendor
+- Demo [examples/samsung-tv-lan-demo.html](examples/samsung-tv-lan-demo.html)
+- [docs/POLYFILLS-AUDIT.md](docs/POLYFILLS-AUDIT.md)
+
+### Cambiado
+
+- Perfil `samsung-orsay`: `splitTechBundles: false`, `maxBufferLength: 15`, tier `orsay`
+- Perfil `ie8`: `splitTechBundles: false`, sin depender de `old/player2/`
+
 ## [0.8.1] — 2026-07-08
 
 ### Añadido

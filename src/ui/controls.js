@@ -24,7 +24,7 @@
 
 	LegacyUIControls.prototype._build = function() {
 		var ui = this.ui;
-		var t = this._t.bind(this);
+		var t = LegacyUtils.bind(this._t, this);
 
 		this.root = LegacyUtils.createElement('div', 'lp-controls');
 		this.root.setAttribute('role', 'toolbar');

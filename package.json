@@ -1,9 +1,10 @@
 {
   "name": "legacy-player",
-  "version": "0.8.1",
+  "version": "0.8.2",
   "description": "Reproductor de video web compatible con navegadores y dispositivos antiguos.",
   "scripts": {
     "build": "node scripts/build.js",
+    "vendor:polyfills": "node scripts/download-polyfills.js",
     "build:youtube": "uglifyjs -c -m --comments \"/@license/\" -- old/html5-youtube/html5-youtube.js > old/html5-youtube/html5-youtube.min.js && uglifyjs -c -m --comments \"/@license/\" -- old/html5-youtube/html5-youtube.compat.js > old/html5-youtube/html5-youtube.compat.min.js",
     "build:all": "npm run build",
     "test": "npm run test:legacy && npm run test:browser",

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Legacy Player — Samsung TV LAN</title>
+	<link rel="stylesheet" href="../src/css/legacy-player.css">
+	<style>
+		body { margin: 0; padding: 16px; font-family: Arial, sans-serif; background: #0a0a0a; color: #eee; }
+		#js-player { width: 100%; max-width: 960px; }
+		.lp-lan-note { max-width: 720px; font-size: 14px; line-height: 1.5; color: #ccc; }
+		.lp-lan-note code { color: #9cf; }
+	</style>
+</head>
+<body>
+	<h1>Demo Samsung TV — MP4 en red local</h1>
+	<p class="lp-lan-note">
+		Perfil <code>samsung-orsay</code> con polyfills tier <code>orsay</code> y bundle único (sin split).
+		Para TV real, sirve esta carpeta por <code>http://IP-LAN:3000</code> y usa un MP4 H.264 en la misma red.
+	</p>
+
+	<div id="js-player" class="legacy-player"></div>
+	<p id="js-status">Inicializando...</p>
+
+	<p class="lp-lan-note">
+		URL de prueba (HTTPS Blender): si falla en TV antigua, copia el MP4 a un servidor HTTP local.<br>
+		Parámetros: <code>?profile=samsung-orsay</code> · <code>?src=http://192.168.x.x/video.mp4</code>
+	</p>
+
+	<script src="../dist/legacy-player.js"></script>
+	<script>
+(function() {
+	var profile = 'samsung-orsay';
+	var defaultSrc = 'https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v';
+	var src = defaultSrc;
+	var params = window.location.search.replace(/^\?/, '').split('&');
+	var i;
+	var pair;
+
+	for (i = 0; i < params.length; i++) {
+		pair = params[i].split('=');
+		if (pair[0] === 'profile' && pair[1]) {
+			profile = decodeURIComponent(pair[1]);
+		}
+		if (pair[0] === 'src' && pair[1]) {
+			src = decodeURIComponent(pair[1]);
+		}
+	}
+
+	LegacyPlayer.bootstrap({
+		el: document.getElementById('js-player'),
+		src: src,
+		config: {
+			profile: profile,
+			memory: { maxBufferLength: 15 }
+		}
+	}, function(err, player) {
+		var label = document.getElementById('js-status');
+		if (err) {
+			label.innerHTML = 'Error: ' + (err.message || err);
+			return;
+		}
+		label.innerHTML = 'Listo — perfil ' + player.config.profile + ' · ' + src;
+		player.on('play', function() {
+			label.innerHTML = 'Reproduciendo: ' + src;
+		});
+	});
+})();
+	</script>
+
+	<p><a href="samsung-tv-demo.html">← Demo TV general</a> · <a href="../docs/DEVICE-PROFILES.md">Perfiles</a></p>
+</body>
+</html>

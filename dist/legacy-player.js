@@ -154,6 +154,18 @@
 		return Object.prototype.toString.call(value) === '[object Array]';
 	};
 
+	LegacyUtils.bind = function(fn, context) {
+		if (typeof fn !== 'function') {
+			throw new TypeError('LegacyUtils.bind: primer argumento debe ser funcion');
+		}
+		if (fn.bind) {
+			return fn.bind(context);
+		}
+		return function() {
+			return fn.apply(context, arguments);
+		};
+	};
+
 	LegacyUtils.addEvent = function(target, type, listener) {
 		if (target.addEventListener) {
 			target.addEventListener(type, listener, false);
@@ -1001,7 +1013,9 @@
 			},
 			memory: {
 				preload: 'metadata',
-				lazyLoadPolyfills: false
+				lazyLoadPolyfills: false,
+				splitTechBundles: false,
+				maxBufferLength: 15
 			},
 			ui: {
 				theme: 'default',
@@ -1017,13 +1031,18 @@
 			features: {
 				hls: false,
 				vimeo: false,
+				dailymotion: false,
 				codecCheck: true,
+				swf: false,
 				flash: false
 			},
 			memory: {
 				preload: 'metadata',
 				lazyLoadPolyfills: false,
-				maxBufferLength: 20
+				lazyLoadExternalApis: true,
+				splitTechBundles: false,
+				maxBufferLength: 15,
+				polyfillTier: 'orsay'
 			},
 			ui: {
 				theme: 'tv',
@@ -1033,7 +1052,9 @@
 				showVolume: true,
 				showProgress: true,
 				largeControls: true,
-				touchFriendly: false
+				touchFriendly: false,
+				showSubtitles: false,
+				settingsPanel: false
 			}
 		},
 		'samsung-tizen': {
@@ -1198,24 +1219,83 @@
 	};
 }(window, window.LegacyUtils, window.LegacyPlatform));
 
-/*! @preserve Legacy Player - carga de polyfills IE8 */
+/*! @preserve Legacy Player - carga de polyfills por tier (IE8 / Orsay / IE9) */
 (function(window, LegacyUtils) {
 	'use strict';
 
-	var IE8_POLYFILLS = [
-		'old/player2/src/js/ie8/helpers/html5shiv-printshiv.min.js',
-		'old/player2/src/js/ie8/helpers/es5-shim-4.5.15.min.js',
-		'old/player2/src/js/ie8/helpers/es5-sham-4.5.15.min.js',
-		'old/player2/src/js/ie8/helpers/json3-3.3.2.min.js'
-	];
+	var VENDOR = 'src/polyfills/vendor/';
 
-	var IE8_YOUTUBE = [
-		'https://cdnjs.cloudflare.com/ajax/libs/swfobject/2.2/swfobject.min.js',
-		'old/html5-youtube/html5-youtube.js',
-		'old/html5-youtube/html5-youtube.compat.js'
+	var TIER_SCRIPTS = {
+		ie8: [
+			VENDOR + 'console-noop.js',
+			VENDOR + 'html5shiv-printshiv.min.js',
+			VENDOR + 'es5-shim.min.js',
+			VENDOR + 'es5-sham.min.js',
+			VENDOR + 'json3.min.js'
+		],
+		orsay: [
+			VENDOR + 'console-noop.js',
+			VENDOR + 'html5shiv-printshiv.min.js',
+			VENDOR + 'es5-shim.min.js',
+			VENDOR + 'es5-sham.min.js',
+			VENDOR + 'json3.min.js'
+		],
+		ie9: [
+			VENDOR + 'console-noop.js'
+		],
+		ie11: []
+	};
+
+	var SWFOBJECT_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/swfobject/2.2/swfobject.min.js';
+
+	var YOUTUBE_COMPAT_SCRIPTS = [
+		SWFOBJECT_CDN,
+		VENDOR + 'html5-youtube.js',
+		VENDOR + 'html5-youtube.compat.js'
 	];
 
 	var LegacyPolyfills = {};
+
+	LegacyPolyfills.TIER_SCRIPTS = TIER_SCRIPTS;
+
+	/**
+	 * Resuelve el tier de polyfills según perfil y navegador.
+	 * @returns {string|null} ie8 | orsay | ie9 | ie11 | null
+	 */
+	LegacyPolyfills.resolveTier = function(config) {
+		var memory = (config && config.memory) || {};
+		var profile = config && config.profile;
+		var ieVersion;
+
+		if (memory.polyfillTier) {
+			return memory.polyfillTier;
+		}
+
+		if (profile === 'samsung-orsay') {
+			return 'orsay';
+		}
+
+		if (LegacyUtils.isIE8OrBelow()) {
+			return 'ie8';
+		}
+
+		ieVersion = LegacyUtils.getIEVersion();
+		if (ieVersion === 9 || ieVersion === 10) {
+			return 'ie9';
+		}
+		if (ieVersion === 11) {
+			return 'ie11';
+		}
+
+		return null;
+	};
+
+	LegacyPolyfills.getTierScripts = function(tier) {
+		if (!tier || !TIER_SCRIPTS[tier]) {
+			return [];
+		}
+		return TIER_SCRIPTS[tier].slice();
+	};
 
 	LegacyPolyfills.needsCompatYoutube = function(config) {
 		return LegacyUtils.shouldUseYoutubeCompat(config);
@@ -1227,15 +1307,18 @@
 
 	LegacyPolyfills.loadIfNeeded = function(config, callback) {
 		var scripts = [];
+		var tier = LegacyPolyfills.resolveTier(config);
+		var tierScripts = LegacyPolyfills.getTierScripts(tier);
+		var i;
 
-		if (LegacyUtils.isIE8OrBelow()) {
-			scripts = scripts.concat(IE8_POLYFILLS);
+		for (i = 0; i < tierScripts.length; i++) {
+			scripts.push(tierScripts[i]);
 		}
 
 		if (LegacyPolyfills.needsCompatYoutube(config)) {
-			scripts = scripts.concat(IE8_YOUTUBE);
+			scripts = scripts.concat(YOUTUBE_COMPAT_SCRIPTS);
 		} else if (LegacyPolyfills.needsFlashSupport(config)) {
-			scripts.push('https://cdnjs.cloudflare.com/ajax/libs/swfobject/2.2/swfobject.min.js');
+			scripts.push(SWFOBJECT_CDN);
 		}
 
 		if (!scripts.length) {
@@ -3168,7 +3251,7 @@
 
 	LegacyUIControls.prototype._build = function() {
 		var ui = this.ui;
-		var t = this._t.bind(this);
+		var t = LegacyUtils.bind(this._t, this);
 
 		this.root = LegacyUtils.createElement('div', 'lp-controls');
 		this.root.setAttribute('role', 'toolbar');
@@ -3883,7 +3966,7 @@
 	window.LegacyUIRemote = LegacyUIRemote;
 }(window, window.LegacyUtils));
 
-/*! @license Legacy Player v0.8.1 MIT License */
+/*! @license Legacy Player v0.8.2 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
@@ -4698,7 +4781,7 @@
 	LegacyPlayer.detectSourceType = LegacyUtils.detectSourceType;
 	LegacyPlayer.detectPlatform = LegacyPlatform ? LegacyPlatform.detect : function() { return {}; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '0.8.1';
+	LegacyPlayer.VERSION = '0.8.2';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));

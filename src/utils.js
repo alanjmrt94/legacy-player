@@ -154,6 +154,18 @@
 		return Object.prototype.toString.call(value) === '[object Array]';
 	};
 
+	LegacyUtils.bind = function(fn, context) {
+		if (typeof fn !== 'function') {
+			throw new TypeError('LegacyUtils.bind: primer argumento debe ser funcion');
+		}
+		if (fn.bind) {
+			return fn.bind(context);
+		}
+		return function() {
+			return fn.apply(context, arguments);
+		};
+	};
+
 	LegacyUtils.addEvent = function(target, type, listener) {
 		if (target.addEventListener) {
 			target.addEventListener(type, listener, false);

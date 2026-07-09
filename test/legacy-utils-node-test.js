@@ -175,5 +175,33 @@ assert(ie8NoticeWithVideo === null, 'sin aviso IE8 UA si HTML5 video disponible'
 assert(LegacyUtils.getLegacyPlaybackNotice({ features: { swf: false } }, ie9Ua) === null, 'sin aviso en IE9');
 assert(LegacyUtils.getLegacyPlaybackNotice({ features: { swf: true } }, ie8Ua) !== null, 'aviso IE8 swf on sin plugin Flash');
 
+function loadLegacyPolyfills(userAgent) {
+	var sandbox = {
+		window: {},
+		document: { createElement: function() { return {}; } },
+		navigator: { userAgent: userAgent || 'Node.js test' }
+	};
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	vm.runInNewContext(fs.readFileSync(path.join(root, 'src', 'polyfills', 'loader.js'), 'utf8'), sandbox);
+	return sandbox.window.LegacyPolyfills;
+}
+
+var PolyfillsNode = loadLegacyPolyfills();
+assert(PolyfillsNode.resolveTier({ profile: 'minimal' }) === null, 'tier null en perfil minimal');
+assert(PolyfillsNode.resolveTier({ profile: 'samsung-orsay' }) === 'orsay', 'tier orsay');
+assert(PolyfillsNode.getTierScripts('orsay').length === 5, 'orsay cinco scripts');
+
+var PolyfillsIE8 = loadLegacyPolyfills(ie8Ua);
+assert(PolyfillsIE8.resolveTier({ profile: 'minimal' }) === 'ie8', 'tier ie8 por UA');
+assert(PolyfillsIE8.getTierScripts('ie8')[0].indexOf('console-noop') !== -1, 'ie8 incluye console-noop');
+
+var PolyfillsIE9 = loadLegacyPolyfills(ie9Ua);
+assert(PolyfillsIE9.resolveTier({ profile: 'ie8' }) === 'ie9', 'tier ie9');
+
+var orsayConfig = LegacyConfig.resolve({ profile: 'samsung-orsay' });
+assert(orsayConfig.memory.splitTechBundles === false, 'orsay sin split bundles');
+assert(orsayConfig.memory.maxBufferLength === 15, 'orsay maxBuffer 15');
+
 console.log('\nLegacyUtils tests: ' + passed + ' passed, ' + failed + ' failed\n');
 process.exit(failed > 0 ? 1 : 0);

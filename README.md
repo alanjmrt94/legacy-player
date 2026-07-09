@@ -108,6 +108,7 @@ scripts/       Build y utilidades
 | `npm run test:browser` | Tests QUnit + Playwright |
 | `npm test` | Todos los tests |
 | `npm run size` | Tamaño de bundles — [docs/BUNDLE-SIZE.md](docs/BUNDLE-SIZE.md) |
+| `npm run vendor:polyfills` | Descarga polyfills a `src/polyfills/vendor/` |
 
 ## Compatibilidad IE / Samsung TV
 
@@ -119,6 +120,7 @@ scripts/       Build y utilidades
 ## Documentación
 
 - [CHANGELOG.md](CHANGELOG.md) — historial de cambios
+- [docs/POLYFILLS-AUDIT.md](docs/POLYFILLS-AUDIT.md) — polyfills IE8 / Orsay (Fase A)
 - [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md) — perfiles por dispositivo
 - [docs/TRANSCODING.md](docs/TRANSCODING.md) — H.264 para dispositivos antiguos
 - [docs/BUNDLE-SIZE.md](docs/BUNDLE-SIZE.md) — peso de bundles

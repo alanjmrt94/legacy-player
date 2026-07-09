@@ -144,7 +144,9 @@
 			},
 			memory: {
 				preload: 'metadata',
-				lazyLoadPolyfills: false
+				lazyLoadPolyfills: false,
+				splitTechBundles: false,
+				maxBufferLength: 15
 			},
 			ui: {
 				theme: 'default',
@@ -160,13 +162,18 @@
 			features: {
 				hls: false,
 				vimeo: false,
+				dailymotion: false,
 				codecCheck: true,
+				swf: false,
 				flash: false
 			},
 			memory: {
 				preload: 'metadata',
 				lazyLoadPolyfills: false,
-				maxBufferLength: 20
+				lazyLoadExternalApis: true,
+				splitTechBundles: false,
+				maxBufferLength: 15,
+				polyfillTier: 'orsay'
 			},
 			ui: {
 				theme: 'tv',
@@ -176,7 +183,9 @@
 				showVolume: true,
 				showProgress: true,
 				largeControls: true,
-				touchFriendly: false
+				touchFriendly: false,
+				showSubtitles: false,
+				settingsPanel: false
 			}
 		},
 		'samsung-tizen': {
