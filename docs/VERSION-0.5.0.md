@@ -85,4 +85,4 @@ Archivos:
 - [VERSION-0.4.2.md](./VERSION-0.4.2.md)
 - [VERSION-0.4.1.md](./VERSION-0.4.1.md)
 - [VERSION-0.4.0.md](./VERSION-0.4.0.md)
-- [PLAN-DESARROLLO.md](../PLAN-DESARROLLO.md)
+- [CHANGELOG.md](../CHANGELOG.md)

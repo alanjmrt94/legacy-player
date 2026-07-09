@@ -4,11 +4,11 @@
 	<meta charset="UTF-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Legacy Player v0.7.0</title>
+	<title>Legacy Player v0.8.1</title>
 	<link rel="stylesheet" href="src/css/legacy-player.css">
 </head>
 <body>
-	<h1>Legacy Player <span class="lp-version-badge" id="js-version-label">v0.7.0</span></h1>
+	<h1>Legacy Player <span class="lp-version-badge" id="js-version-label">v0.8.1</span></h1>
 	<p>
 		Reproductor web para navegadores y dispositivos antiguos.
 		Perfil: <span class="lp-profile-badge" id="js-profile-label">minimal</span>
@@ -30,7 +30,7 @@
 		<p class="lp-status" id="js-status">Inicializando...</p>
 		<p class="lp-help-keys">Lista de demo: 2 videos — <strong>&#9664; / &#9654;</strong> en la barra o <strong>Shift+← / Shift+→</strong></p>
 		<p class="lp-help-keys">Subtítulos WebVTT: <code>?config=examples/config-demo.json</code> (Big Buck Bunny Blender + CC)</p>
-		<p class="lp-help-keys">Perfiles: <code>?profile=auto</code> · <code>ultra-minimal</code> · <code>offline=1</code></p>
+		<p class="lp-help-keys">Perfiles: <code>?profile=auto</code> · <code>ultra-minimal</code> · <code>offline=1</code> · <code>swf=1</code> (Flash/SWF en IE7/8)</p>
 		<p class="lp-help-keys">Teclado: Espacio play/pausa · ←/→ ±5s · ↑/↓ volumen · M mute · F fullscreen</p>
 	</div>
 
@@ -38,9 +38,9 @@
 	<ul>
 		<li><a href="examples/legacy-player-demo.html">Demo con perfiles</a></li>
 		<li><a href="?config=examples/config-demo.json">Demo subtítulos + config JSON</a></li>
-		<li><a href="docs/VERSION-0.7.0.md">Documentación v0.7.0</a></li>
 		<li><a href="CHANGELOG.md">Changelog</a></li>
-		<li><a href="PLAN-DESARROLLO.md">Plan de desarrollo</a></li>
+		<li><a href="LICENSE">Licencia (MIT)</a></li>
+		<li><a href="README.md">Documentación</a></li>
 	</ul>
 
 	<script src="dist/legacy-player.js"></script>
@@ -49,6 +49,7 @@
 	var profile = 'minimal';
 	var offline = false;
 	var configUrl = null;
+	var swfEnabled = null;
 	var params = window.location.search.replace(/^\?/, '').split('&');
 	var i;
 	var pair;
@@ -58,6 +59,7 @@
 		'https://www.youtube.com/watch?v=RD83oy7ksUE',
 		'https://vimeo.com/76979871'
 	];
+	var mp4Demo = 'https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v';
 
 	for (i = 0; i < params.length; i++) {
 		pair = params[i].split('=');
@@ -70,6 +72,14 @@
 		if (pair[0] === 'config' && pair[1]) {
 			configUrl = decodeURIComponent(pair[1]);
 		}
+		if (pair[0] === 'swf' && pair[1]) {
+			swfEnabled = pair[1] !== '0' && pair[1] !== 'false';
+		}
+	}
+
+	if (profile === 'ie8') {
+		demoPlaylist = [mp4Demo];
+		document.getElementById('js-src-input').value = mp4Demo;
 	}
 
 	document.getElementById('js-profile-label').innerHTML = profile;
@@ -124,6 +134,13 @@
 				offline: { enabled: offline }
 			}
 		};
+		var features = {};
+
+		if (swfEnabled !== null) {
+			features.swf = swfEnabled;
+			features.flash = swfEnabled;
+			bootstrapOptions.config.features = features;
+		}
 
 		if (configUrl) {
 			bootstrapOptions.configUrl = configUrl;

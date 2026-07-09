@@ -133,5 +133,47 @@ assert(LegacyPlatform.detect(ie8Ua).suggestedProfile === 'ie8', 'detecta IE8');
 assert(LegacyPlatform.resolveProfile('auto', androidUa) === 'android-legacy', 'auto perfil Android');
 assert(LegacyPlatform.resolveProfile('minimal', androidUa) === 'minimal', 'perfil explícito no auto');
 
+var ie11Ua = 'Mozilla/5.0 (Windows NT 6.3; Trident/7.0; rv:11.0) like Gecko';
+var ie9Ua = 'Mozilla/5.0 (compatible; MSIE 9.0; Windows NT 6.1; Trident/5.0)';
+
+assert(LegacyUtils.getIEVersion(ie8Ua) === 8, 'getIEVersion IE8');
+assert(LegacyUtils.getIEVersion(ie9Ua) === 9, 'getIEVersion IE9');
+assert(LegacyUtils.getIEVersion(ie11Ua) === 11, 'getIEVersion IE11');
+assert(LegacyUtils.isIE8OrBelow(ie8Ua) === true, 'isIE8OrBelow IE8');
+assert(LegacyUtils.isIE8OrBelow(ie9Ua) === false, 'isIE8OrBelow IE9');
+
+assert(LegacyUtils.isSwfEnabled({ features: { swf: false } }) === false, 'isSwfEnabled swf off');
+assert(LegacyUtils.isSwfEnabled({ features: { swf: true } }) === true, 'isSwfEnabled swf on');
+assert(LegacyUtils.isSwfEnabled({ features: { flash: false } }) === false, 'isSwfEnabled flash off');
+
+var ie8ProfileConfig = LegacyConfig.resolve({ profile: 'ie8' });
+assert(ie8ProfileConfig.techOrder[0] === 'native', 'perfil ie8 en host moderno prioriza native');
+assert(ie8ProfileConfig.features.swf === false, 'perfil ie8 swf off por defecto');
+
+var ie8Notice = LegacyUtils.getLegacyPlaybackNotice({ features: { swf: false } }, ie8Ua);
+assert(ie8Notice && ie8Notice.indexOf('IE7/8') !== -1, 'aviso IE8 sin swf sin HTML5');
+
+var ie8NoticeWithVideo = (function() {
+	var sandbox = {
+		window: {},
+		document: {
+			createElement: function(tag) {
+				if (tag === 'video') {
+					return { canPlayType: function(m) { return m === 'video/mp4' ? 'maybe' : ''; } };
+				}
+				return {};
+			}
+		},
+		navigator: { userAgent: ie8Ua }
+	};
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	return sandbox.window.LegacyUtils.getLegacyPlaybackNotice({ features: { swf: false } }, ie8Ua);
+})();
+assert(ie8NoticeWithVideo === null, 'sin aviso IE8 UA si HTML5 video disponible');
+
+assert(LegacyUtils.getLegacyPlaybackNotice({ features: { swf: false } }, ie9Ua) === null, 'sin aviso en IE9');
+assert(LegacyUtils.getLegacyPlaybackNotice({ features: { swf: true } }, ie8Ua) !== null, 'aviso IE8 swf on sin plugin Flash');
+
 console.log('\nLegacyUtils tests: ' + passed + ' passed, ' + failed + ' failed\n');
 process.exit(failed > 0 ? 1 : 0);

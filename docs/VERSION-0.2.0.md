@@ -146,4 +146,4 @@ npm start
 - [ ] Playlists
 - [ ] Tests en navegador (Testem / BrowserStack)
 
-Ver [PLAN-DESARROLLO.md](../PLAN-DESARROLLO.md).
+Ver [CHANGELOG.md](../CHANGELOG.md) para el estado actual del proyecto.

@@ -1,49 +1,61 @@
 # Legacy Player
 
-Reproductor de video web pensado para navegadores y dispositivos antiguos: Internet Explorer 7–9, Android 4/5 y Samsung Smart TV.
+Reproductor de video web para navegadores y dispositivos antiguos: **Internet Explorer 8+**, Android 4/5 y Samsung Smart TV (Orsay / Tizen).
 
-**Versión actual:** 0.7.0 — ver [CHANGELOG.md](CHANGELOG.md) y [docs/VERSION-0.7.0.md](docs/VERSION-0.7.0.md)
+**Versión actual:** 0.8.1 — ver [CHANGELOG.md](CHANGELOG.md)
 
-## Metas del proyecto
+## Objetivo
 
-- [x] Reproducir videos locales (MP4 y formatos soportados por el dispositivo)
-- [x] Reproducir videos por URL directa
-- [x] Reproducir YouTube y otras plataformas — YouTube, Vimeo, Dailymotion
-- [ ] Compatibilidad con IE 7/8/9 — IE8 con compat + Flash MP4; falta prueba real IE7/9
-- [ ] Bajo uso de memoria (configurable) — Fase 4: lazy-load APIs, perfil `ultra-minimal`, `memory.*`
-- [x] API tipo HTML5 Video emulada
-- [x] Interfaz y opciones configurables — controles y temas v0.2
+Reproducir video en entornos legacy con bajo consumo de memoria:
 
-Ver progreso detallado en [PLAN-DESARROLLO.md](PLAN-DESARROLLO.md).
+- Videos de **YouTube**, Vimeo y Dailymotion (según navegador)
+- **MP4** local, por URL o en red LAN
+- Perfiles optimizados para **Samsung TV** e **IE8**
+- API unificada similar a HTML5 `<video>`
 
 ## Inicio rápido
+
+### Windows (PowerShell)
+
+```powershell
+npm install
+npm run build:all
+npx serve . -l 3000
+```
+
+Abre: `http://localhost:3000/?profile=auto`
+
+### Linux / macOS
 
 ```bash
 npm start
 ```
 
-Abre en Firefox o Chrome: `http://localhost:3000/?profile=auto`
+### Demos útiles
 
-Perfiles: `minimal` · `ultra-minimal` · `android-legacy` · `samsung-orsay` · `samsung-tizen` · `samsung-tv` · `ie8` · `auto`
+| URL | Descripción |
+|-----|-------------|
+| `/?profile=auto` | Detección automática de plataforma |
+| `/?profile=ie8` | IE legacy — demo MP4 (Big Buck Bunny) |
+| `/?profile=ie8&swf=1` | IE7/8 con Flash/SWF (YouTube SWF) |
+| `/?config=examples/config-demo.json` | Subtítulos WebVTT |
+| `examples/ultra-minimal.html` | Bundle minimal, solo `<video>` |
+| `examples/legacy-player-demo.html` | Índice de perfiles |
 
-Modo offline (localhost): `?offline=1`
+## Perfiles
 
-Config JSON externa: `?config=examples/config-demo.json` (subtítulos WebVTT)
+| Perfil | Uso |
+|--------|-----|
+| `minimal` | Escritorio, bajo consumo |
+| `ultra-minimal` | Solo video nativo, sin UI custom |
+| `android-legacy` | WebView Android 4/5 |
+| `samsung-orsay` | Samsung TV 2011–2014 (Orsay) |
+| `samsung-tizen` | Samsung Tizen 2.x+ |
+| `samsung-tv` | Smart TV genérico |
+| `ie8` | IE7/8 y compatibilidad legacy |
+| `auto` | Detecta plataforma por User-Agent |
 
-### Perfiles
-
-| Perfil | Tema | Uso |
-|--------|------|-----|
-| `minimal` | `minimal` | Escritorio, bajo consumo |
-| `ultra-minimal` | (ninguno) | Solo `<video>` nativo, sin UI custom |
-| `android-legacy` | `minimal` | WebView Android 4/5, táctil |
-| `samsung-orsay` | `tv` | Samsung TV 2011–2014 (Orsay) |
-| `samsung-tizen` | `tv` | Samsung Tizen 2.x+ |
-| `samsung-tv` | `tv` | Smart TV genérico |
-| `ie8` | `default` | IE7/8 (YouTube SWF + Flash MP4) |
-| `auto` | (detecta) | Elige perfil según User-Agent |
-
-Guía completa: [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md)
+Guía detallada: [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md)
 
 ## Uso básico
 
@@ -57,11 +69,7 @@ Guía completa: [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md)
     src: 'https://www.youtube.com/watch?v=KFstP0C9sVk',
     config: {
       profile: 'minimal',
-      ui: {
-        customControls: true,
-        theme: 'minimal',
-        keyboard: true
-      }
+      ui: { theme: 'minimal', keyboard: true }
     }
   }, function(err, player) {
     if (!err) { player.on('ready', function() { player.play(); }); }
@@ -69,53 +77,56 @@ Guía completa: [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md)
 </script>
 ```
 
-### Teclado / mando
+### IE7/8 y Flash (opcional)
 
-Espacio play/pausa · ←/→ seek · Shift+←/→ playlist · ↑/↓ volumen · M mute · F fullscreen · Esc salir
+```javascript
+config: {
+  profile: 'ie8',
+  features: { swf: true }  // YouTube SWF + MP4 vía Flash; requiere plugin
+}
+```
 
-## Estructura
+En URL: `?profile=ie8&swf=1`
+
+## Estructura del proyecto
 
 ```
-src/
-  legacy-player.js
-  config.js, utils.js
-  polyfills/loader.js
-  techs/          # native, youtube, youtube-compat
-  ui/             # controls, remote
-  css/
-dist/
-docs/             # VERSION-0.1.0.md, VERSION-0.2.0.md
-examples/
-old/              # Archivo histórico
+src/           Código fuente (ES5)
+dist/          Bundles compilados (listos para TV/WebView)
+docs/          Guías y notas de versión
+examples/      Demos y configs JSON
+test/          Tests Node + navegador
+scripts/       Build y utilidades
 ```
 
 ## Scripts npm
 
 | Comando | Descripción |
 |---------|-------------|
-| `npm start` | Instala, compila y sirve en :3000 |
-| `npm run build:all` | Genera `dist/legacy-player.js` |
-| `npm run test:legacy` | Tests de `LegacyUtils` (Node) |
-| `npm run test:browser` | Tests QUnit en navegador (Testem) |
-| `npm test` | `test:legacy` + `test:browser` |
-| `npm run size` | Tamaño del bundle (ver `docs/BUNDLE-SIZE.md`) |
-| `npm run test:youtube` | Tests del fork en `old/` |
-| `npm run download-video` | MP4 de prueba en `examples/` |
+| `npm run build` | Genera `dist/legacy-player.js` y bundles |
+| `npm run test:legacy` | Tests unitarios (Node) |
+| `npm run test:browser` | Tests QUnit + Playwright |
+| `npm test` | Todos los tests |
+| `npm run size` | Tamaño de bundles — [docs/BUNDLE-SIZE.md](docs/BUNDLE-SIZE.md) |
 
-## Documentación de versiones
+## Compatibilidad IE / Samsung TV
 
-- [v0.1.0 — núcleo inicial](docs/VERSION-0.1.0.md)
-- [v0.7.0 — Camino B: Dailymotion, split, i18n, logo](docs/VERSION-0.7.0.md)
-- [v0.5.0 — Fase 4 + tests navegador + playlist](docs/VERSION-0.5.0.md)
-- [v0.4.2 — playlist en controles](docs/VERSION-0.4.2.md)
-- [Plan de desarrollo](PLAN-DESARROLLO.md)
+- **IE9–11:** MP4 nativo, YouTube iframe API
+- **IE7/8 real:** MP4 y YouTube vía Flash (`features.swf`); sin Flash no hay `<video>` HTML5
+- **IE Ability (Edge):** emula UA IE7/8 pero el motor puede reproducir MP4; YouTube/Vimeo no en esos modos
+- **Samsung Orsay:** priorizar MP4 HTTP en red local — ver [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md)
 
-## IE 7/8
+## Documentación
 
-En IE real, `LegacyPlayer.bootstrap` con `profile: 'ie8'` carga polyfills y usa `html5-youtube.compat`.
-
-Demo manual archivada: `old/examples/full-player.compat.html`
+- [CHANGELOG.md](CHANGELOG.md) — historial de cambios
+- [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md) — perfiles por dispositivo
+- [docs/TRANSCODING.md](docs/TRANSCODING.md) — H.264 para dispositivos antiguos
+- [docs/BUNDLE-SIZE.md](docs/BUNDLE-SIZE.md) — peso de bundles
 
 ## Licencia
 
-MIT — incluye código derivado de [html5-youtube.js](https://github.com/ginpei/html5-youtube.js) (Ginpei, MIT).
+[MIT](LICENSE) — Copyright (c) 2026 **alanjmrt94** (Alan Martinez) — alanjmartinez94@gmail.com
+
+Puedes usar, modificar y distribuir el software manteniendo este aviso de copyright y la licencia.
+
+Incluye código derivado de [html5-youtube.js](https://github.com/ginpei/html5-youtube.js) (Ginpei, MIT).

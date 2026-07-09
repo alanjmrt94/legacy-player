@@ -82,11 +82,15 @@ Linux; Tizen 2.4.0 ... TV Safari
 
 ### Fuentes soportadas
 
-| Fuente | Tech |
-|--------|------|
-| YouTube | `youtube-compat` (SWF) |
-| MP4/FLV local o URL | `flash` (requiere plugin Flash) |
-| HTML5 `<video>` | No disponible |
+| Fuente | Tech | IE Ability IE7/8 | IE8 real |
+|--------|------|------------------|----------|
+| MP4 / M4V URL | `native` | ✅ (motor Edge bajo emulación) | `flash` o no disponible sin Flash |
+| MP4/FLV local o URL | `flash` | No (sin plugin) | Sí con Flash (`?swf=1`) |
+| YouTube | `youtube-compat` (SWF) / iframe | ❌ | SWF + Flash (`?swf=1`) |
+| Vimeo | — | ❌ (perfil deshabilita vimeo) | ❌ |
+| HTML5 `<video>` | `native` | ✅ en IE Ability | ❌ en IE8 real |
+
+> Hallazgos confirmados en IE Ability (jul 2026): `?profile=ie8` reproduce MP4; YouTube/Vimeo no en IE7/IE8 emulado. Detalle en `.cursor/TESTING-IE-LEGACY.md`.
 
 ### Requisitos
 

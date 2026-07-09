@@ -57,5 +57,5 @@ URLs de otros dominios pueden fallar por CORS. Opciones:
 
 ## Referencias
 
-- [PLAN-DESARROLLO.md](../PLAN-DESARROLLO.md) — Fase 2.4
+- [CHANGELOG.md](../CHANGELOG.md) — Fase 2.4
 - [docs/VERSION-0.3.0.md](./VERSION-0.3.0.md)

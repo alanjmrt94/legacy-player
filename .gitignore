@@ -41,7 +41,7 @@ Desktop.ini
 .classpath
 .settings/
 
-# Cursor (ajustes locales del workspace)
+# Cursor (ajustes locales del workspace; planes no versionados)
 .cursor/
 
 # Caché de herramientas
@@ -54,4 +54,4 @@ Desktop.ini
 # dist/
 # html5-youtube.min.js
 # html5-youtube.compat.min.js
-0
+old/

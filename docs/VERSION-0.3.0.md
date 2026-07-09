@@ -84,4 +84,4 @@ npm run test:legacy   # incluye detección Vimeo/HLS
 - [ ] Tests en navegador (Testem)
 - [ ] Lazy-load de techs (no cargar API Vimeo si no se usa)
 
-Ver [PLAN-DESARROLLO.md](../PLAN-DESARROLLO.md).
+Ver [CHANGELOG.md](../CHANGELOG.md) para el estado actual del proyecto.

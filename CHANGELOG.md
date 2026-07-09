@@ -2,6 +2,19 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.8.1] — 2026-07-08
+
+### Añadido
+
+- [LICENSE](LICENSE) (MIT, alanjmrt94 / Alan Martinez)
+- README actualizado con guía Windows, perfiles IE8 y licencia
+
+### Cambiado
+
+- Referencias de versión y documentación; eliminados enlaces a planes locales (`.cursor/`)
+- Demos `index.html`, `examples/*` con perfil `ie8` + MP4 y parámetro `swf`
+- Tests ampliados para detección IE y aviso legacy
+
 ## [0.8.0] — 2026-07-08
 
 ### Añadido
