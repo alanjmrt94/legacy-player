@@ -1,4 +1,4 @@
-/*! @license Legacy Player v0.8.3 MIT License */
+/*! @license Legacy Player v0.8.4 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
@@ -109,6 +109,20 @@
 			}
 			if (ieCompat.isMismatch) {
 				Debug.warn('UA y motor IE no coinciden; se usa motor IE' + ieCompat.engineVersion);
+			}
+			if (LegacyUtils.isDocumentModeTooLow && LegacyUtils.isDocumentModeTooLow()) {
+				Debug.warn('modo documento IE' + LegacyUtils.getDocumentMode() + ' demasiado bajo; requiere IE8');
+			}
+			if (LegacyUtils.getYoutubeIe8Readiness) {
+				var ytReady = LegacyUtils.getYoutubeIe8Readiness(config);
+				Debug.log(
+					'youtube-ie8',
+					'flash=' + ytReady.hasFlash,
+					'swf=' + ytReady.swfEnabled,
+					'swfobject=' + ytReady.hasSwfobject,
+					'api=' + ytReady.hasYoutubeApi,
+					'docOk=' + ytReady.documentModeOk
+				);
 			}
 			if (config.profile === 'minimal' && LegacyUtils.isIE8OrBelow()) {
 				Debug.warn('perfil minimal en IE8: usar ?profile=auto o ?profile=ie8');
@@ -558,7 +572,15 @@
 		}
 
 		if (!Tech) {
-			if (LegacyUtils.isIE8OrBelow() && !LegacyUtils.isSwfEnabled(this.config)) {
+			if (LegacyUtils.isIE8OrBelow() && sourceType === 'youtube') {
+				this._emit('error', {
+					message: LegacyUtils.formatYoutubeSwfError(
+						!LegacyUtils.isSwfEnabled(this.config)
+							? 'Active ?swf=1 para cargar html5-youtube.compat.'
+							: 'Tech YouTube SWF no disponible.'
+					)
+				});
+			} else if (LegacyUtils.isIE8OrBelow() && !LegacyUtils.isSwfEnabled(this.config)) {
 				this._emit('error', {
 					message: 'IE7/8 sin Flash: active features.swf (o ?swf=1) para YouTube/MP4, o use IE9+ con MP4.'
 				});
@@ -582,7 +604,13 @@
 		this.tech.init(function(error) {
 			if (error) {
 				self._playlistAutoplay = false;
-				self._emit('error', error);
+				if (sourceType === 'youtube' && LegacyUtils.isIE8OrBelow() && error.message) {
+					self._emit('error', { message: error.message });
+				} else if (error.message) {
+					self._emit('error', { message: error.message });
+				} else {
+					self._emit('error', error);
+				}
 				return;
 			}
 			self.ready = true;
@@ -870,7 +898,7 @@
 	LegacyPlayer.detectPlatform = LegacyPlatform ? LegacyPlatform.detect : function() { return {}; };
 	LegacyPlayer.formatPlatformLabel = LegacyPlatform ? LegacyPlatform.formatLabel : function() { return ''; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '0.8.3';
+	LegacyPlayer.VERSION = '0.8.4';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));

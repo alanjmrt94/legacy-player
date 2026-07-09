@@ -110,9 +110,16 @@
 			return;
 		}
 
-		ensureConsole();
-		LegacyDebug.ensurePanel();
-		LegacyDebug.log('LegacyDebug activo', 'perfil=' + (config.profile || '?'));
+		try {
+			ensureConsole();
+			LegacyDebug.ensurePanel();
+			LegacyDebug.log('LegacyDebug activo', 'perfil=' + (config.profile || '?'));
+		} catch (initErr) {
+			ensureConsole();
+			if (window.console && console.log) {
+				console.log('[LegacyDebug] init fallo: ' + (initErr.message || initErr));
+			}
+		}
 	};
 
 	LegacyDebug.ensurePanel = function() {
@@ -132,9 +139,7 @@
 		panel.id = 'lp-debug-panel';
 		panel.className = 'lp-debug-panel';
 
-		closeBtn = document.createElement('button');
-		closeBtn.type = 'button';
-		closeBtn.className = 'lp-debug-close';
+		closeBtn = LegacyUtils.createButton('lp-debug-close');
 		closeBtn.appendChild(document.createTextNode('x'));
 		closeBtn.onclick = function() {
 			panel.style.display = 'none';
@@ -539,6 +544,173 @@
 		return el;
 	};
 
+	/**
+	 * Boton seguro IE7/8: no usar btn.type = 'button' (SCRIPT445).
+	 */
+	LegacyUtils.createButton = function(className) {
+		var btn = document.createElement('button');
+		btn.setAttribute('type', 'button');
+		if (className) {
+			btn.className = className;
+		}
+		return btn;
+	};
+
+	/**
+	 * Input con tipo compatible IE8 (range -> text).
+	 */
+	LegacyUtils.setInputType = function(input, typeName) {
+		var safeType = typeName || 'text';
+
+		if (LegacyUtils.preferSliderButtons && LegacyUtils.preferSliderButtons() && safeType === 'range') {
+			safeType = 'text';
+		} else if (LegacyUtils.isIE8OrBelow && LegacyUtils.isIE8OrBelow() && safeType === 'range') {
+			safeType = 'text';
+		}
+
+		try {
+			input.setAttribute('type', safeType);
+		} catch (e1) {
+			try {
+				input.type = safeType;
+			} catch (e2) {
+				input.type = 'text';
+			}
+		}
+
+		return input;
+	};
+
+	/**
+	 * IE8/9: sliders range degradados a botones +/-.
+	 */
+	LegacyUtils.preferSliderButtons = function(userAgent) {
+		var version = LegacyUtils.getEffectiveIEVersion(userAgent);
+		return version !== null && version <= 9;
+	};
+
+	/**
+	 * URL SWF YouTube segura en paginas HTTPS (evita mixed content).
+	 */
+	LegacyUtils.getYouTubeSwfEmbedUrl = function(videoId, playerId) {
+		var protocol = 'https:';
+
+		if (typeof window !== 'undefined' && window.location && window.location.protocol === 'http:') {
+			protocol = 'http:';
+		}
+
+		return protocol + '//www.youtube.com/v/' + videoId +
+			'?wmode=opaque&fs=0&enablejsapi=1&version=3&playerapiid=' + playerId;
+	};
+
+	/**
+	 * Control deslizante o stepper (IE8/9).
+	 */
+	LegacyUtils.createSliderControl = function(options) {
+		var cfg = options || {};
+		var min = cfg.min !== undefined ? cfg.min : 0;
+		var max = cfg.max !== undefined ? cfg.max : 100;
+		var step = cfg.step !== undefined ? cfg.step : 10;
+		var value = cfg.value !== undefined ? cfg.value : max;
+		var api = { isStepper: false, _value: value, _onChange: null };
+
+		function clamp(v) {
+			var n = parseInt(v, 10);
+			if (isNaN(n)) {
+				n = min;
+			}
+			return Math.max(min, Math.min(max, n));
+		}
+
+		if (LegacyUtils.preferSliderButtons()) {
+			api.isStepper = true;
+			api.root = LegacyUtils.createElement('div', 'lp-stepper' + (cfg.className ? ' ' + cfg.className : ''));
+			api.btnDec = LegacyUtils.createButton('lp-btn lp-stepper-btn lp-stepper-dec');
+			api.label = LegacyUtils.createElement('span', 'lp-stepper-label');
+			api.btnInc = LegacyUtils.createButton('lp-btn lp-stepper-btn lp-stepper-inc');
+			api.btnDec.innerHTML = cfg.decLabel || '&#8722;';
+			api.btnInc.innerHTML = cfg.incLabel || '+';
+			if (cfg.decTitle) {
+				api.btnDec.setAttribute('title', cfg.decTitle);
+			}
+			if (cfg.incTitle) {
+				api.btnInc.setAttribute('title', cfg.incTitle);
+			}
+
+			api._render = function() {
+				api.label.innerHTML = cfg.formatValue
+					? cfg.formatValue(api._value)
+					: String(api._value);
+			};
+
+			api._apply = function(v, fire) {
+				api._value = clamp(v);
+				api._render();
+				if (fire && api._onChange) {
+					api._onChange(api._value);
+				}
+			};
+
+			api.getValue = function() {
+				return api._value;
+			};
+			api.setValue = function(v) {
+				api._apply(v, false);
+			};
+			api.onChange = function(cb) {
+				api._onChange = cb;
+			};
+			api.getFocusables = function() {
+				return [api.btnDec, api.btnInc];
+			};
+
+			LegacyUtils.addEvent(api.btnDec, 'click', function() {
+				api._apply(api._value - step, true);
+			});
+			LegacyUtils.addEvent(api.btnInc, 'click', function() {
+				api._apply(api._value + step, true);
+			});
+
+			api.root.appendChild(api.btnDec);
+			api.root.appendChild(api.label);
+			api.root.appendChild(api.btnInc);
+			api._apply(value, false);
+			return api;
+		}
+
+		api.input = document.createElement('input');
+		LegacyUtils.setInputType(api.input, 'range');
+		if (cfg.className) {
+			api.input.className = cfg.className;
+		}
+		api.input.min = min;
+		api.input.max = max;
+		api.input.value = value;
+		if (cfg.ariaLabel) {
+			api.input.setAttribute('aria-label', cfg.ariaLabel);
+		}
+
+		api.root = api.input;
+		api.getValue = function() {
+			return parseInt(api.input.value, 10) || 0;
+		};
+		api.setValue = function(v) {
+			api.input.value = v;
+		};
+		api.onChange = function(cb) {
+			api._onChange = cb;
+			LegacyUtils.addEvent(api.input, 'change', function() {
+				if (api._onChange) {
+					api._onChange(api.getValue());
+				}
+			});
+		};
+		api.getFocusables = function() {
+			return [api.input];
+		};
+		return api;
+	};
+
 	LegacyUtils.formatTime = function(seconds) {
 		var total = Math.max(0, parseInt(seconds, 10) || 0);
 		var minutes = Math.floor(total / 60);
@@ -651,6 +823,40 @@
 		}
 	};
 
+	LegacyUtils.isDocumentModeTooLow = function() {
+		var mode = LegacyUtils.getDocumentMode();
+		if (mode === null) {
+			return false;
+		}
+		return mode < 8;
+	};
+
+	/**
+	 * Estado de la ruta YouTube SWF en IE8 (diagnostico / debug).
+	 */
+	LegacyUtils.getYoutubeIe8Readiness = function(config) {
+		return {
+			ie8: LegacyUtils.isIE8OrBelow(),
+			documentMode: LegacyUtils.getDocumentMode(),
+			documentModeOk: !LegacyUtils.isDocumentModeTooLow(),
+			swfEnabled: LegacyUtils.isSwfEnabled(config),
+			hasFlash: LegacyUtils.hasFlashPlugin(),
+			hasSwfobject: !!(typeof window !== 'undefined' && window.swfobject && window.swfobject.embedSWF),
+			hasYoutubeApi: !!(typeof window !== 'undefined' && typeof window.youtube === 'function')
+		};
+	};
+
+	LegacyUtils.formatYoutubeSwfError = function(detail) {
+		var parts = [
+			'YouTube en IE7/8 requiere Adobe Flash y ?swf=1 (html5-youtube + SWF).'
+		];
+		if (detail) {
+			parts.push(detail);
+		}
+		parts.push('YouTube retiro Flash en 2017; muchos videos ya no reproducen. Pruebe MP4 o un proxy LAN.');
+		return parts.join(' ');
+	};
+
 	/**
 	 * Mensaje de aviso para IE7/8 sin capacidad de reproducción (sin Flash/SWF).
 	 * Retorna null si no aplica o si el entorno puede reproducir.
@@ -658,9 +864,15 @@
 	LegacyUtils.getLegacyPlaybackNotice = function(config, userAgent) {
 		var swfOn;
 		var hasFlash;
+		var mode;
 
 		if (!LegacyUtils.isIE8OrBelow(userAgent)) {
 			return null;
+		}
+
+		if (LegacyUtils.isDocumentModeTooLow()) {
+			mode = LegacyUtils.getDocumentMode();
+			return 'Modo documento IE' + mode + ' demasiado antiguo para este reproductor. Use DOCTYPE HTML5 y modo IE8 estandar (meta X-UA-Compatible IE=8). Detectado: motor IE' + mode + '.';
 		}
 
 		/* IE Ability emula UA IE7/8 pero el motor puede tener <video> (MP4 funciona). */
@@ -676,10 +888,10 @@
 		}
 
 		if (!swfOn) {
-			return 'IE7/8 sin Flash/SWF: estos navegadores no tienen video HTML5. Sin Flash no hay forma real de reproducir video (ni YouTube ni MP4). Es una limitacion del navegador, no del player. Active features.swf (?swf=1) o use IE9+.';
+			return 'IE7/8 sin video HTML5. Para YouTube o MP4 active Flash/SWF: ?profile=ie8&swf=1 (requiere Adobe Flash Player). Sin Flash use IE9+ o MP4 via proxy LAN.';
 		}
 
-		return 'IE7/8: features.swf activo pero no se detecto Adobe Flash Player. Instale Flash o use IE9+ con MP4.';
+		return 'IE7/8: ?swf=1 activo pero no se detecto Adobe Flash Player. Instale Flash Player o use IE9+ con MP4.';
 	};
 
 	LegacyUtils.shouldShowLegacyNotice = function(config) {
@@ -1192,6 +1404,10 @@
 			parts.push('movil');
 		}
 
+		if (labelInfo.documentMode !== null && labelInfo.documentMode !== undefined && labelInfo.documentMode < 8) {
+			parts.push('modo doc bajo');
+		}
+
 		if (labelInfo.hasFlash) {
 			parts.push('Flash');
 		}
@@ -1373,7 +1589,8 @@
 				customControls: true,
 				showFullscreen: false,
 				largeControls: true,
-				legacyNotice: true
+				legacyNotice: true,
+				settingsPanel: false
 			}
 		},
 		'samsung-orsay': {
@@ -1611,7 +1828,17 @@
 		ie11: []
 	};
 
-	var SWFOBJECT_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/swfobject/2.2/swfobject.min.js';
+	function getSwfobjectScript() {
+		return vendorPath('swfobject.min.js');
+	}
+
+	function getYoutubeCompatScripts() {
+		return [
+			getSwfobjectScript(),
+			vendorPath('html5-youtube.js'),
+			vendorPath('html5-youtube.compat.js')
+		];
+	}
 
 	function resolveTierFiles(files) {
 		var out = [];
@@ -1620,14 +1847,6 @@
 			out.push(vendorPath(files[i]));
 		}
 		return out;
-	}
-
-	function getYoutubeCompatScripts() {
-		return [
-			SWFOBJECT_CDN,
-			vendorPath('html5-youtube.js'),
-			vendorPath('html5-youtube.compat.js')
-		];
 	}
 
 	var LegacyPolyfills = {};
@@ -1692,7 +1911,7 @@
 		if (LegacyPolyfills.needsCompatYoutube(config)) {
 			scripts = scripts.concat(getYoutubeCompatScripts());
 		} else if (LegacyPolyfills.needsFlashSupport(config)) {
-			scripts.push(SWFOBJECT_CDN);
+			scripts.push(getSwfobjectScript());
 		}
 
 		if (!scripts.length) {
@@ -2554,17 +2773,44 @@
 	}
 
 	YouTubeCompatTech.isSupported = function() {
-		return typeof window.youtube === 'function';
+		if (typeof window.youtube !== 'function') {
+			return false;
+		}
+		if (LegacyUtils.isIE8OrBelow && LegacyUtils.isIE8OrBelow()) {
+			return !!(window.swfobject && window.swfobject.embedSWF && LegacyUtils.hasFlashPlugin());
+		}
+		return true;
+	};
+
+	YouTubeCompatTech.prototype._failInit = function(callback, detail) {
+		var err = new Error(LegacyUtils.formatYoutubeSwfError(detail));
+		if (callback) {
+			callback(err);
+		}
+		return err;
 	};
 
 	YouTubeCompatTech.prototype.init = function(callback) {
 		var self = this;
 		var videoId = LegacyUtils.extractYouTubeId(this.options.src || '');
 
-		if (!YouTubeCompatTech.isSupported()) {
-			if (callback) {
-				callback(new Error('html5-youtube compat no está cargado'));
+		if (LegacyUtils.isIE8OrBelow && LegacyUtils.isIE8OrBelow()) {
+			if (LegacyUtils.isDocumentModeTooLow && LegacyUtils.isDocumentModeTooLow()) {
+				this._failInit(callback, 'Modo documento IE' + LegacyUtils.getDocumentMode() + ' incompatible.');
+				return;
 			}
+			if (!window.swfobject || !window.swfobject.embedSWF) {
+				this._failInit(callback, 'swfobject no cargado (polyfills con ?swf=1).');
+				return;
+			}
+			if (!LegacyUtils.hasFlashPlugin()) {
+				this._failInit(callback, 'Flash Player no detectado.');
+				return;
+			}
+		}
+
+		if (!YouTubeCompatTech.isSupported()) {
+			this._failInit(callback, 'html5-youtube compat no esta listo.');
 			return;
 		}
 
@@ -2592,9 +2838,13 @@
 		});
 
 		this.player.on('error', function(event) {
-			self._emit('error', event);
+			var payload = event || {};
+			if (!payload.message) {
+				payload.message = LegacyUtils.formatYoutubeSwfError('El SWF de YouTube no pudo reproducir este video.');
+			}
+			self._emit('error', payload);
 			if (callback) {
-				callback(event);
+				callback(payload);
 			}
 		});
 	};
@@ -3568,6 +3818,10 @@
 			exitFullscreen: 'Salir',
 			prev: 'Anterior en lista',
 			next: 'Siguiente en lista',
+			seekBack: 'Retroceder 5 s',
+			seekForward: 'Avanzar 5 s',
+			volDown: 'Bajar volumen',
+			volUp: 'Subir volumen',
 			progress: 'Progreso',
 			volume: 'Volumen',
 			subtitles: 'Subtítulos',
@@ -3592,6 +3846,10 @@
 			exitFullscreen: 'Exit',
 			prev: 'Previous in playlist',
 			next: 'Next in playlist',
+			seekBack: 'Seek back 5 s',
+			seekForward: 'Seek forward 5 s',
+			volDown: 'Volume down',
+			volUp: 'Volume up',
 			progress: 'Progress',
 			volume: 'Volume',
 			subtitles: 'Subtitles',
@@ -3675,22 +3933,40 @@
 		this.timeDuration = LegacyUtils.createElement('span', 'lp-time lp-time-duration');
 		this.timeDuration.innerHTML = '0:00';
 
-		this.progress = document.createElement('input');
-		this.progress.type = 'range';
-		this.progress.className = 'lp-progress';
-		this.progress.min = 0;
-		this.progress.max = 1000;
-		this.progress.value = 0;
-		this.progress.setAttribute('aria-label', t('progress'));
+		this.progressControl = LegacyUtils.createSliderControl({
+			className: 'lp-progress',
+			min: 0,
+			max: 1000,
+			step: 50,
+			value: 0,
+			decLabel: '&#9664;',
+			incLabel: '&#9654;',
+			decTitle: t('seekBack'),
+			incTitle: t('seekForward'),
+			ariaLabel: t('progress'),
+			formatValue: function(v) {
+				return Math.round(v / 10) + '%';
+			}
+		});
+		this.progress = this.progressControl.root;
 
 		this.btnMute = this._createButton('lp-btn-mute', t('mute'), 'mute');
-		this.volume = document.createElement('input');
-		this.volume.type = 'range';
-		this.volume.className = 'lp-volume';
-		this.volume.min = 0;
-		this.volume.max = 100;
-		this.volume.value = 100;
-		this.volume.setAttribute('aria-label', t('volume'));
+		this.volumeControl = LegacyUtils.createSliderControl({
+			className: 'lp-volume',
+			min: 0,
+			max: 100,
+			step: 10,
+			value: 100,
+			decLabel: '&#8722;',
+			incLabel: '+',
+			decTitle: t('volDown'),
+			incTitle: t('volUp'),
+			ariaLabel: t('volume'),
+			formatValue: function(v) {
+				return v + '%';
+			}
+		});
+		this.volume = this.volumeControl.root;
 
 		this.btnFullscreen = this._createButton('lp-btn-fullscreen', t('fullscreen'), 'fullscreen');
 		this.btnSubtitles = this._createButton('lp-btn-subtitles', t('subtitles'), 'subtitles');
@@ -3736,9 +4012,7 @@
 	};
 
 	LegacyUIControls.prototype._createButton = function(className, label, action) {
-		var btn = document.createElement('button');
-		btn.type = 'button';
-		btn.className = 'lp-btn ' + className;
+		var btn = LegacyUtils.createButton('lp-btn ' + className);
 		btn.setAttribute('data-lp-action', action);
 		btn.setAttribute('aria-label', label);
 		btn.innerHTML = label;
@@ -3784,10 +4058,10 @@
 			}
 		});
 
-		this._on(this.progress, 'change', function() {
+		this._on(this.progressControl, 'change', function() {
 			var duration = self.player.duration();
 			if (duration > 0) {
-				self.player.currentTime((self.progress.value / 1000) * duration);
+				self.player.currentTime((self.progressControl.getValue() / 1000) * duration);
 			}
 		});
 
@@ -3795,8 +4069,8 @@
 			self.player.muted(!self.player.muted());
 		});
 
-		this._on(this.volume, 'change', function() {
-			self.player.volume(self.volume.value / 100);
+		this._on(this.volumeControl, 'change', function() {
+			self.player.volume(self.volumeControl.getValue() / 100);
 			if (self.player.volume() > 0) {
 				self.player.muted(false);
 			}
@@ -3883,12 +4157,12 @@
 		this.timeDuration.innerHTML = LegacyUtils.formatTime(duration);
 
 		if (duration > 0) {
-			this.progress.value = Math.round((current / duration) * 1000);
+			this.progressControl.setValue(Math.round((current / duration) * 1000));
 		}
 	};
 
 	LegacyUIControls.prototype._updateVolume = function() {
-		this.volume.value = Math.round(this.player.volume() * 100);
+		this.volumeControl.setValue(Math.round(this.player.volume() * 100));
 		this.btnMute.innerHTML = this.player.muted() ? this._t('unmute') : this._t('mute');
 	};
 
@@ -3973,11 +4247,11 @@
 		}
 		list.push(this.btnPlay);
 		if (this.ui.showProgress !== false) {
-			list.push(this.progress);
+			list = list.concat(this.progressControl.getFocusables());
 		}
 		if (this.ui.showVolume !== false) {
 			list.push(this.btnMute);
-			list.push(this.volume);
+			list = list.concat(this.volumeControl.getFocusables());
 		}
 		if (this.ui.showFullscreen !== false) {
 			list.push(this.btnFullscreen);
@@ -3989,6 +4263,11 @@
 	};
 
 	LegacyUIControls.prototype._on = function(target, type, listener) {
+		if (target && target.onChange && type === 'change') {
+			target.onChange(listener);
+			this._listeners.push({ target: target, type: type, listener: listener, isSlider: true });
+			return;
+		}
 		LegacyUtils.addEvent(target, type, listener);
 		this._listeners.push({ target: target, type: type, listener: listener });
 	};
@@ -4041,9 +4320,7 @@
 	LegacyUISettings.prototype._build = function() {
 		var self = this;
 
-		this.btnSettings = document.createElement('button');
-		this.btnSettings.type = 'button';
-		this.btnSettings.className = 'lp-btn lp-btn-settings';
+		this.btnSettings = LegacyUtils.createButton('lp-btn lp-btn-settings');
 		this.btnSettings.setAttribute('data-lp-action', 'settings');
 		this.btnSettings.setAttribute('aria-label', this._t('settings'));
 		this.btnSettings.innerHTML = '&#9881;';
@@ -4058,12 +4335,20 @@
 
 		this.panelVolumeLabel = LegacyUtils.createElement('label', 'lp-settings-label');
 		this.panelVolumeLabel.innerHTML = this._t('settingsVolume');
-		this.panelVolume = document.createElement('input');
-		this.panelVolume.type = 'range';
-		this.panelVolume.className = 'lp-settings-volume';
-		this.panelVolume.min = 0;
-		this.panelVolume.max = 100;
-		this.panelVolume.value = 100;
+		this.panelVolumeControl = LegacyUtils.createSliderControl({
+			className: 'lp-settings-volume',
+			min: 0,
+			max: 100,
+			step: 10,
+			value: 100,
+			decLabel: '&#8722;',
+			incLabel: '+',
+			decTitle: this._t('volDown'),
+			incTitle: this._t('volUp'),
+			formatValue: function(v) {
+				return v + '%';
+			}
+		});
 
 		this.panelSubtitlesLabel = LegacyUtils.createElement('label', 'lp-settings-label');
 		this.panelSubtitlesLabel.innerHTML = this._t('settingsSubtitles');
@@ -4075,14 +4360,12 @@
 		this.panelQuality = document.createElement('select');
 		this.panelQuality.className = 'lp-settings-quality';
 
-		this.btnClose = document.createElement('button');
-		this.btnClose.type = 'button';
-		this.btnClose.className = 'lp-btn lp-btn-settings-close';
+		this.btnClose = LegacyUtils.createButton('lp-btn lp-btn-settings-close');
 		this.btnClose.innerHTML = this._t('settingsClose');
 
 		this.panel.appendChild(this.panelTitle);
 		this.panel.appendChild(this.panelVolumeLabel);
-		this.panel.appendChild(this.panelVolume);
+		this.panel.appendChild(this.panelVolumeControl.root);
 		this.panel.appendChild(this.panelSubtitlesLabel);
 		this.panel.appendChild(this.panelSubtitles);
 		this.panel.appendChild(this.panelQualityLabel);
@@ -4100,10 +4383,10 @@
 		this._on(this.btnClose, 'click', function() {
 			self.hide();
 		});
-		this._on(this.panelVolume, 'change', function() {
-			self.player.volume(self.panelVolume.value / 100);
-			if (self.controls && self.controls.volume) {
-				self.controls.volume.value = self.panelVolume.value;
+		this.panelVolumeControl.onChange(function(value) {
+			self.player.volume(value / 100);
+			if (self.controls && self.controls.volumeControl) {
+				self.controls.volumeControl.setValue(value);
 			}
 		});
 		this._on(this.panelSubtitles, 'change', function() {
@@ -4118,7 +4401,7 @@
 			self.refresh();
 		});
 		this._on(this.el, 'volumechange', function() {
-			self.panelVolume.value = Math.round(self.player.volume() * 100);
+			self.panelVolumeControl.setValue(Math.round(self.player.volume() * 100));
 		});
 		this._on(this.el, 'texttracks', function() {
 			self._fillSubtitles();
@@ -4134,7 +4417,7 @@
 	};
 
 	LegacyUISettings.prototype.refresh = function() {
-		this.panelVolume.value = Math.round(this.player.volume() * 100);
+		this.panelVolumeControl.setValue(Math.round(this.player.volume() * 100));
 		this._fillSubtitles();
 		this._fillQuality();
 	};
@@ -4364,7 +4647,7 @@
 	window.LegacyUIRemote = LegacyUIRemote;
 }(window, window.LegacyUtils));
 
-/*! @license Legacy Player v0.8.3 MIT License */
+/*! @license Legacy Player v0.8.4 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
@@ -4475,6 +4758,20 @@
 			}
 			if (ieCompat.isMismatch) {
 				Debug.warn('UA y motor IE no coinciden; se usa motor IE' + ieCompat.engineVersion);
+			}
+			if (LegacyUtils.isDocumentModeTooLow && LegacyUtils.isDocumentModeTooLow()) {
+				Debug.warn('modo documento IE' + LegacyUtils.getDocumentMode() + ' demasiado bajo; requiere IE8');
+			}
+			if (LegacyUtils.getYoutubeIe8Readiness) {
+				var ytReady = LegacyUtils.getYoutubeIe8Readiness(config);
+				Debug.log(
+					'youtube-ie8',
+					'flash=' + ytReady.hasFlash,
+					'swf=' + ytReady.swfEnabled,
+					'swfobject=' + ytReady.hasSwfobject,
+					'api=' + ytReady.hasYoutubeApi,
+					'docOk=' + ytReady.documentModeOk
+				);
 			}
 			if (config.profile === 'minimal' && LegacyUtils.isIE8OrBelow()) {
 				Debug.warn('perfil minimal en IE8: usar ?profile=auto o ?profile=ie8');
@@ -4924,7 +5221,15 @@
 		}
 
 		if (!Tech) {
-			if (LegacyUtils.isIE8OrBelow() && !LegacyUtils.isSwfEnabled(this.config)) {
+			if (LegacyUtils.isIE8OrBelow() && sourceType === 'youtube') {
+				this._emit('error', {
+					message: LegacyUtils.formatYoutubeSwfError(
+						!LegacyUtils.isSwfEnabled(this.config)
+							? 'Active ?swf=1 para cargar html5-youtube.compat.'
+							: 'Tech YouTube SWF no disponible.'
+					)
+				});
+			} else if (LegacyUtils.isIE8OrBelow() && !LegacyUtils.isSwfEnabled(this.config)) {
 				this._emit('error', {
 					message: 'IE7/8 sin Flash: active features.swf (o ?swf=1) para YouTube/MP4, o use IE9+ con MP4.'
 				});
@@ -4948,7 +5253,13 @@
 		this.tech.init(function(error) {
 			if (error) {
 				self._playlistAutoplay = false;
-				self._emit('error', error);
+				if (sourceType === 'youtube' && LegacyUtils.isIE8OrBelow() && error.message) {
+					self._emit('error', { message: error.message });
+				} else if (error.message) {
+					self._emit('error', { message: error.message });
+				} else {
+					self._emit('error', error);
+				}
 				return;
 			}
 			self.ready = true;
@@ -5236,7 +5547,7 @@
 	LegacyPlayer.detectPlatform = LegacyPlatform ? LegacyPlatform.detect : function() { return {}; };
 	LegacyPlayer.formatPlatformLabel = LegacyPlatform ? LegacyPlatform.formatLabel : function() { return ''; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '0.8.3';
+	LegacyPlayer.VERSION = '0.8.4';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));

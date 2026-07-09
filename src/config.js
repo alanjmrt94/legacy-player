@@ -158,7 +158,8 @@
 				customControls: true,
 				showFullscreen: false,
 				largeControls: true,
-				legacyNotice: true
+				legacyNotice: true,
+				settingsPanel: false
 			}
 		},
 		'samsung-orsay': {

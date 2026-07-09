@@ -39,7 +39,17 @@
 		ie11: []
 	};
 
-	var SWFOBJECT_CDN = 'https://cdnjs.cloudflare.com/ajax/libs/swfobject/2.2/swfobject.min.js';
+	function getSwfobjectScript() {
+		return vendorPath('swfobject.min.js');
+	}
+
+	function getYoutubeCompatScripts() {
+		return [
+			getSwfobjectScript(),
+			vendorPath('html5-youtube.js'),
+			vendorPath('html5-youtube.compat.js')
+		];
+	}
 
 	function resolveTierFiles(files) {
 		var out = [];
@@ -48,14 +58,6 @@
 			out.push(vendorPath(files[i]));
 		}
 		return out;
-	}
-
-	function getYoutubeCompatScripts() {
-		return [
-			SWFOBJECT_CDN,
-			vendorPath('html5-youtube.js'),
-			vendorPath('html5-youtube.compat.js')
-		];
 	}
 
 	var LegacyPolyfills = {};
@@ -120,7 +122,7 @@
 		if (LegacyPolyfills.needsCompatYoutube(config)) {
 			scripts = scripts.concat(getYoutubeCompatScripts());
 		} else if (LegacyPolyfills.needsFlashSupport(config)) {
-			scripts.push(SWFOBJECT_CDN);
+			scripts.push(getSwfobjectScript());
 		}
 
 		if (!scripts.length) {

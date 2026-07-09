@@ -50,22 +50,40 @@
 		this.timeDuration = LegacyUtils.createElement('span', 'lp-time lp-time-duration');
 		this.timeDuration.innerHTML = '0:00';
 
-		this.progress = document.createElement('input');
-		this.progress.type = 'range';
-		this.progress.className = 'lp-progress';
-		this.progress.min = 0;
-		this.progress.max = 1000;
-		this.progress.value = 0;
-		this.progress.setAttribute('aria-label', t('progress'));
+		this.progressControl = LegacyUtils.createSliderControl({
+			className: 'lp-progress',
+			min: 0,
+			max: 1000,
+			step: 50,
+			value: 0,
+			decLabel: '&#9664;',
+			incLabel: '&#9654;',
+			decTitle: t('seekBack'),
+			incTitle: t('seekForward'),
+			ariaLabel: t('progress'),
+			formatValue: function(v) {
+				return Math.round(v / 10) + '%';
+			}
+		});
+		this.progress = this.progressControl.root;
 
 		this.btnMute = this._createButton('lp-btn-mute', t('mute'), 'mute');
-		this.volume = document.createElement('input');
-		this.volume.type = 'range';
-		this.volume.className = 'lp-volume';
-		this.volume.min = 0;
-		this.volume.max = 100;
-		this.volume.value = 100;
-		this.volume.setAttribute('aria-label', t('volume'));
+		this.volumeControl = LegacyUtils.createSliderControl({
+			className: 'lp-volume',
+			min: 0,
+			max: 100,
+			step: 10,
+			value: 100,
+			decLabel: '&#8722;',
+			incLabel: '+',
+			decTitle: t('volDown'),
+			incTitle: t('volUp'),
+			ariaLabel: t('volume'),
+			formatValue: function(v) {
+				return v + '%';
+			}
+		});
+		this.volume = this.volumeControl.root;
 
 		this.btnFullscreen = this._createButton('lp-btn-fullscreen', t('fullscreen'), 'fullscreen');
 		this.btnSubtitles = this._createButton('lp-btn-subtitles', t('subtitles'), 'subtitles');
@@ -111,9 +129,7 @@
 	};
 
 	LegacyUIControls.prototype._createButton = function(className, label, action) {
-		var btn = document.createElement('button');
-		btn.type = 'button';
-		btn.className = 'lp-btn ' + className;
+		var btn = LegacyUtils.createButton('lp-btn ' + className);
 		btn.setAttribute('data-lp-action', action);
 		btn.setAttribute('aria-label', label);
 		btn.innerHTML = label;
@@ -159,10 +175,10 @@
 			}
 		});
 
-		this._on(this.progress, 'change', function() {
+		this._on(this.progressControl, 'change', function() {
 			var duration = self.player.duration();
 			if (duration > 0) {
-				self.player.currentTime((self.progress.value / 1000) * duration);
+				self.player.currentTime((self.progressControl.getValue() / 1000) * duration);
 			}
 		});
 
@@ -170,8 +186,8 @@
 			self.player.muted(!self.player.muted());
 		});
 
-		this._on(this.volume, 'change', function() {
-			self.player.volume(self.volume.value / 100);
+		this._on(this.volumeControl, 'change', function() {
+			self.player.volume(self.volumeControl.getValue() / 100);
 			if (self.player.volume() > 0) {
 				self.player.muted(false);
 			}
@@ -258,12 +274,12 @@
 		this.timeDuration.innerHTML = LegacyUtils.formatTime(duration);
 
 		if (duration > 0) {
-			this.progress.value = Math.round((current / duration) * 1000);
+			this.progressControl.setValue(Math.round((current / duration) * 1000));
 		}
 	};
 
 	LegacyUIControls.prototype._updateVolume = function() {
-		this.volume.value = Math.round(this.player.volume() * 100);
+		this.volumeControl.setValue(Math.round(this.player.volume() * 100));
 		this.btnMute.innerHTML = this.player.muted() ? this._t('unmute') : this._t('mute');
 	};
 
@@ -348,11 +364,11 @@
 		}
 		list.push(this.btnPlay);
 		if (this.ui.showProgress !== false) {
-			list.push(this.progress);
+			list = list.concat(this.progressControl.getFocusables());
 		}
 		if (this.ui.showVolume !== false) {
 			list.push(this.btnMute);
-			list.push(this.volume);
+			list = list.concat(this.volumeControl.getFocusables());
 		}
 		if (this.ui.showFullscreen !== false) {
 			list.push(this.btnFullscreen);
@@ -364,6 +380,11 @@
 	};
 
 	LegacyUIControls.prototype._on = function(target, type, listener) {
+		if (target && target.onChange && type === 'change') {
+			target.onChange(listener);
+			this._listeners.push({ target: target, type: type, listener: listener, isSlider: true });
+			return;
+		}
 		LegacyUtils.addEvent(target, type, listener);
 		this._listeners.push({ target: target, type: type, listener: listener });
 	};

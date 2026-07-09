@@ -107,8 +107,14 @@
 
 		// load
 		// `fs=0` is required because fullscreen button does not work (OMG)
-		var url = 'http://www.youtube.com/v/' + videoOptions.videoId +
-			'?wmode=opaque&fs=0&enablejsapi=1&version=3&playerapiid=' + playerId;
+		var url;
+		if (window.LegacyUtils && window.LegacyUtils.getYouTubeSwfEmbedUrl) {
+			url = LegacyUtils.getYouTubeSwfEmbedUrl(videoOptions.videoId, playerId);
+		} else {
+			var protocol = (window.location && window.location.protocol === 'https:') ? 'https:' : 'http:';
+			url = protocol + '//www.youtube.com/v/' + videoOptions.videoId +
+				'?wmode=opaque&fs=0&enablejsapi=1&version=3&playerapiid=' + playerId;
+		}
 		var params = { allowScriptAccess:'always',  wmode:'transparent' };
 		var attr = { id:playerId };
 		swfobject.embedSWF(url, playerId, videoOptions.width, videoOptions.height, '8', null, null, params, attr);

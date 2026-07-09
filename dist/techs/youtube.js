@@ -298,17 +298,44 @@
 	}
 
 	YouTubeCompatTech.isSupported = function() {
-		return typeof window.youtube === 'function';
+		if (typeof window.youtube !== 'function') {
+			return false;
+		}
+		if (LegacyUtils.isIE8OrBelow && LegacyUtils.isIE8OrBelow()) {
+			return !!(window.swfobject && window.swfobject.embedSWF && LegacyUtils.hasFlashPlugin());
+		}
+		return true;
+	};
+
+	YouTubeCompatTech.prototype._failInit = function(callback, detail) {
+		var err = new Error(LegacyUtils.formatYoutubeSwfError(detail));
+		if (callback) {
+			callback(err);
+		}
+		return err;
 	};
 
 	YouTubeCompatTech.prototype.init = function(callback) {
 		var self = this;
 		var videoId = LegacyUtils.extractYouTubeId(this.options.src || '');
 
-		if (!YouTubeCompatTech.isSupported()) {
-			if (callback) {
-				callback(new Error('html5-youtube compat no está cargado'));
+		if (LegacyUtils.isIE8OrBelow && LegacyUtils.isIE8OrBelow()) {
+			if (LegacyUtils.isDocumentModeTooLow && LegacyUtils.isDocumentModeTooLow()) {
+				this._failInit(callback, 'Modo documento IE' + LegacyUtils.getDocumentMode() + ' incompatible.');
+				return;
 			}
+			if (!window.swfobject || !window.swfobject.embedSWF) {
+				this._failInit(callback, 'swfobject no cargado (polyfills con ?swf=1).');
+				return;
+			}
+			if (!LegacyUtils.hasFlashPlugin()) {
+				this._failInit(callback, 'Flash Player no detectado.');
+				return;
+			}
+		}
+
+		if (!YouTubeCompatTech.isSupported()) {
+			this._failInit(callback, 'html5-youtube compat no esta listo.');
 			return;
 		}
 
@@ -336,9 +363,13 @@
 		});
 
 		this.player.on('error', function(event) {
-			self._emit('error', event);
+			var payload = event || {};
+			if (!payload.message) {
+				payload.message = LegacyUtils.formatYoutubeSwfError('El SWF de YouTube no pudo reproducir este video.');
+			}
+			self._emit('error', payload);
 			if (callback) {
-				callback(event);
+				callback(payload);
 			}
 		});
 	};

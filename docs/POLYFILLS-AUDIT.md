@@ -1,7 +1,7 @@
 # Auditoría de polyfills — Legacy Player
 
 **Fecha:** julio 2026  
-**Versión:** 0.8.2 (Fase A)  
+**Versión:** 0.8.4  
 **Alcance:** `src/**/*.js` + carga en `src/polyfills/loader.js`
 
 ---
@@ -14,7 +14,7 @@
 | Samsung Orsay (`samsung-orsay`) | Igual que IE8 (tier `orsay`) | Mismo vendor |
 | IE 9–10 | console-noop | vendor |
 | IE 11 / moderno | Ninguno (tier `null`) | — |
-| YouTube SWF (IE ≤ 8 + `swf`) | swfobject + html5-youtube + compat | vendor + CDN |
+| YouTube SWF (IE ≤ 8 + `swf`) | swfobject + html5-youtube + compat | `vendor/` (local) |
 
 El código fuente es **ES5 estricto** (sin `Promise`, `fetch`, `let`/`const`, arrow functions).
 
@@ -42,7 +42,7 @@ No se usan: `forEach`, `map`, `filter`, `Object.keys`, `Object.assign`, `Array.i
 | `dispatchEvent` | Parcial | `createEvent` / `fireEvent` en utils |
 | `document.createElement` | Sí | — |
 | `<video>`, `<track>` | No / limitado | html5shiv; WebVTT no en IE8 |
-| `input[type=range]` | No (IE9 texto) | Perfiles TV/ie8: aceptable |
+| `input[type=range]` | No (IE9 texto) | `createSliderControl` → botones ± en IE≤9 |
 | `querySelector` | IE8 parcial | Fallback `getElementById` |
 | Fullscreen API | IE11+ | Desactivado en `ie8` / `samsung-orsay` |
 
@@ -79,9 +79,11 @@ Override manual: `config.memory.polyfillTier`.
 
 YouTube compat (adicional si `features.swf` + IE ≤ 8):
 
-1. `swfobject` (CDN cdnjs)
-2. `src/polyfills/vendor/html5-youtube.js`
-3. `src/polyfills/vendor/html5-youtube.compat.js`
+1. `swfobject.min.js` (vendor local)
+2. `html5-youtube.js`
+3. `html5-youtube.compat.js` (embed vía `LegacyUtils.getYouTubeSwfEmbedUrl`)
+
+Solo Flash MP4 (sin YouTube compat): se carga únicamente `swfobject.min.js`.
 
 ---
 
@@ -94,8 +96,9 @@ YouTube compat (adicional si `features.swf` + IE ≤ 8):
 | `es5-shim.min.js` | cdnjs / es5-shim 4.5.15 | MIT |
 | `es5-sham.min.js` | cdnjs / es5-shim 4.5.15 | MIT |
 | `json3.min.js` | cdnjs / json3 3.3.2 | MIT |
+| `swfobject.min.js` | cdnjs / swfobject 2.2 | MIT |
 | `html5-youtube.js` | [ginpei/html5-youtube.js](https://github.com/ginpei/html5-youtube.js) | MIT |
-| `html5-youtube.compat.js` | idem | MIT |
+| `html5-youtube.compat.js` | idem (+ parche HTTPS via `getYouTubeSwfEmbedUrl`) | MIT |
 
 Regenerar: `npm run vendor:polyfills`
 
@@ -117,6 +120,7 @@ Demo LAN: [examples/samsung-tv-lan-demo.html](../examples/samsung-tv-lan-demo.ht
 - Sintaxis ES6+
 - **`default` como clave sin comillas en literales** — usar `'default': value` (IE8 SCRIPT1028)
 - **Acceso `obj.default` / `obj.catch`** — usar `obj['default']`, `promise['catch']` (IE8 SCRIPT1010)
+- **`btn.type = 'button'`** tras `createElement('button')` — usar `LegacyUtils.createButton` (IE8 SCRIPT445)
 - `fetch`, `Promise` en código propio (solo APIs de terceros Vimeo/offline)
 - `classList`, `Object.keys`, métodos `Array` modernos
 
@@ -124,13 +128,9 @@ Demo LAN: [examples/samsung-tv-lan-demo.html](../examples/samsung-tv-lan-demo.ht
 
 ## Pendiente (post Fase A)
 
-- [ ] `input[type=range]` degradado a botones en IE9/IE8
 - [ ] i18n del aviso `.lp-legacy-notice`
 - [ ] Validación en Samsung TV física (Maple)
 - [ ] XDomainRequest wrapper si config JSON cross-domain en IE8
-- [ ] YouTube SWF sobre HTTPS (mixed content con URL `http://` en compat)
-- [ ] WebVTT / `textTracks` en IE8 (no soportado nativamente)
-- [ ] File API (`input.files`) — deshabilitado en demo IE8
 
 ---
 
@@ -154,6 +154,7 @@ Demo LAN: [examples/samsung-tv-lan-demo.html](../examples/samsung-tv-lan-demo.ht
 | Polyfills 404 desde `examples/` | **Crítico** | `getPolyfillVendorBase()` desde ruta del bundle |
 | `addEventListener` en demo | **Alto** | `player.on()` → `LegacyUtils.addEvent` |
 | `querySelector` sin guard | Medio | `#id` → `getElementById` primero |
+| YouTube SWF HTTP en HTTPS | Mixed content | `getYouTubeSwfEmbedUrl` → `https://` en paginas seguras |
 | `JSON.parse` sin guard | Bajo | Comprobación antes de parsear |
 | UA vs motor IE distinto | Medio | `getIECompatibilityInfo()` — motor manda |
 
@@ -165,7 +166,7 @@ Demo LAN: [examples/samsung-tv-lan-demo.html](../examples/samsung-tv-lan-demo.ht
 | `border-radius` | Ignorado | Cosmético (aceptable) |
 | `opacity` | Parcial | `filter: alpha(opacity=N)` añadido |
 | `box-sizing` | Ignorado | Layout menor |
-| `input[type=range]` | Texto | Perfil `ie8`: controles simplificados |
+| `input[type=range]` | Texto / degradado | Botones stepper en IE8/9 |
 
 ### HTML / APIs no disponibles en IE8
 
@@ -203,6 +204,43 @@ Usar siempre `obj['nombre']` si el nombre es reservado.
 ```
 
 En IE8 real usa motor IE8. Para pruebas en IE11: F12 → modo documento IE8 (UA y motor deben alinearse; ver `getIECompatibilityInfo`).
+
+---
+
+## Auditoría v0.8.4 — YouTube SWF y controles
+
+### Polyfills
+
+| Cambio | Detalle |
+|--------|---------|
+| `swfobject` local | Ya no se carga desde CDN en runtime; `vendor/swfobject.min.js` |
+| Orden YouTube SWF | swfobject → html5-youtube → compat (secuencial en `loadIfNeeded`) |
+| HTTPS embed | `html5-youtube.compat.js` usa `getYouTubeSwfEmbedUrl` |
+
+### Validación previa a init (`youtube-compat`)
+
+| Comprobación | Si falla |
+|--------------|----------|
+| `documentMode >= 8` | Error modo documento incompatible |
+| `window.swfobject.embedSWF` | Error polyfills / `?swf=1` |
+| `hasFlashPlugin()` | Error Flash no detectado |
+| `window.youtube` | Error API no lista |
+
+Diagnóstico agregado: `getYoutubeIe8Readiness(config)` — log en `LegacyDebug` al bootstrap.
+
+### Controles UI en IE8/9
+
+| API | Uso |
+|-----|-----|
+| `createButton` | Todos los `<button>` del player (SCRIPT445) |
+| `createSliderControl` | Progreso y volumen → steppers `−`/`+` si IE ≤ 9 |
+| `setInputType` | `range` degradado a `text` en IE8 |
+
+CSS: clases `.lp-stepper`, `.lp-stepper-btn`, `.lp-stepper-label`.
+
+### CI sintaxis IE8
+
+`scripts/check-ie8-syntax.js` detecta `.type = 'button'` — usar `createButton`.
 
 ---
 

@@ -110,9 +110,16 @@
 			return;
 		}
 
-		ensureConsole();
-		LegacyDebug.ensurePanel();
-		LegacyDebug.log('LegacyDebug activo', 'perfil=' + (config.profile || '?'));
+		try {
+			ensureConsole();
+			LegacyDebug.ensurePanel();
+			LegacyDebug.log('LegacyDebug activo', 'perfil=' + (config.profile || '?'));
+		} catch (initErr) {
+			ensureConsole();
+			if (window.console && console.log) {
+				console.log('[LegacyDebug] init fallo: ' + (initErr.message || initErr));
+			}
+		}
 	};
 
 	LegacyDebug.ensurePanel = function() {
@@ -132,9 +139,7 @@
 		panel.id = 'lp-debug-panel';
 		panel.className = 'lp-debug-panel';
 
-		closeBtn = document.createElement('button');
-		closeBtn.type = 'button';
-		closeBtn.className = 'lp-debug-close';
+		closeBtn = LegacyUtils.createButton('lp-debug-close');
 		closeBtn.appendChild(document.createTextNode('x'));
 		closeBtn.onclick = function() {
 			panel.style.display = 'none';

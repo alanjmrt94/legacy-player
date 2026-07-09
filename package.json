@@ -1,6 +1,6 @@
 {
   "name": "legacy-player",
-  "version": "0.8.3",
+  "version": "0.8.4",
   "description": "Reproductor de video web compatible con navegadores y dispositivos antiguos.",
   "scripts": {
     "build": "node scripts/build.js",
@@ -14,7 +14,7 @@
     "size": "npm run build:all && wc -c dist/legacy-player.js dist/legacy-player.min.js dist/legacy-player.minimal.js dist/legacy-player.minimal.min.js src/css/legacy-player.css && gzip -c dist/legacy-player.min.js | wc -c && gzip -c dist/legacy-player.minimal.min.js | wc -c",
     "test:youtube": "testem --file old/html5-youtube/testem.json --port 3001",
     "download-video": "curl -o examples/video.mp4 http://www.html5rocks.com/en/tutorials/video/basics/Chrome_ImF.mp4",
-    "start": "npm install && (test -f node_modules/.bin/serve || npm install serve --no-save --no-fund --no-audit) && npm run build:all && printf '\\n  Legacy Player v0.8.1 listo:\\n  http://localhost:3000/?profile=auto\\n  Subtítulos: ?config=examples/config-demo.json\\n  Minimal: examples/ultra-minimal.html\\n\\n' && sh -c \"npx serve . -l 3000 --no-port-switching & sleep 2 && node scripts/open-browser.js && wait\"",
+    "start": "npm install && (test -f node_modules/.bin/serve || npm install serve --no-save --no-fund --no-audit) && npm run build:all && printf '\\n  Legacy Player v0.8.4 listo:\\n  http://localhost:3000/?profile=auto\\n  IE8 SWF: ?profile=ie8&swf=1\\n  Subtítulos: ?config=examples/config-demo.json\\n  Minimal: examples/ultra-minimal.html\\n  Dev: ./run (test + build + serve)\\n\\n' && sh -c \"npx serve . -l 3000 --no-port-switching & sleep 2 && node scripts/open-browser.js && wait\"",
     "start:open": "npm start",
     "run": "npm start"
   },

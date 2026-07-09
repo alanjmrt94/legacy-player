@@ -141,6 +141,31 @@ assert(LegacyUtils.getIEVersion(ie9Ua) === 9, 'getIEVersion IE9');
 assert(LegacyUtils.getIEVersion(ie11Ua) === 11, 'getIEVersion IE11');
 assert(LegacyUtils.isIE8OrBelow(ie8Ua) === true, 'isIE8OrBelow IE8');
 assert(LegacyUtils.isIE8OrBelow(ie9Ua) === false, 'isIE8OrBelow IE9');
+assert(LegacyUtils.preferSliderButtons(ie8Ua) === true, 'preferSliderButtons IE8');
+assert(LegacyUtils.preferSliderButtons(ie9Ua) === true, 'preferSliderButtons IE9');
+assert(LegacyUtils.preferSliderButtons(ie11Ua) === false, 'preferSliderButtons IE11');
+assert(
+	LegacyUtils.getYouTubeSwfEmbedUrl('abc', 'yt1').indexOf('https://') === 0,
+	'YouTube SWF HTTPS por defecto'
+);
+
+(function documentModeLowNotice() {
+	var sandbox = {
+		window: {},
+		document: { documentMode: 5, createElement: function() { return {}; } },
+		navigator: { userAgent: ie8Ua }
+	};
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	assert(sandbox.window.LegacyUtils.isDocumentModeTooLow() === true, 'documentMode 5 es bajo');
+	assert(
+		sandbox.window.LegacyUtils.getLegacyPlaybackNotice({ features: { swf: true } }, ie8Ua).indexOf('Modo documento') !== -1,
+		'aviso modo documento bajo'
+	);
+}());
+
+assert(LegacyUtils.formatYoutubeSwfError('detalle').indexOf('Flash') !== -1, 'formatYoutubeSwfError');
+
 assert(LegacyUtils.trimString('  abc  ') === 'abc', 'trimString sin polyfill');
 assert(LegacyUtils.isIE8OrBelow(ie11Ua) === false, 'isIE8OrBelow IE11 sin doc mode');
 

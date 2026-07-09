@@ -25,9 +25,7 @@
 	LegacyUISettings.prototype._build = function() {
 		var self = this;
 
-		this.btnSettings = document.createElement('button');
-		this.btnSettings.type = 'button';
-		this.btnSettings.className = 'lp-btn lp-btn-settings';
+		this.btnSettings = LegacyUtils.createButton('lp-btn lp-btn-settings');
 		this.btnSettings.setAttribute('data-lp-action', 'settings');
 		this.btnSettings.setAttribute('aria-label', this._t('settings'));
 		this.btnSettings.innerHTML = '&#9881;';
@@ -42,12 +40,20 @@
 
 		this.panelVolumeLabel = LegacyUtils.createElement('label', 'lp-settings-label');
 		this.panelVolumeLabel.innerHTML = this._t('settingsVolume');
-		this.panelVolume = document.createElement('input');
-		this.panelVolume.type = 'range';
-		this.panelVolume.className = 'lp-settings-volume';
-		this.panelVolume.min = 0;
-		this.panelVolume.max = 100;
-		this.panelVolume.value = 100;
+		this.panelVolumeControl = LegacyUtils.createSliderControl({
+			className: 'lp-settings-volume',
+			min: 0,
+			max: 100,
+			step: 10,
+			value: 100,
+			decLabel: '&#8722;',
+			incLabel: '+',
+			decTitle: this._t('volDown'),
+			incTitle: this._t('volUp'),
+			formatValue: function(v) {
+				return v + '%';
+			}
+		});
 
 		this.panelSubtitlesLabel = LegacyUtils.createElement('label', 'lp-settings-label');
 		this.panelSubtitlesLabel.innerHTML = this._t('settingsSubtitles');
@@ -59,14 +65,12 @@
 		this.panelQuality = document.createElement('select');
 		this.panelQuality.className = 'lp-settings-quality';
 
-		this.btnClose = document.createElement('button');
-		this.btnClose.type = 'button';
-		this.btnClose.className = 'lp-btn lp-btn-settings-close';
+		this.btnClose = LegacyUtils.createButton('lp-btn lp-btn-settings-close');
 		this.btnClose.innerHTML = this._t('settingsClose');
 
 		this.panel.appendChild(this.panelTitle);
 		this.panel.appendChild(this.panelVolumeLabel);
-		this.panel.appendChild(this.panelVolume);
+		this.panel.appendChild(this.panelVolumeControl.root);
 		this.panel.appendChild(this.panelSubtitlesLabel);
 		this.panel.appendChild(this.panelSubtitles);
 		this.panel.appendChild(this.panelQualityLabel);
@@ -84,10 +88,10 @@
 		this._on(this.btnClose, 'click', function() {
 			self.hide();
 		});
-		this._on(this.panelVolume, 'change', function() {
-			self.player.volume(self.panelVolume.value / 100);
-			if (self.controls && self.controls.volume) {
-				self.controls.volume.value = self.panelVolume.value;
+		this.panelVolumeControl.onChange(function(value) {
+			self.player.volume(value / 100);
+			if (self.controls && self.controls.volumeControl) {
+				self.controls.volumeControl.setValue(value);
 			}
 		});
 		this._on(this.panelSubtitles, 'change', function() {
@@ -102,7 +106,7 @@
 			self.refresh();
 		});
 		this._on(this.el, 'volumechange', function() {
-			self.panelVolume.value = Math.round(self.player.volume() * 100);
+			self.panelVolumeControl.setValue(Math.round(self.player.volume() * 100));
 		});
 		this._on(this.el, 'texttracks', function() {
 			self._fillSubtitles();
@@ -118,7 +122,7 @@
 	};
 
 	LegacyUISettings.prototype.refresh = function() {
-		this.panelVolume.value = Math.round(this.player.volume() * 100);
+		this.panelVolumeControl.setValue(Math.round(this.player.volume() * 100));
 		this._fillSubtitles();
 		this._fillQuality();
 	};

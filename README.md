@@ -2,7 +2,7 @@
 
 Reproductor de video web para navegadores y dispositivos antiguos: **Internet Explorer 8+**, Android 4/5 y Samsung Smart TV (Orsay / Tizen).
 
-**Versión actual:** 0.8.3 — ver [CHANGELOG.md](CHANGELOG.md)
+**Versión actual:** 0.8.4 — ver [CHANGELOG.md](CHANGELOG.md)
 
 ## Objetivo
 
@@ -29,7 +29,11 @@ Abre: `http://localhost:3000/?profile=auto`
 
 ```bash
 npm start
+# o, tras tests + build:
+./run
 ```
+
+El script **`run`** ejecuta `npm run test:legacy`, `npm run build:all` y sirve en `http://localhost:3000`. En Windows use `run.ps1`.
 
 ### Demos útiles
 
@@ -38,7 +42,8 @@ npm start
 | `/?profile=auto` | Detección automática de plataforma |
 | `/?profile=auto&debug=1` | Auto + panel de depuración en pantalla (IE8) |
 | `/?profile=ie8` | IE legacy — demo MP4 (Big Buck Bunny) |
-| `/?profile=ie8&swf=1` | IE7/8 con Flash/SWF (YouTube SWF) |
+| `/?profile=ie8&swf=1` | IE7/8 con Flash/SWF — playlist YouTube en demo |
+| `/?profile=ie8&swf=1&debug=1` | SWF + panel debug con diagnóstico `youtube-ie8` |
 | `/?debug=1` | Logs y panel debug (`LegacyDebug`) |
 | `/?config=examples/config-demo.json` | Subtítulos WebVTT |
 | `examples/ultra-minimal.html` | Bundle minimal, solo `<video>` |
@@ -90,6 +95,10 @@ config: {
 
 En URL: `?profile=ie8&swf=1`
 
+**YouTube en IE7/8:** requiere Adobe Flash + `?swf=1` (carga `swfobject` desde vendor, `html5-youtube.compat`). YouTube retiró Flash en 2017; muchos videos no reproducen. Sin Flash use MP4 (`?profile=ie8`) o proxy LAN.
+
+Diagnóstico en consola/panel debug: `LegacyUtils.getYoutubeIe8Readiness(config)`.
+
 ### Depuración (IE8+)
 
 ```javascript
@@ -123,13 +132,14 @@ scripts/       Build y utilidades
 ## Compatibilidad IE / Samsung TV
 
 - **IE9–11:** MP4 nativo, YouTube iframe API
-- **IE7/8 real:** MP4 y YouTube vía Flash (`features.swf`); sin Flash no hay `<video>` HTML5
+- **IE7/8 real:** MP4 y YouTube vía Flash (`features.swf`); controles degradan sliders a botones `−`/`+`; sin Flash no hay `<video>` HTML5
 - **IE Ability (Edge):** emula UA IE7/8 pero el motor puede reproducir MP4; YouTube/Vimeo no en esos modos
 - **Samsung Orsay:** priorizar MP4 HTTP en red local — ver [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md)
 
 ## Documentación
 
 - [CHANGELOG.md](CHANGELOG.md) — historial de cambios
+- [docs/VERSION-0.8.4.md](docs/VERSION-0.8.4.md) — YouTube SWF IE8, controles legacy y diagnóstico (v0.8.4)
 - [docs/POLYFILLS-AUDIT.md](docs/POLYFILLS-AUDIT.md) — polyfills IE8 / Orsay (Fase A)
 - [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md) — perfiles por dispositivo
 - [docs/TRANSCODING.md](docs/TRANSCODING.md) — H.264 para dispositivos antiguos

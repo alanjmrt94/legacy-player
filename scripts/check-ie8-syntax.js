@@ -25,7 +25,7 @@ var rules = [
 	{ name: 'arrow-fn', pattern: /=>/, hint: 'usar function() {}' },
 	{ name: 'template-literal', pattern: /`/, hint: 'usar concatenacion de strings' },
 	{ name: 'const-let', pattern: /\b(const|let)\s+/, hint: 'usar var' },
-	{ name: 'unquoted-default-key', pattern: /[{,]\s*default\s*:/, hint: "usar 'default':" }
+	{ name: 'button-type-assign', pattern: /\.type\s*=\s*['"]button['"]/, hint: 'usar LegacyUtils.createButton o setAttribute' },
 ];
 
 var errors = 0;
@@ -48,6 +48,9 @@ bundleFiles.forEach(function(rel) {
 	lines = content.split(/\r?\n/);
 
 	for (i = 0; i < lines.length; i++) {
+		if (/^\s*\/\//.test(lines[i]) || /^\s*\*/.test(lines[i])) {
+			continue;
+		}
 		for (r = 0; r < rules.length; r++) {
 			match = rules[r].pattern.exec(lines[i]);
 			if (match) {

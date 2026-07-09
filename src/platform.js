@@ -180,6 +180,10 @@
 			parts.push('movil');
 		}
 
+		if (labelInfo.documentMode !== null && labelInfo.documentMode !== undefined && labelInfo.documentMode < 8) {
+			parts.push('modo doc bajo');
+		}
+
 		if (labelInfo.hasFlash) {
 			parts.push('Flash');
 		}

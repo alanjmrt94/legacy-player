@@ -30,6 +30,10 @@ var FILES = [
 		name: 'json3.min.js'
 	},
 	{
+		url: 'https://cdnjs.cloudflare.com/ajax/libs/swfobject/2.2/swfobject.min.js',
+		name: 'swfobject.min.js'
+	},
+	{
 		url: 'https://raw.githubusercontent.com/ginpei/html5-youtube.js/master/html5-youtube.js',
 		name: 'html5-youtube.js'
 	},

@@ -2,6 +2,43 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.8.4] — 2026-07-09
+
+### Añadido
+
+- **`swfobject.min.js`** en `vendor/` (sin CDN) — descarga con `npm run vendor:polyfills`
+- **`LegacyUtils.getYoutubeIe8Readiness()`** — estado Flash/swfobject/API/modo documento
+- **`LegacyUtils.isDocumentModeTooLow()`** — bloquea init si `documentMode < 8`
+- **`LegacyUtils.formatYoutubeSwfError()`** — mensajes unificados YouTube SWF + guía `?swf=1`
+- **`LegacyUtils.createButton()`** — botones DOM seguros IE8 (evita SCRIPT445)
+- **`LegacyUtils.createSliderControl()`** — steppers `−` / `+` en IE8/9; `range` en modernos
+- **`LegacyUtils.setInputType()`**, **`preferSliderButtons()`** — degradación `input[type=range]`
+- **`LegacyUtils.getYouTubeSwfEmbedUrl()`** — URL SWF con protocolo HTTP/HTTPS correcto
+- Demo `index.html`: `?swf=1` sustituye playlist por YouTube (en lugar de MP4)
+- CSS `.lp-stepper` para controles de progreso/volumen degradados
+- [docs/VERSION-0.8.4.md](docs/VERSION-0.8.4.md)
+
+### Corregido / reforzado
+
+- **`youtube-compat`**: validación Flash + swfobject + modo documento antes de `init`
+- **`legacy-player.js`**: errores YouTube IE8 vía `formatYoutubeSwfError` si falta SWF o tech
+- **`getLegacyPlaybackNotice()`**: aviso si modo documento IE &lt; 8
+- **`html5-youtube.compat.js`**: embed SWF vía `getYouTubeSwfEmbedUrl` (HTTPS en páginas seguras)
+- **`LegacyPolyfills`**: `swfobject` desde vendor local (antes CDN cdnjs en runtime)
+- **`LegacyUIControls` / `LegacyUISettings` / `LegacyDebug`**: botones y sliders vía `LegacyUtils`
+- **`run.sh` → `run`**: script bash de desarrollo renombrado
+- Permisos git: solo `run` ejecutable; `README`, `index.html`, `package*.json` en `100644`
+- `sw.js`: caché `legacy-player-v0.8.4`
+
+### Cambiado
+
+- `scripts/check-ie8-syntax.js`: regla `button-type-assign` (`.type = 'button'`)
+- `scripts/download-polyfills.js`: incluye `swfobject.min.js`
+
+### Tests
+
+- 78 tests en `test/legacy-utils-node-test.js` (`preferSliderButtons`, `getYouTubeSwfEmbedUrl`, `isDocumentModeTooLow`)
+
 ## [0.8.3] — 2026-07-08
 
 ### Corregido
@@ -23,7 +60,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - **`LegacyUtils.getIECompatibilityInfo()`**, `getDocumentMode()`, `getEffectiveIEVersion()`, `getScriptBase()`
 - **`LegacyPlatform.formatLabel()`** — etiqueta de navegador detectado en UI
 - **`scripts/check-ie8-syntax.js`** — verificación de patrones IE8 en cada `npm run build`
-- **`run.ps1` / `run.sh`** — test + build + `npx serve` en puerto 3000
+- **`run.ps1` / `run`** — test + build + `npx serve` en puerto 3000
 - Perfil por defecto en demo: `auto` (detecta IE8 y carga MP4)
 - Badge **Navegador detectado** y **debug ON** en `index.html`
 - `console-noop.js` precargado antes del bundle en `index.html`
@@ -220,6 +257,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Demo web, build npm, scripts `npm start`.
 - Reorganización de código legado en `old/`.
 
+[0.8.4]: docs/VERSION-0.8.4.md
 [0.7.0]: docs/VERSION-0.7.0.md
 [0.6.0]: docs/VERSION-0.6.0.md
 [0.5.0]: docs/VERSION-0.5.0.md

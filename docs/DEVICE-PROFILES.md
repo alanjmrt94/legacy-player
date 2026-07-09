@@ -96,12 +96,28 @@ Linux; Tizen 2.4.0 ... TV Safari
 
 - Plugin Adobe Flash Player 9+
 - Polyfills ES5 cargados vía `LegacyPlayer.bootstrap()`
-- SWFObject para embed Flash
+- `swfobject.min.js` en vendor (local, sin CDN)
+- URL `?profile=ie8&swf=1` o `features.swf: true` para YouTube SWF
 
 ### Demo IE8
 
-Ver `old/examples/full-player.compat.html` para referencia histórica.  
-Perfil actual: `?profile=ie8` con `bootstrap()`.
+| URL | Comportamiento |
+|-----|----------------|
+| `?profile=ie8` | Playlist MP4 (Big Buck Bunny) |
+| `?profile=ie8&swf=1` | Playlist YouTube SWF |
+| `?profile=ie8&swf=1&debug=1` | Panel debug con `youtube-ie8` readiness |
+
+Referencia histórica: `old/examples/full-player.compat.html`.  
+Perfil actual: `index.html` con `LegacyPlayer.bootstrap()`.
+
+### Diagnóstico YouTube SWF
+
+```javascript
+var r = LegacyUtils.getYoutubeIe8Readiness({ features: { swf: true } });
+// r.hasFlash, r.hasSwfobject, r.hasYoutubeApi, r.documentModeOk
+```
+
+Si `documentModeOk` es `false`, use DOCTYPE HTML5 y meta `X-UA-Compatible IE=edge`.
 
 ## Modo offline
 
@@ -149,4 +165,6 @@ LegacyPlayer.bootstrap({
 | YouTube no carga en TV | Restricciones iframe / red | Comprobar conexión; probar ID de video distinto |
 | HLS no reproduce en Orsay | Perfil incorrecto | Usar `samsung-orsay` (HLS desactivado) |
 | Archivo local falla en IE9 | Sin `createObjectURL` | Usar `LegacyUtils.createObjectUrl` (incluye fallback) |
-| Flash no reproduce | Plugin deshabilitado | IE8 requiere Flash activo para MP4 local |
+| YouTube SWF falla en IE8 | Flash deshabilitado o video retirado (2017) | `?swf=1`; comprobar `getYoutubeIe8Readiness()`; probar MP4 |
+| Modo documento IE5–7 | DOCTYPE o emulación incorrecta | DOCTYPE HTML5; F12 → IE8; ver `isDocumentModeTooLow()` |
+| Sliders no responden en IE8 | `input[type=range]` no soportado | v0.8.4+: steppers `−`/`+` automáticos |

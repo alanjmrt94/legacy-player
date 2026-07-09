@@ -4,11 +4,11 @@
 	<meta charset="UTF-8">
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Legacy Player v0.8.3</title>
+	<title>Legacy Player v0.8.4</title>
 	<link rel="stylesheet" href="src/css/legacy-player.css">
 </head>
 <body>
-	<h1>Legacy Player <span class="lp-version-badge" id="js-version-label">v0.8.3</span></h1>
+	<h1>Legacy Player <span class="lp-version-badge" id="js-version-label">v0.8.4</span></h1>
 	<p>
 		Reproductor web para navegadores y dispositivos antiguos.
 		Perfil: <span class="lp-profile-badge" id="js-profile-label">auto</span>
@@ -90,6 +90,11 @@
 			LegacyPlayer.detectPlatform().suggestedProfile === 'ie8')) {
 		demoPlaylist = [mp4Demo];
 		document.getElementById('js-src-input').value = mp4Demo;
+	}
+
+	if (swfEnabled === true) {
+		demoPlaylist = ['https://www.youtube.com/watch?v=RD83oy7ksUE'];
+		document.getElementById('js-src-input').value = demoPlaylist[0];
 	}
 
 	if (typeof LegacyPlayer === 'undefined') {
@@ -198,8 +203,12 @@
 		player.on('pause', function() {
 			setStatus('Pausado.');
 		});
-		player.on('error', function() {
-			setStatus('Error al cargar el video.');
+		player.on('error', function(e) {
+			var msg = 'Error al cargar el video.';
+			if (e && e.detail && e.detail.message) {
+				msg = e.detail.message;
+			}
+			setStatus(msg);
 		});
 	}
 
