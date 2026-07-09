@@ -107,7 +107,6 @@ Linux; Tizen 2.4.0 ... TV Safari
 | `?profile=ie8&swf=1` | Playlist YouTube SWF |
 | `?profile=ie8&swf=1&debug=1` | Panel debug con `youtube-ie8` readiness |
 
-Referencia histórica: `old/examples/full-player.compat.html`.  
 Perfil actual: `index.html` con `LegacyPlayer.bootstrap()`.
 
 ### Diagnóstico YouTube SWF
@@ -168,3 +167,20 @@ LegacyPlayer.bootstrap({
 | YouTube SWF falla en IE8 | Flash deshabilitado o video retirado (2017) | `?swf=1`; comprobar `getYoutubeIe8Readiness()`; probar MP4 |
 | Modo documento IE5–7 | DOCTYPE o emulación incorrecta | DOCTYPE HTML5; F12 → IE8; ver `isDocumentModeTooLow()` |
 | Sliders no responden en IE8 | `input[type=range]` no soportado | v0.8.4+: steppers `−`/`+` automáticos |
+
+## Samsung UN40ES6800 (mejora futura)
+
+Modelo de referencia para empaquetado como app/widget — **Fase 9** del [plan de desarrollo](./PLAN-DESARROLLO.md).
+
+| Aspecto | Notas |
+|---------|--------|
+| Año / plataforma | ~2013, Smart Hub — probable **Orsay (Maple)** |
+| Perfil sugerido | `samsung-orsay` |
+| Fuente de video | MP4 H.264 por **HTTP LAN**; evitar HLS.js |
+| Empaquetado | Investigación pendiente: SDK Samsung, `.wgt`, `config.xml` |
+| Prueba sin widget | `http://IP-PC:3000/examples/samsung-tv-lan-demo.html` |
+
+- [ ] Confirmar UA y firmware en el equipo físico
+- [ ] Documentar compilación/instalación cuando se investigue el SDK
+
+Ver [SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md) para patrones del prototipo probado en TV.

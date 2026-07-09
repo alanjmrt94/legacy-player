@@ -41,6 +41,6 @@ El prototipo **`player2/`** (Video.js 6.13 + jQuery + polyfills IE8) fue **retir
 
 ### Referencias históricas
 
-Documentación de versiones anteriores puede mencionar `old/player2/` o `player2/` como contexto. El código activo está solo en `src/` y `dist/`.
+Fragmentos del prototipo Video.js Samsung están en [SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md). El código activo está solo en `src/` y `dist/`.
 
 Ver [BUNDLE-SIZE.md](./BUNDLE-SIZE.md) para la comparativa de peso con Video.js.

@@ -13,7 +13,7 @@
 | Calidad YouTube | `getQualities` / `setQuality` en panel ⚙ |
 | Config JSON IE8 | `XDomainRequest` en `loadJson` cross-domain |
 | CI | `.gitlab-ci.yml` + BrowserStack/Sauce vía Testem |
-| `player2/` | Deprecado — [DEPRECATED.md](./DEPRECATED.md) |
+| `player2/` (Video.js) | Deprecado — [DEPRECATED.md](./DEPRECATED.md) |
 
 ## i18n del aviso legacy
 
@@ -60,7 +60,7 @@ Ver [CI.md](./CI.md).
 
 ## Deprecación `player2/`
 
-El directorio `player2/` (Video.js 6) fue eliminado. Migración y sustitutos en [DEPRECATED.md](./DEPRECATED.md).
+El directorio **player2/** (Video.js 6) fue eliminado. Migración y sustitutos en [DEPRECATED.md](./DEPRECATED.md).
 
 ## Tests
 

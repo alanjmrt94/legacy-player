@@ -66,7 +66,7 @@ Desactivar: `ui.keyboard: false`.
 - `config.profile === 'ie8'` **y**
 - el navegador es IE ≤ 8 (`LegacyUtils.isLegacyIE()`)
 
-Scripts cargados desde `old/player2/` y `old/html5-youtube/`. En IE8 real se usa `LegacyYouTubeCompatTech` (html5-youtube compat).
+Scripts de YouTube compat en `src/polyfills/vendor/`. En IE8 real se usa `LegacyYouTubeCompatTech` (html5-youtube compat).
 
 ```javascript
 LegacyPlayer.bootstrap({

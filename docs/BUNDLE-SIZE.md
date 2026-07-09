@@ -28,7 +28,7 @@ El bundle **minimal** pesa ~**39 %** menos gzipped que el full (solo `native` + 
 | `dist/techs/*.js` | `memory.splitTechBundles: true` |
 | Polyfills IE8 (`vendor/`) | Perfil `ie8` / `samsung-orsay` vía `LegacyPolyfills` |
 
-## Comparativa con Video.js 6 (`player2/` deprecado)
+## Comparativa con Video.js 6 (prototipo deprecado)
 
 Medición de referencia (julio 2026, unpkg `video.js@6.13.0`):
 
@@ -38,7 +38,7 @@ Medición de referencia (julio 2026, unpkg `video.js@6.13.0`):
 | **Legacy Player full** | 98 248 | **23 743** | Todas las techs + UI + i18n |
 | **Legacy Player minimal** | 49 643 | **14 076** | Solo native + núcleo |
 
-### Prototipo `player2/` (histórico, eliminado v0.9.0)
+### Prototipo Video.js (histórico, eliminado v0.9.0)
 
 El stack típico incluía:
 

@@ -38,7 +38,7 @@ Primera versión funcional del reproductor unificado. Establece la arquitectura 
 
 - Build concatenado: `dist/legacy-player.js` / `.min.js`.
 - `npm start` — instala, compila y sirve en localhost:3000.
-- Código histórico archivado en `old/` (html5-youtube, player2).
+- Código histórico archivado en documentación ([SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md)); html5-youtube vive en `src/polyfills/vendor/`.
 
 ## Limitaciones conocidas (v0.1.0)
 

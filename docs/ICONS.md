@@ -2,6 +2,8 @@
 
 Fuente maestra: **`dist/icon_base.png`** (PNG cuadrado, recomendado ≥ 256×256).
 
+Salidas **versionadas en git**: `favicon.ico`, `dist/icons/icon-*.png`.
+
 ## Generar iconos
 
 Requisito: [ImageMagick](https://imagemagick.org/) (`convert`, `identify`).
@@ -14,19 +16,35 @@ El script `scripts/generate-icons.js`:
 
 1. Lee `dist/icon_base.png`
 2. Elimina metadatos (`-strip`: EXIF, perfiles ICC, comentarios)
-3. Escribe PNGs en `dist/icons/`
-4. Genera `favicon.ico` en la **raíz del proyecto**
+3. Escribe PNGs en `dist/icons/` y `favicon.ico` en la raíz
 
-## Archivos generados
+### Comportamiento incremental (por defecto)
 
-| Archivo | Uso |
-|---------|-----|
-| `favicon.ico` | Navegadores legacy (IE8, Win98+). Servido desde la raíz. |
-| `dist/icons/icon-16.png` | Referencia 16×16 |
-| `dist/icons/icon-32.png` | Referencia 32×32 |
-| `dist/icons/icon-48.png` | Referencia 48×48 |
-| `dist/icons/icon-64.png` | Documentación / UI moderna |
-| `dist/icons/icon-128.png` | Documentación / UI moderna |
+| Situación | Qué hace `npm run icons` |
+|-----------|--------------------------|
+| Archivo de salida **ya existe** | **No lo sobrescribe** (omite) |
+| Archivo de salida **eliminado** o nunca creado | Lo genera desde `icon_base.png` |
+| Cambió `icon_base.png` y quiere refrescar todo | `npm run icons:force` o borrar salidas y `npm run icons` |
+
+Tras clonar el repo **no hace falta** ejecutar `icons` si `favicon.ico` y `dist/icons/` ya vienen en el commit.
+
+Para forzar regeneración completa:
+
+```bash
+npm run icons:force
+```
+
+## Archivos
+
+| Archivo | Versionado | Uso |
+|---------|------------|-----|
+| `dist/icon_base.png` | Sí | Fuente maestra |
+| `favicon.ico` | Sí | Navegadores legacy (IE8, Win98+) |
+| `dist/icons/icon-16.png` | Sí | Referencia 16×16 |
+| `dist/icons/icon-32.png` | Sí | Referencia 32×32; cabecera demo |
+| `dist/icons/icon-48.png` | Sí | Referencia 48×48 |
+| `dist/icons/icon-64.png` | Sí | Documentación / UI |
+| `dist/icons/icon-128.png` | Sí | Documentación / UI |
 
 ## Tamaños en `favicon.ico`
 
@@ -51,9 +69,10 @@ En `index.html`:
 
 ## Flujo de trabajo
 
-1. Editar o reemplazar `dist/icon_base.png`
-2. `npm run icons`
-3. Verificar en navegador: `http://localhost:3000/` (forzar recarga si el favicon estaba en caché)
+1. Editar `dist/icon_base.png`
+2. `npm run icons:force` (o eliminar `favicon.ico` y `dist/icons/*.png` y luego `npm run icons`)
+3. Commitear `icon_base.png`, `favicon.ico` y `dist/icons/` juntos
+4. Verificar en navegador: `http://localhost:3000/` (forzar recarga si el favicon estaba en caché)
 
 ## Compatibilidad legacy
 

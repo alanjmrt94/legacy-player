@@ -1,6 +1,8 @@
 # CI / pruebas en navegador
 
-## Pipeline GitLab (`.gitlab-ci.yml`)
+**Repositorio:** https://github.com/alanjmrt94/legacy-player (público). El archivo [`.gitlab-ci.yml`](../.gitlab-ci.yml) define jobs reutilizables; en GitHub se pueden replicar con Actions o ejecutar los mismos comandos en local.
+
+## Pipeline (`.gitlab-ci.yml`)
 
 | Job | Cuándo corre | Descripción |
 |-----|--------------|-------------|
@@ -24,7 +26,7 @@ npm run test:sauce            # requiere credenciales
 ## BrowserStack
 
 1. Crear cuenta en [browserstack.com](https://www.browserstack.com/).
-2. En GitLab → **Settings → CI/CD → Variables**:
+2. En **GitHub** → **Settings → Secrets and variables → Actions** (o GitLab → CI/CD → Variables):
    - `BROWSERSTACK_USERNAME`
    - `BROWSERSTACK_ACCESS_KEY` (masked)
 3. Testem usa el launcher integrado `browserstack <browser>`.
@@ -47,5 +49,6 @@ BrowserStack y Sauce permiten **IE11 en modo documento IE8** (F12). IE8 nativo r
 
 ## Referencias
 
+- [PUBLISHING.md](./PUBLISHING.md) — repositorio GitHub
 - [Testem BrowserStack](https://github.com/testem/testem#browserstack)
 - [docs/BUNDLE-SIZE.md](./BUNDLE-SIZE.md)

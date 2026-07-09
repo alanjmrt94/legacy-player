@@ -24,7 +24,7 @@ Perfiles dedicados para **Android 4/5**, **Samsung Orsay**, **Samsung Tizen**, *
 
 ### 3.3 — Perfil Samsung Tizen (`samsung-tizen`)
 
-- Basado en aprendizajes de `old/player2/` sin Video.js
+- Basado en aprendizajes del prototipo Samsung (Video.js) sin reutilizar Video.js
 - Techs: `native`, `hls`, `youtube`
 - HLS nativo en Tizen 2.4+
 

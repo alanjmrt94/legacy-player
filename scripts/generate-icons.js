@@ -2,6 +2,9 @@
 /**
  * Genera favicon.ico y PNGs desde dist/icon_base.png (metadatos limpios).
  * Requiere ImageMagick (convert).
+ *
+ * Por defecto no sobrescribe archivos existentes (versionados en git).
+ * Regenera solo los que falten, o todos con --force.
  */
 'use strict';
 
@@ -19,6 +22,8 @@ var PNG_SIZES = [16, 32, 48, 64, 128];
 
 /** Tamaños embebidos en favicon.ico (legacy IE8 / Win98). */
 var ICO_SIZES = [16, 32, 48];
+
+var force = process.argv.indexOf('--force') !== -1;
 
 function hasConvert() {
 	try {
@@ -40,9 +45,22 @@ function ensureSource() {
 	}
 }
 
+function shouldWrite(outPath) {
+	if (force) {
+		return true;
+	}
+	if (fs.existsSync(outPath)) {
+		console.log('Omitido (ya existe):', path.relative(root, outPath));
+		return false;
+	}
+	return true;
+}
+
 function generatePngSet() {
 	var size;
 	var out;
+	var wrote = 0;
+	var skipped = 0;
 
 	if (!fs.existsSync(iconsDir)) {
 		fs.mkdirSync(iconsDir, { recursive: true });
@@ -51,6 +69,10 @@ function generatePngSet() {
 	for (var i = 0; i < PNG_SIZES.length; i++) {
 		size = PNG_SIZES[i];
 		out = path.join(iconsDir, 'icon-' + size + '.png');
+		if (!shouldWrite(out)) {
+			skipped++;
+			continue;
+		}
 		runConvert([
 			source,
 			'-strip',
@@ -59,11 +81,18 @@ function generatePngSet() {
 			out
 		]);
 		console.log('PNG:', path.relative(root, out));
+		wrote++;
 	}
+
+	return { wrote: wrote, skipped: skipped };
 }
 
 function generateFavicon() {
 	var resizeList = ICO_SIZES.join(',');
+
+	if (!shouldWrite(faviconOut)) {
+		return { wrote: 0, skipped: 1 };
+	}
 
 	runConvert([
 		source,
@@ -73,10 +102,15 @@ function generateFavicon() {
 		faviconOut
 	]);
 	console.log('ICO:', path.relative(root, faviconOut), '(' + resizeList + ')');
+	return { wrote: 1, skipped: 0 };
 }
 
 function verifyFavicon() {
 	var info;
+
+	if (!fs.existsSync(faviconOut)) {
+		return;
+	}
 
 	try {
 		info = cp.execFileSync('identify', [faviconOut], { encoding: 'utf8' });
@@ -90,6 +124,11 @@ function verifyFavicon() {
 }
 
 function main() {
+	var pngResult;
+	var icoResult;
+	var totalWrote;
+	var totalSkipped;
+
 	if (!hasConvert()) {
 		console.error('ImageMagick no encontrado. Instale: convert (paquete imagemagick).');
 		process.exit(1);
@@ -97,10 +136,25 @@ function main() {
 
 	ensureSource();
 	console.log('Fuente:', path.relative(root, source));
-	generatePngSet();
-	generateFavicon();
+	if (force) {
+		console.log('Modo: --force (sobrescribir existentes)');
+	} else {
+		console.log('Modo: incremental (omitir archivos existentes)');
+	}
+
+	pngResult = generatePngSet();
+	icoResult = generateFavicon();
+	totalWrote = pngResult.wrote + icoResult.wrote;
+	totalSkipped = pngResult.skipped + icoResult.skipped;
+
 	verifyFavicon();
-	console.log('\nListo. Actualice dist/icon_base.png y ejecute: npm run icons');
+
+	console.log('\nResumen: ' + totalWrote + ' generado(s), ' + totalSkipped + ' omitido(s).');
+	if (totalWrote === 0 && totalSkipped > 0) {
+		console.log('Para regenerar todo tras cambiar icon_base.png: npm run icons:force');
+	} else if (totalWrote > 0) {
+		console.log('Revise los cambios y commitee favicon.ico y dist/icons/ si corresponde.');
+	}
 }
 
 main();

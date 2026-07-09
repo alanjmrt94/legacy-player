@@ -2,6 +2,8 @@
 
 Reproductor de video web para navegadores y dispositivos antiguos: **Internet Explorer 8+**, Android 4/5 y Samsung Smart TV (Orsay / Tizen).
 
+**Repositorio:** [github.com/alanjmrt94/legacy-player](https://github.com/alanjmrt94/legacy-player) (público)
+
 Para propósitos de investigación Legacy. Si bien es funcional, aún se requieren algunas pruebas en dispositivos reales (documentado más abajo).
 
 **Versión actual:** 1.0.1 — ver [CHANGELOG.md](CHANGELOG.md)
@@ -16,6 +18,11 @@ Reproducir video en entornos legacy con bajo consumo de memoria:
 - API unificada similar a HTML5 `<video>`
 
 ## Inicio rápido
+
+```bash
+git clone https://github.com/alanjmrt94/legacy-player.git
+cd legacy-player
+```
 
 ### Windows (PowerShell)
 
@@ -142,9 +149,9 @@ scripts/       Build y utilidades
 
 ## Favicon e iconos
 
-- **`favicon.ico`** en la raíz (junto a `index.html`) — generado desde `dist/icon_base.png`
-- Regenerar: `npm run icons` (requiere ImageMagick)
-- Guía: [docs/ICONS.md](docs/ICONS.md)
+- **Fuente:** `dist/icon_base.png`
+- **Versionados:** `favicon.ico`, `dist/icons/*.png` (no se regeneran si ya existen; ver [docs/ICONS.md](docs/ICONS.md))
+- Regenerar tras cambiar la fuente: `npm run icons:force`
 
 ## Documentación
 
@@ -155,10 +162,13 @@ scripts/       Build y utilidades
 - [docs/VERSION-0.9.0.md](docs/VERSION-0.9.0.md) — i18n legacy, calidad YouTube, XDR, CI (v0.9.0)
 - [docs/VERSION-0.8.4.md](docs/VERSION-0.8.4.md) — YouTube SWF IE8, controles legacy (v0.8.4)
 - [docs/CI.md](docs/CI.md) — pipeline GitLab, BrowserStack, Sauce Labs
-- [docs/DEPRECATED.md](docs/DEPRECATED.md) — fin de `player2/` (Video.js)
+- [docs/DEPRECATED.md](docs/DEPRECATED.md) — fin del prototipo Video.js
 - [docs/POLYFILLS-AUDIT.md](docs/POLYFILLS-AUDIT.md) — polyfills IE8 / Orsay (Fase A)
 - [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md) — perfiles por dispositivo
 - [docs/TRANSCODING.md](docs/TRANSCODING.md) — H.264 para dispositivos antiguos
+- [docs/PUBLISHING.md](docs/PUBLISHING.md) — repositorio GitHub, clone, push, distribución
+- [docs/PLAN-DESARROLLO.md](docs/PLAN-DESARROLLO.md) — plan maestro, Fase 9 UN40ES6800
+- [docs/SAMSUNG-LEGACY-REFERENCE.md](docs/SAMSUNG-LEGACY-REFERENCE.md) — fragmentos de prototipos Samsung archivados
 - [docs/ICONS.md](docs/ICONS.md) — favicon e iconos desde `dist/icon_base.png`
 
 ## Licencia

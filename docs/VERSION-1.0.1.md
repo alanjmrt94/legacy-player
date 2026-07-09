@@ -7,7 +7,7 @@
 
 - [x] `favicon.ico` multi-resolución (16×16, 32×32, 48×48) desde `dist/icon_base.png`
 - [x] `npm run icons` + `scripts/generate-icons.js` (ImageMagick, metadatos limpios)
-- [x] PNGs de referencia en `dist/icons/`
+- [x] PNGs de referencia en `dist/icons/` (versionados; regenerar con `npm run icons:force`)
 - [x] `rel="shortcut icon"` en `index.html` (IE8)
 - [x] `./run`: orden **build → test → serve**
 
