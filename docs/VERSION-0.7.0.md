@@ -113,5 +113,5 @@ Cubre: Dailymotion detect, i18n, textTracks, parseExternal, playlist.
 
 ## Pendiente v0.9+
 
-- Validación en hardware real (IE8, Android 4.4, Samsung TV)
-- Widget Samsung Smart TV (Fase 6)
+- [ ] Validación en hardware real (IE8, Android 4.4, Samsung TV)
+- [ ] Widget Samsung Smart TV (Fase 6)

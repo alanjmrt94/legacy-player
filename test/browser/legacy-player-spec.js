@@ -41,7 +41,7 @@
 
 	QUnit.test('VERSION definida', function(assert) {
 		assert.ok(LegacyPlayer.VERSION);
-		assert.ok(LegacyPlayer.VERSION.indexOf('0.') === 0);
+		assert.ok(/^\d+\.\d+\.\d+$/.test(LegacyPlayer.VERSION), 'semver');
 	});
 
 	QUnit.test('config resolve ultra-minimal', function(assert) {

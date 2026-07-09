@@ -2,7 +2,9 @@
 
 Reproductor de video web para navegadores y dispositivos antiguos: **Internet Explorer 8+**, Android 4/5 y Samsung Smart TV (Orsay / Tizen).
 
-**Versión actual:** 1.0.0 — ver [CHANGELOG.md](CHANGELOG.md)
+Para propósitos de investigación Legacy. Si bien es funcional, aún se requieren algunas pruebas en dispositivos reales (documentado más abajo).
+
+**Versión actual:** 1.0.1 — ver [CHANGELOG.md](CHANGELOG.md)
 
 ## Objetivo
 
@@ -33,7 +35,7 @@ npm start
 ./run
 ```
 
-El script **`run`** ejecuta `npm run test:legacy`, `npm run build:all` y sirve en `http://localhost:3000`. En Windows use `run.ps1`.
+El script **`run`** ejecuta `npm run build:all`, `npm run test:legacy` y sirve en `http://localhost:3000`. En Windows use `run.ps1`.
 
 ### Demos útiles
 
@@ -138,13 +140,16 @@ scripts/       Build y utilidades
 - **IE Ability (Edge):** emula UA IE7/8 pero el motor puede reproducir MP4; YouTube/Vimeo no en esos modos
 - **Samsung Orsay:** priorizar MP4 HTTP en red local — ver [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md)
 
-## Favicon
+## Favicon e iconos
 
-Coloque `favicon.ico` en la **raíz del repositorio** (junto a `index.html`). La demo ya incluye `<link rel="icon" href="favicon.ico">`.
+- **`favicon.ico`** en la raíz (junto a `index.html`) — generado desde `dist/icon_base.png`
+- Regenerar: `npm run icons` (requiere ImageMagick)
+- Guía: [docs/ICONS.md](docs/ICONS.md)
 
 ## Documentación
 
 - [CHANGELOG.md](CHANGELOG.md) — historial de cambios
+- [docs/VERSION-1.0.1.md](docs/VERSION-1.0.1.md) — favicon, iconos y `run` (v1.0.1)
 - [docs/VERSION-1.0.0.md](docs/VERSION-1.0.0.md) — release v1.0.0
 - [docs/API.md](docs/API.md) — API pública, plugins (`registerTech`), calidad YouTube
 - [docs/VERSION-0.9.0.md](docs/VERSION-0.9.0.md) — i18n legacy, calidad YouTube, XDR, CI (v0.9.0)
@@ -154,7 +159,7 @@ Coloque `favicon.ico` en la **raíz del repositorio** (junto a `index.html`). La
 - [docs/POLYFILLS-AUDIT.md](docs/POLYFILLS-AUDIT.md) — polyfills IE8 / Orsay (Fase A)
 - [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md) — perfiles por dispositivo
 - [docs/TRANSCODING.md](docs/TRANSCODING.md) — H.264 para dispositivos antiguos
-- [docs/BUNDLE-SIZE.md](docs/BUNDLE-SIZE.md) — peso de bundles
+- [docs/ICONS.md](docs/ICONS.md) — favicon e iconos desde `dist/icon_base.png`
 
 ## Licencia
 

@@ -145,7 +145,7 @@ Ver también [POLYFILLS-AUDIT.md](./POLYFILLS-AUDIT.md) (sección v0.8.4).
 
 | Comando | Descripción |
 |---------|-------------|
-| `./run` | Tests + build + `npx serve` en puerto 3000 |
+| `./run` | Build + tests + `npx serve` en puerto 3000 |
 | `run.ps1` | Equivalente Windows (PowerShell) |
 | `npm start` | Instala, build, sirve y abre navegador |
 

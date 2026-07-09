@@ -131,6 +131,8 @@ Demo LAN: [examples/samsung-tv-lan-demo.html](../examples/samsung-tv-lan-demo.ht
 - [x] i18n del aviso `.lp-legacy-notice` (v0.9.0)
 - [ ] Validación en Samsung TV física (Maple)
 - [x] XDomainRequest wrapper si config JSON cross-domain en IE8 (v0.9.0)
+- [ ] Validación en Android 4.4+ hardware
+- [ ] Validación en IE8 real
 
 ---
 

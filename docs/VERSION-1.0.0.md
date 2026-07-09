@@ -5,48 +5,40 @@
 
 ## Criterios v1.0.0
 
-| Criterio | Estado |
-|----------|--------|
-| Documentación en español | ✅ CHANGELOG, VERSION-*.md, API, perfiles, transcodificación |
-| Peso &lt; 80 KB gzip (bundle full) | ✅ ~23 KB gzip (`npm run size`) |
-| IE8+ / Android 4 / Samsung TV (código) | ✅ Perfiles y polyfills |
-| Pruebas hardware real | ⏳ Pendiente de validación manual del mantenedor |
-| Favicon | ✅ Colocar `favicon.ico` en la **raíz del proyecto** (junto a `index.html`) |
+- [x] Documentación en español — CHANGELOG, VERSION-*.md, API, perfiles, transcodificación
+- [x] Peso &lt; 80 KB gzip (bundle full) — ~23 KB gzip (`npm run size`)
+- [x] IE8+ / Android 4 / Samsung TV (código) — perfiles y polyfills
+- [ ] Pruebas hardware real — validación manual del mantenedor pendiente
+- [x] Favicon — `favicon.ico` en la raíz del proyecto (junto a `index.html`)
 
 ## Novedades v1.0.0
 
 ### Detección automática de perfil
 
-- `LegacyPlatform.detectCapabilities()` — touch, HTML5, HLS nativo, TV-like (`matchMedia`), memoria baja
-- Perfil `auto` refina sugerencia con UA + features
-- API: `LegacyPlayer.detectCapabilities()`
+- [x] `LegacyPlatform.detectCapabilities()` — touch, HTML5, HLS nativo, TV-like (`matchMedia`), memoria baja
+- [x] Perfil `auto` refina sugerencia con UA + features
+- [x] API: `LegacyPlayer.detectCapabilities()`
 
 ### Modos parciales (backlog integrado)
 
-| Función | Estado | Config |
-|---------|--------|--------|
-| Picture-in-Picture | Parcial | `features.pip`, botón PiP si soportado |
-| Chromecast | Parcial (eventos) | `features.cast`, `ui.showCast` |
-| Kiosk / señalización | Parcial | `kiosk.enabled`, `playlist.loop` |
-| Solo audio | Parcial | `ui.audioOnly` |
-| ARIA control remoto | Mejorado | `aria-pressed`, `aria-live`, foco en toolbar |
-| Calidad YouTube API | ✅ | `availableQualities()`, `quality()` |
-| Plugins / techs | Documentado | [API.md](./API.md) `registerTech` |
+- [x] Picture-in-Picture — parcial: `features.pip`, botón PiP si soportado
+- [x] Chromecast — parcial (eventos): `features.cast`, `ui.showCast`
+- [x] Kiosk / señalización — parcial: `kiosk.enabled`, `playlist.loop`
+- [x] Solo audio — parcial: `ui.audioOnly`
+- [x] ARIA control remoto — mejorado: `aria-pressed`, `aria-live`, foco en toolbar
+- [x] Calidad YouTube API — `availableQualities()`, `quality()`
+- [x] Plugins / techs — documentado en [API.md](./API.md) (`registerTech`)
 
 ### Correcciones
 
-- Eliminado `var self` no usado en `_ensureTechLoaded` (warning uglify)
-- Favicon: `<link rel="icon" href="favicon.ico">` en `index.html`
+- [x] Eliminado `var self` no usado en `_ensureTechLoaded` (warning uglify)
+- [x] Favicon: `<link rel="icon" href="favicon.ico">` en `index.html`
 
 ## Favicon
 
-Coloque su archivo en:
-
-```
-legacy-player/favicon.ico
-```
-
-(misma carpeta que `index.html` y `package.json`).
+- [x] `favicon.ico` en la raíz — multi-resolución **16×16, 32×32, 48×48** generado con `npm run icons`
+- [x] Fuente: `dist/icon_base.png` — ver [ICONS.md](./ICONS.md)
+- [x] `<link rel="shortcut icon">` + `<link rel="icon">` en `index.html` (IE8)
 
 ## Peso del bundle (referencia)
 
@@ -63,9 +55,12 @@ Ver [BUNDLE-SIZE.md](./BUNDLE-SIZE.md).
 
 ## Pendiente post-1.0
 
-- Validación en **Android 4.4+** y **Samsung TV físico**
-- SDK Cast completo (opcional)
-- DLNA (requiere stack nativo)
+- [ ] Validación en **Android 4.4+**
+- [ ] Validación en **Samsung TV físico** (Orsay / Tizen / Maple)
+- [ ] Validación en **IE8 real** (no solo emulación)
+- [ ] SDK Cast completo (opcional)
+- [ ] Widget Samsung Smart TV (Fase 6)
+- [ ] DLNA (requiere stack nativo; fuera de alcance web)
 
 ## Referencias
 

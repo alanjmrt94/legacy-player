@@ -2,6 +2,26 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.0.1] — 2026-07-09
+
+### Añadido
+
+- **`npm run icons`** — genera `favicon.ico` (16/32/48) y PNGs desde `dist/icon_base.png`
+- [docs/ICONS.md](docs/ICONS.md) — guía de iconos legacy (IE8 / Win98)
+- `favicon.ico` multi-resolución y set `dist/icons/icon-*.png`
+- `dist/icon_base.png` — fuente maestra del icono
+
+### Cambiado
+
+- `./run` y `run.ps1`: **build → test → serve** (la demo usa `dist/`; build obligatorio antes de servir)
+- `index.html`: `rel="shortcut icon"` para IE8
+- Checklists del plan con `[x]` / `[ ]` en VERSION-1.0.0, POLYFILLS-AUDIT, CHANGELOG
+- Test navegador: `VERSION` acepta semver `x.y.z` (no solo `0.x`)
+
+### Corregido
+
+- `sw.js`: caché `legacy-player-v1.0.1`
+
 ## [1.0.0] — 2026-07-09
 
 ### Añadido
@@ -25,8 +45,9 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
 ### Notas
 
-- Pruebas en Android 4.4+ y Samsung TV físico: pendientes de validación manual
-- DLNA: fuera de alcance web; documentado en API.md
+- [ ] Pruebas en Android 4.4+ y Samsung TV físico — validación manual pendiente
+- [x] Favicon `favicon.ico` en raíz del proyecto
+- [x] DLNA — fuera de alcance web; documentado en API.md
 
 ## [0.9.0] — 2026-07-09
 
@@ -306,6 +327,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Demo web, build npm, scripts `npm start`.
 - Reorganización de código legado en `old/`.
 
+[1.0.1]: docs/VERSION-1.0.1.md
 [1.0.0]: docs/VERSION-1.0.0.md
 [0.9.0]: docs/VERSION-0.9.0.md
 [0.8.4]: docs/VERSION-0.8.4.md
