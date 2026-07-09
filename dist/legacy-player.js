@@ -377,6 +377,48 @@
 		return !!LegacyUtils.getFullscreenElement();
 	};
 
+	LegacyUtils.isPictureInPictureSupported = function() {
+		var video = document.createElement('video');
+		return !!(document.pictureInPictureEnabled && video.requestPictureInPicture);
+	};
+
+	LegacyUtils.isInPictureInPicture = function() {
+		return !!document.pictureInPictureElement;
+	};
+
+	LegacyUtils.requestPictureInPicture = function(container) {
+		var video;
+		var root = container || document;
+		var req;
+
+		if (!LegacyUtils.isPictureInPictureSupported()) {
+			return false;
+		}
+
+		video = root.querySelector ? root.querySelector('video') : null;
+		if (!video) {
+			return false;
+		}
+
+		req = video.requestPictureInPicture();
+		if (req && typeof req['catch'] === 'function') {
+			req['catch'](function() {});
+		}
+		return true;
+	};
+
+	LegacyUtils.exitPictureInPicture = function() {
+		if (document.exitPictureInPicture) {
+			document.exitPictureInPicture();
+			return true;
+		}
+		return false;
+	};
+
+	LegacyUtils.isCastAvailable = function() {
+		return !!(window.chrome && window.chrome.cast && window.chrome.cast.isAvailable);
+	};
+
 	LegacyUtils.requestFullscreen = function(el) {
 		var video;
 		var fn;
@@ -1350,6 +1392,47 @@
 		return null;
 	}
 
+	function detectCapabilities() {
+		var caps = {
+			touch: false,
+			html5Video: false,
+			hlsNative: false,
+			coarsePointer: false,
+			tvLike: false,
+			lowMemory: false
+		};
+		var video;
+		var nav = typeof navigator !== 'undefined' ? navigator : null;
+
+		if (typeof window !== 'undefined' && ('ontouchstart' in window || (nav && nav.maxTouchPoints > 0))) {
+			caps.touch = true;
+		}
+
+		if (LegacyUtils.supportsHtml5Video) {
+			caps.html5Video = LegacyUtils.supportsHtml5Video();
+		}
+
+		if (caps.html5Video && typeof document !== 'undefined') {
+			video = document.createElement('video');
+			if (video.canPlayType && video.canPlayType('application/vnd.apple.mpegurl') !== '') {
+				caps.hlsNative = true;
+			}
+		}
+
+		if (nav && nav.deviceMemory && nav.deviceMemory <= 2) {
+			caps.lowMemory = true;
+		}
+
+		if (typeof window !== 'undefined' && window.matchMedia) {
+			try {
+				caps.coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+				caps.tvLike = window.matchMedia('(hover: none) and (min-width: 720px)').matches;
+			} catch (ignoreMatch) {}
+		}
+
+		return caps;
+	}
+
 	function detectPlatform(userAgent) {
 		var ua = (userAgent || (typeof navigator !== 'undefined' && navigator.userAgent) || '').toString();
 		var info = {
@@ -1367,6 +1450,9 @@
 		var androidVersion;
 		var compat;
 		var engineVersion;
+		var caps = detectCapabilities();
+
+		info.capabilities = caps;
 
 		compat = LegacyUtils.getIECompatibilityInfo
 			? LegacyUtils.getIECompatibilityInfo(ua)
@@ -1443,6 +1529,17 @@
 			return info;
 		}
 
+		if (caps.tvLike && !caps.touch) {
+			info.platform = 'tv';
+			info.isTV = true;
+			info.suggestedProfile = 'samsung-tv';
+			return info;
+		}
+
+		if (caps.lowMemory && caps.touch) {
+			info.suggestedProfile = 'android-legacy';
+		}
+
 		info.suggestedProfile = 'minimal';
 		return info;
 	}
@@ -1516,6 +1613,7 @@
 
 	window.LegacyPlatform = {
 		detect: detectPlatform,
+		detectCapabilities: detectCapabilities,
 		resolveProfile: resolveProfile,
 		formatLabel: formatLabel,
 		profiles: PROFILE_ORDER
@@ -1542,7 +1640,14 @@
 			dailymotion: true,
 			codecCheck: true,
 			swf: false,
-			flash: false
+			flash: false,
+			cast: false,
+			pip: true
+		},
+		kiosk: {
+			enabled: false,
+			loop: true,
+			hideCursor: true
 		},
 		flash: {
 			swfUrl: 'https://releases.flowplayer.org/swf/flowplayer-3.2.18.swf',
@@ -1606,7 +1711,11 @@
 			settingsPanel: true,
 			logo: null,
 			largeControls: false,
-			touchFriendly: false
+			touchFriendly: false,
+			audioOnly: false,
+			showPiP: true,
+			showCast: false,
+			ariaLive: true
 		}
 	};
 
@@ -1831,7 +1940,7 @@
 		parseExternal: function(json) {
 			var data = json || {};
 			var config = data.config ? LegacyUtils.extend({}, data.config) : {};
-			var keys = ['profile', 'preload', 'controls', 'autoplay', 'volume', 'muted', 'width', 'height', 'techOrder', 'features', 'flash', 'hls', 'youtube', 'dailymotion', 'playlist', 'subtitles', 'memory', 'offline', 'debug', 'ui'];
+			var keys = ['profile', 'preload', 'controls', 'autoplay', 'volume', 'muted', 'width', 'height', 'techOrder', 'features', 'flash', 'hls', 'youtube', 'dailymotion', 'playlist', 'subtitles', 'memory', 'offline', 'debug', 'kiosk', 'ui'];
 			var i;
 			var key;
 
@@ -4036,7 +4145,11 @@
 			qualityTiny: '144p',
 			legacyNoticeDocMode: 'Modo documento IE{mode} demasiado antiguo para este reproductor. Use DOCTYPE HTML5 y modo IE8 estandar (meta X-UA-Compatible IE=8). Detectado: motor IE{mode}.',
 			legacyNoticeNoSwf: 'IE7/8 sin video HTML5. Para YouTube o MP4 active Flash/SWF: ?profile=ie8&swf=1 (requiere Adobe Flash Player). Sin Flash use IE9+ o MP4 via proxy LAN.',
-			legacyNoticeNoFlash: 'IE7/8: ?swf=1 activo pero no se detecto Adobe Flash Player. Instale Flash Player o use IE9+ con MP4.'
+			legacyNoticeNoFlash: 'IE7/8: ?swf=1 activo pero no se detecto Adobe Flash Player. Instale Flash Player o use IE9+ con MP4.',
+			pip: 'Picture-in-Picture',
+			cast: 'Enviar a TV (Cast)',
+			ariaPlaying: 'Reproduciendo',
+			ariaPaused: 'Pausado'
 		},
 		en: {
 			controls: 'Video controls',
@@ -4075,7 +4188,11 @@
 			qualityTiny: '144p',
 			legacyNoticeDocMode: 'Document mode IE{mode} is too old for this player. Use HTML5 DOCTYPE and standard IE8 mode (meta X-UA-Compatible IE=8). Detected: IE{mode} engine.',
 			legacyNoticeNoSwf: 'IE7/8 has no HTML5 video. For YouTube or MP4 enable Flash/SWF: ?profile=ie8&swf=1 (requires Adobe Flash Player). Without Flash use IE9+ or MP4 via LAN proxy.',
-			legacyNoticeNoFlash: 'IE7/8: ?swf=1 is active but Adobe Flash Player was not detected. Install Flash Player or use IE9+ with MP4.'
+			legacyNoticeNoFlash: 'IE7/8: ?swf=1 is active but Adobe Flash Player was not detected. Install Flash Player or use IE9+ with MP4.',
+			pip: 'Picture-in-Picture',
+			cast: 'Cast to TV',
+			ariaPlaying: 'Playing',
+			ariaPaused: 'Paused'
 		}
 	};
 
@@ -4247,6 +4364,18 @@
 			this.btnFullscreen.style.display = 'none';
 		}
 
+		if (ui.showPiP !== false && LegacyUtils.isPictureInPictureSupported && LegacyUtils.isPictureInPictureSupported()) {
+			this.btnPiP = this._createButton('lp-btn-pip', t('pip'), 'pip');
+			this.btnPiP.innerHTML = 'PiP';
+			this.root.appendChild(this.btnPiP);
+		}
+
+		if (ui.showCast && LegacyUtils.isCastAvailable && LegacyUtils.isCastAvailable()) {
+			this.btnCast = this._createButton('lp-btn-cast', t('cast'), 'cast');
+			this.btnCast.innerHTML = 'Cast';
+			this.root.appendChild(this.btnCast);
+		}
+
 		if (ui.showSubtitles !== false) {
 			this.root.appendChild(this.btnSubtitles);
 			this.btnSubtitles.style.display = 'none';
@@ -4255,6 +4384,14 @@
 		}
 
 		this.el.appendChild(this.root);
+
+		if (ui.ariaLive !== false) {
+			this.ariaLive = LegacyUtils.createElement('div', 'lp-aria-live');
+			this.ariaLive.setAttribute('aria-live', 'polite');
+			this.ariaLive.setAttribute('aria-atomic', 'true');
+			this.el.appendChild(this.ariaLive);
+		}
+
 		this._bindControlEvents();
 		this._bindFullscreenEvents();
 		this._updatePlayButton(false);
@@ -4329,6 +4466,18 @@
 			self.toggleFullscreen();
 		});
 
+		if (this.btnPiP) {
+			this._on(this.btnPiP, 'click', function() {
+				self.player.pictureInPicture();
+			});
+		}
+
+		if (this.btnCast) {
+			this._on(this.btnCast, 'click', function() {
+				self.player.cast();
+			});
+		}
+
 		this._on(this.btnSubtitles, 'click', function() {
 			self.cycleTextTrack();
 		});
@@ -4388,13 +4537,24 @@
 		});
 	};
 
+	LegacyUIControls.prototype._announce = function(key) {
+		if (this.ui.ariaLive === false || !this.ariaLive) {
+			return;
+		}
+		this.ariaLive.innerHTML = this._t(key);
+	};
+
 	LegacyUIControls.prototype._updatePlayButton = function(playing) {
 		if (playing) {
 			this.btnPlay.innerHTML = this._t('pause');
 			this.btnPlay.setAttribute('aria-label', this._t('pause'));
+			this.btnPlay.setAttribute('aria-pressed', 'true');
+			this._announce('ariaPlaying');
 		} else {
 			this.btnPlay.innerHTML = this._t('play');
 			this.btnPlay.setAttribute('aria-label', this._t('play'));
+			this.btnPlay.setAttribute('aria-pressed', 'false');
+			this._announce('ariaPaused');
 		}
 	};
 
@@ -4504,6 +4664,12 @@
 		}
 		if (this.ui.showFullscreen !== false) {
 			list.push(this.btnFullscreen);
+		}
+		if (this.btnPiP) {
+			list.push(this.btnPiP);
+		}
+		if (this.btnCast) {
+			list.push(this.btnCast);
 		}
 		if (this.btnSubtitles && this.btnSubtitles.style.display !== 'none') {
 			list.push(this.btnSubtitles);
@@ -4909,7 +5075,7 @@
 	window.LegacyUIRemote = LegacyUIRemote;
 }(window, window.LegacyUtils));
 
-/*! @license Legacy Player v0.9.0 MIT License */
+/*! @license Legacy Player v1.0.0 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
@@ -5215,6 +5381,18 @@
 			platformClass = 'lp-device-' + this.platform.device;
 			this.el.className += ' ' + platformClass;
 		}
+		if (this.config.kiosk && this.config.kiosk.enabled) {
+			this.el.className += ' lp-kiosk';
+			if (this.config.kiosk.loop !== false) {
+				if (!this.config.playlist) {
+					this.config.playlist = {};
+				}
+				this.config.playlist.loop = true;
+			}
+		}
+		if (this.config.ui.audioOnly) {
+			this.el.className += ' lp-audio-only';
+		}
 	};
 
 	LegacyPlayer.prototype._setupLegacyNotice = function() {
@@ -5300,7 +5478,6 @@
 	};
 
 	LegacyPlayer.prototype._ensureTechLoaded = function(sourceType, callback) {
-		var self = this;
 		var url;
 
 		syncTechRegistry();
@@ -5759,6 +5936,50 @@
 		return [{ id: 'auto', label: 'Auto' }];
 	};
 
+	LegacyPlayer.prototype.availableQualities = function() {
+		return this.qualities();
+	};
+
+	LegacyPlayer.prototype.pictureInPicture = function(enable) {
+		var features = this.config.features || {};
+		var container = this.stageEl || this.el;
+
+		if (features.pip === false) {
+			return false;
+		}
+
+		if (arguments.length === 0) {
+			return LegacyUtils.isInPictureInPicture();
+		}
+
+		if (enable === false) {
+			return LegacyUtils.exitPictureInPicture();
+		}
+
+		if (LegacyUtils.requestPictureInPicture(container)) {
+			this._emit('enterpictureinpicture', {});
+			return true;
+		}
+		return false;
+	};
+
+	LegacyPlayer.prototype.cast = function() {
+		var features = this.config.features || {};
+
+		if (!features.cast) {
+			this._emit('castunavailable', { reason: 'disabled' });
+			return false;
+		}
+
+		if (LegacyUtils.isCastAvailable()) {
+			this._emit('castrequest', {});
+			return true;
+		}
+
+		this._emit('castunavailable', { reason: 'unsupported' });
+		return false;
+	};
+
 	LegacyPlayer.prototype.quality = function(value) {
 		if (arguments.length === 0) {
 			return this._quality || 'auto';
@@ -5810,9 +6031,12 @@
 
 	LegacyPlayer.detectSourceType = LegacyUtils.detectSourceType;
 	LegacyPlayer.detectPlatform = LegacyPlatform ? LegacyPlatform.detect : function() { return {}; };
+	LegacyPlayer.detectCapabilities = LegacyPlatform && LegacyPlatform.detectCapabilities
+		? LegacyPlatform.detectCapabilities
+		: function() { return {}; };
 	LegacyPlayer.formatPlatformLabel = LegacyPlatform ? LegacyPlatform.formatLabel : function() { return ''; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '0.9.0';
+	LegacyPlayer.VERSION = '1.0.0';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));

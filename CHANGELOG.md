@@ -2,6 +2,32 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.0.0] — 2026-07-09
+
+### Añadido
+
+- **v1.0.0** — release de producción según plan original
+- `LegacyPlatform.detectCapabilities()` y `LegacyPlayer.detectCapabilities()` — perfil `auto` con UA + features
+- **Picture-in-Picture** parcial: `player.pictureInPicture()`, botón PiP, `features.pip`
+- **Chromecast** parcial: `player.cast()`, eventos `castrequest` / `castunavailable`
+- **Modo kiosk**: `kiosk.enabled`, clase `.lp-kiosk`, loop de playlist
+- **Modo audio-only**: `ui.audioOnly`, clase `.lp-audio-only`
+- **ARIA**: `aria-pressed` en play, región `aria-live`, foco en toolbar
+- `player.availableQualities()` — alias de `qualities()` para YouTube
+- Favicon: `<link rel="icon" href="favicon.ico">` (archivo en raíz del proyecto)
+- [docs/API.md](docs/API.md) — API pública y `registerTech`
+- [docs/VERSION-1.0.0.md](docs/VERSION-1.0.0.md)
+
+### Corregido
+
+- Warning uglify `unused variable self` en `_ensureTechLoaded`
+- `sw.js`: caché `legacy-player-v1.0.0`
+
+### Notas
+
+- Pruebas en Android 4.4+ y Samsung TV físico: pendientes de validación manual
+- DLNA: fuera de alcance web; documentado en API.md
+
 ## [0.9.0] — 2026-07-09
 
 ### Añadido
@@ -280,6 +306,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Demo web, build npm, scripts `npm start`.
 - Reorganización de código legado en `old/`.
 
+[1.0.0]: docs/VERSION-1.0.0.md
 [0.9.0]: docs/VERSION-0.9.0.md
 [0.8.4]: docs/VERSION-0.8.4.md
 [0.7.0]: docs/VERSION-0.7.0.md

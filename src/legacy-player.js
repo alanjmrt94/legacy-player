@@ -1,4 +1,4 @@
-/*! @license Legacy Player v0.9.0 MIT License */
+/*! @license Legacy Player v1.0.0 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
@@ -304,6 +304,18 @@
 			platformClass = 'lp-device-' + this.platform.device;
 			this.el.className += ' ' + platformClass;
 		}
+		if (this.config.kiosk && this.config.kiosk.enabled) {
+			this.el.className += ' lp-kiosk';
+			if (this.config.kiosk.loop !== false) {
+				if (!this.config.playlist) {
+					this.config.playlist = {};
+				}
+				this.config.playlist.loop = true;
+			}
+		}
+		if (this.config.ui.audioOnly) {
+			this.el.className += ' lp-audio-only';
+		}
 	};
 
 	LegacyPlayer.prototype._setupLegacyNotice = function() {
@@ -389,7 +401,6 @@
 	};
 
 	LegacyPlayer.prototype._ensureTechLoaded = function(sourceType, callback) {
-		var self = this;
 		var url;
 
 		syncTechRegistry();
@@ -848,6 +859,50 @@
 		return [{ id: 'auto', label: 'Auto' }];
 	};
 
+	LegacyPlayer.prototype.availableQualities = function() {
+		return this.qualities();
+	};
+
+	LegacyPlayer.prototype.pictureInPicture = function(enable) {
+		var features = this.config.features || {};
+		var container = this.stageEl || this.el;
+
+		if (features.pip === false) {
+			return false;
+		}
+
+		if (arguments.length === 0) {
+			return LegacyUtils.isInPictureInPicture();
+		}
+
+		if (enable === false) {
+			return LegacyUtils.exitPictureInPicture();
+		}
+
+		if (LegacyUtils.requestPictureInPicture(container)) {
+			this._emit('enterpictureinpicture', {});
+			return true;
+		}
+		return false;
+	};
+
+	LegacyPlayer.prototype.cast = function() {
+		var features = this.config.features || {};
+
+		if (!features.cast) {
+			this._emit('castunavailable', { reason: 'disabled' });
+			return false;
+		}
+
+		if (LegacyUtils.isCastAvailable()) {
+			this._emit('castrequest', {});
+			return true;
+		}
+
+		this._emit('castunavailable', { reason: 'unsupported' });
+		return false;
+	};
+
 	LegacyPlayer.prototype.quality = function(value) {
 		if (arguments.length === 0) {
 			return this._quality || 'auto';
@@ -899,9 +954,12 @@
 
 	LegacyPlayer.detectSourceType = LegacyUtils.detectSourceType;
 	LegacyPlayer.detectPlatform = LegacyPlatform ? LegacyPlatform.detect : function() { return {}; };
+	LegacyPlayer.detectCapabilities = LegacyPlatform && LegacyPlatform.detectCapabilities
+		? LegacyPlatform.detectCapabilities
+		: function() { return {}; };
 	LegacyPlayer.formatPlatformLabel = LegacyPlatform ? LegacyPlatform.formatLabel : function() { return ''; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '0.9.0';
+	LegacyPlayer.VERSION = '1.0.0';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));

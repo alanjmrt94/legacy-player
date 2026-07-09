@@ -40,7 +40,11 @@
 			qualityTiny: '144p',
 			legacyNoticeDocMode: 'Modo documento IE{mode} demasiado antiguo para este reproductor. Use DOCTYPE HTML5 y modo IE8 estandar (meta X-UA-Compatible IE=8). Detectado: motor IE{mode}.',
 			legacyNoticeNoSwf: 'IE7/8 sin video HTML5. Para YouTube o MP4 active Flash/SWF: ?profile=ie8&swf=1 (requiere Adobe Flash Player). Sin Flash use IE9+ o MP4 via proxy LAN.',
-			legacyNoticeNoFlash: 'IE7/8: ?swf=1 activo pero no se detecto Adobe Flash Player. Instale Flash Player o use IE9+ con MP4.'
+			legacyNoticeNoFlash: 'IE7/8: ?swf=1 activo pero no se detecto Adobe Flash Player. Instale Flash Player o use IE9+ con MP4.',
+			pip: 'Picture-in-Picture',
+			cast: 'Enviar a TV (Cast)',
+			ariaPlaying: 'Reproduciendo',
+			ariaPaused: 'Pausado'
 		},
 		en: {
 			controls: 'Video controls',
@@ -79,7 +83,11 @@
 			qualityTiny: '144p',
 			legacyNoticeDocMode: 'Document mode IE{mode} is too old for this player. Use HTML5 DOCTYPE and standard IE8 mode (meta X-UA-Compatible IE=8). Detected: IE{mode} engine.',
 			legacyNoticeNoSwf: 'IE7/8 has no HTML5 video. For YouTube or MP4 enable Flash/SWF: ?profile=ie8&swf=1 (requires Adobe Flash Player). Without Flash use IE9+ or MP4 via LAN proxy.',
-			legacyNoticeNoFlash: 'IE7/8: ?swf=1 is active but Adobe Flash Player was not detected. Install Flash Player or use IE9+ with MP4.'
+			legacyNoticeNoFlash: 'IE7/8: ?swf=1 is active but Adobe Flash Player was not detected. Install Flash Player or use IE9+ with MP4.',
+			pip: 'Picture-in-Picture',
+			cast: 'Cast to TV',
+			ariaPlaying: 'Playing',
+			ariaPaused: 'Paused'
 		}
 	};
 

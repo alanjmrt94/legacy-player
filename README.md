@@ -2,7 +2,7 @@
 
 Reproductor de video web para navegadores y dispositivos antiguos: **Internet Explorer 8+**, Android 4/5 y Samsung Smart TV (Orsay / Tizen).
 
-**Versión actual:** 0.9.0 — ver [CHANGELOG.md](CHANGELOG.md)
+**Versión actual:** 1.0.0 — ver [CHANGELOG.md](CHANGELOG.md)
 
 ## Objetivo
 
@@ -138,9 +138,15 @@ scripts/       Build y utilidades
 - **IE Ability (Edge):** emula UA IE7/8 pero el motor puede reproducir MP4; YouTube/Vimeo no en esos modos
 - **Samsung Orsay:** priorizar MP4 HTTP en red local — ver [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md)
 
+## Favicon
+
+Coloque `favicon.ico` en la **raíz del repositorio** (junto a `index.html`). La demo ya incluye `<link rel="icon" href="favicon.ico">`.
+
 ## Documentación
 
 - [CHANGELOG.md](CHANGELOG.md) — historial de cambios
+- [docs/VERSION-1.0.0.md](docs/VERSION-1.0.0.md) — release v1.0.0
+- [docs/API.md](docs/API.md) — API pública, plugins (`registerTech`), calidad YouTube
 - [docs/VERSION-0.9.0.md](docs/VERSION-0.9.0.md) — i18n legacy, calidad YouTube, XDR, CI (v0.9.0)
 - [docs/VERSION-0.8.4.md](docs/VERSION-0.8.4.md) — YouTube SWF IE8, controles legacy (v0.8.4)
 - [docs/CI.md](docs/CI.md) — pipeline GitLab, BrowserStack, Sauce Labs

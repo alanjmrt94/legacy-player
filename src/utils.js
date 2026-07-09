@@ -197,6 +197,48 @@
 		return !!LegacyUtils.getFullscreenElement();
 	};
 
+	LegacyUtils.isPictureInPictureSupported = function() {
+		var video = document.createElement('video');
+		return !!(document.pictureInPictureEnabled && video.requestPictureInPicture);
+	};
+
+	LegacyUtils.isInPictureInPicture = function() {
+		return !!document.pictureInPictureElement;
+	};
+
+	LegacyUtils.requestPictureInPicture = function(container) {
+		var video;
+		var root = container || document;
+		var req;
+
+		if (!LegacyUtils.isPictureInPictureSupported()) {
+			return false;
+		}
+
+		video = root.querySelector ? root.querySelector('video') : null;
+		if (!video) {
+			return false;
+		}
+
+		req = video.requestPictureInPicture();
+		if (req && typeof req['catch'] === 'function') {
+			req['catch'](function() {});
+		}
+		return true;
+	};
+
+	LegacyUtils.exitPictureInPicture = function() {
+		if (document.exitPictureInPicture) {
+			document.exitPictureInPicture();
+			return true;
+		}
+		return false;
+	};
+
+	LegacyUtils.isCastAvailable = function() {
+		return !!(window.chrome && window.chrome.cast && window.chrome.cast.isAvailable);
+	};
+
 	LegacyUtils.requestFullscreen = function(el) {
 		var video;
 		var fn;

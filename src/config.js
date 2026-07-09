@@ -18,7 +18,14 @@
 			dailymotion: true,
 			codecCheck: true,
 			swf: false,
-			flash: false
+			flash: false,
+			cast: false,
+			pip: true
+		},
+		kiosk: {
+			enabled: false,
+			loop: true,
+			hideCursor: true
 		},
 		flash: {
 			swfUrl: 'https://releases.flowplayer.org/swf/flowplayer-3.2.18.swf',
@@ -82,7 +89,11 @@
 			settingsPanel: true,
 			logo: null,
 			largeControls: false,
-			touchFriendly: false
+			touchFriendly: false,
+			audioOnly: false,
+			showPiP: true,
+			showCast: false,
+			ariaLive: true
 		}
 	};
 
@@ -307,7 +318,7 @@
 		parseExternal: function(json) {
 			var data = json || {};
 			var config = data.config ? LegacyUtils.extend({}, data.config) : {};
-			var keys = ['profile', 'preload', 'controls', 'autoplay', 'volume', 'muted', 'width', 'height', 'techOrder', 'features', 'flash', 'hls', 'youtube', 'dailymotion', 'playlist', 'subtitles', 'memory', 'offline', 'debug', 'ui'];
+			var keys = ['profile', 'preload', 'controls', 'autoplay', 'volume', 'muted', 'width', 'height', 'techOrder', 'features', 'flash', 'hls', 'youtube', 'dailymotion', 'playlist', 'subtitles', 'memory', 'offline', 'debug', 'kiosk', 'ui'];
 			var i;
 			var key;
 

@@ -33,6 +33,47 @@
 		return null;
 	}
 
+	function detectCapabilities() {
+		var caps = {
+			touch: false,
+			html5Video: false,
+			hlsNative: false,
+			coarsePointer: false,
+			tvLike: false,
+			lowMemory: false
+		};
+		var video;
+		var nav = typeof navigator !== 'undefined' ? navigator : null;
+
+		if (typeof window !== 'undefined' && ('ontouchstart' in window || (nav && nav.maxTouchPoints > 0))) {
+			caps.touch = true;
+		}
+
+		if (LegacyUtils.supportsHtml5Video) {
+			caps.html5Video = LegacyUtils.supportsHtml5Video();
+		}
+
+		if (caps.html5Video && typeof document !== 'undefined') {
+			video = document.createElement('video');
+			if (video.canPlayType && video.canPlayType('application/vnd.apple.mpegurl') !== '') {
+				caps.hlsNative = true;
+			}
+		}
+
+		if (nav && nav.deviceMemory && nav.deviceMemory <= 2) {
+			caps.lowMemory = true;
+		}
+
+		if (typeof window !== 'undefined' && window.matchMedia) {
+			try {
+				caps.coarsePointer = window.matchMedia('(pointer: coarse)').matches;
+				caps.tvLike = window.matchMedia('(hover: none) and (min-width: 720px)').matches;
+			} catch (ignoreMatch) {}
+		}
+
+		return caps;
+	}
+
 	function detectPlatform(userAgent) {
 		var ua = (userAgent || (typeof navigator !== 'undefined' && navigator.userAgent) || '').toString();
 		var info = {
@@ -50,6 +91,9 @@
 		var androidVersion;
 		var compat;
 		var engineVersion;
+		var caps = detectCapabilities();
+
+		info.capabilities = caps;
 
 		compat = LegacyUtils.getIECompatibilityInfo
 			? LegacyUtils.getIECompatibilityInfo(ua)
@@ -126,6 +170,17 @@
 			return info;
 		}
 
+		if (caps.tvLike && !caps.touch) {
+			info.platform = 'tv';
+			info.isTV = true;
+			info.suggestedProfile = 'samsung-tv';
+			return info;
+		}
+
+		if (caps.lowMemory && caps.touch) {
+			info.suggestedProfile = 'android-legacy';
+		}
+
 		info.suggestedProfile = 'minimal';
 		return info;
 	}
@@ -199,6 +254,7 @@
 
 	window.LegacyPlatform = {
 		detect: detectPlatform,
+		detectCapabilities: detectCapabilities,
 		resolveProfile: resolveProfile,
 		formatLabel: formatLabel,
 		profiles: PROFILE_ORDER

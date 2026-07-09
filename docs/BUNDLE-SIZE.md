@@ -7,12 +7,12 @@ npm run build:all
 npm run size
 ```
 
-## Bundles (v0.9.0)
+## Bundles (v1.0.0)
 
 | Archivo | Bytes (min) | gzip |
 |---------|------------:|-----:|
-| `dist/legacy-player.min.js` | 94 460 | **22 609** |
-| `dist/legacy-player.minimal.min.js` | 47 087 | **13 378** |
+| `dist/legacy-player.min.js` | 98 248 | **23 743** |
+| `dist/legacy-player.minimal.min.js` | 49 643 | **14 076** |
 | `src/css/legacy-player.css` | 8 640 | ~2 400 |
 
 El bundle **minimal** pesa ~**39 %** menos gzipped que el full (solo `native` + núcleo).
@@ -35,8 +35,8 @@ Medición de referencia (julio 2026, unpkg `video.js@6.13.0`):
 | Componente | Bytes (min) | gzip | Notas |
 |----------|------------:|-----:|-------|
 | **Video.js 6.13** (`video.min.js`) | 206 149 | **54 469** | Solo núcleo Video.js |
-| **Legacy Player full** | 94 460 | **22 609** | Todas las techs + UI + i18n |
-| **Legacy Player minimal** | 47 087 | **13 378** | Solo native + núcleo |
+| **Legacy Player full** | 98 248 | **23 743** | Todas las techs + UI + i18n |
+| **Legacy Player minimal** | 49 643 | **14 076** | Solo native + núcleo |
 
 ### Prototipo `player2/` (histórico, eliminado v0.9.0)
 
@@ -56,7 +56,7 @@ Legacy Player evita jQuery y carga polyfills **solo** en perfiles IE8/Orsay.
 
 | Comparación | Legacy Player full | Video.js 6 solo |
 |-------------|-------------------:|----------------:|
-| gzip | 22 609 B | 54 469 B |
+| gzip | 23 743 B | 54 469 B |
 | **Legacy es ~2,4× más liviano** que Video.js core | | |
 
 Con UI propia, techs YouTube/Vimeo/Dailymotion/HLS y i18n incluidos, el bundle full sigue siendo **menor** que Video.js aislado.

@@ -115,6 +115,18 @@
 			this.btnFullscreen.style.display = 'none';
 		}
 
+		if (ui.showPiP !== false && LegacyUtils.isPictureInPictureSupported && LegacyUtils.isPictureInPictureSupported()) {
+			this.btnPiP = this._createButton('lp-btn-pip', t('pip'), 'pip');
+			this.btnPiP.innerHTML = 'PiP';
+			this.root.appendChild(this.btnPiP);
+		}
+
+		if (ui.showCast && LegacyUtils.isCastAvailable && LegacyUtils.isCastAvailable()) {
+			this.btnCast = this._createButton('lp-btn-cast', t('cast'), 'cast');
+			this.btnCast.innerHTML = 'Cast';
+			this.root.appendChild(this.btnCast);
+		}
+
 		if (ui.showSubtitles !== false) {
 			this.root.appendChild(this.btnSubtitles);
 			this.btnSubtitles.style.display = 'none';
@@ -123,6 +135,14 @@
 		}
 
 		this.el.appendChild(this.root);
+
+		if (ui.ariaLive !== false) {
+			this.ariaLive = LegacyUtils.createElement('div', 'lp-aria-live');
+			this.ariaLive.setAttribute('aria-live', 'polite');
+			this.ariaLive.setAttribute('aria-atomic', 'true');
+			this.el.appendChild(this.ariaLive);
+		}
+
 		this._bindControlEvents();
 		this._bindFullscreenEvents();
 		this._updatePlayButton(false);
@@ -197,6 +217,18 @@
 			self.toggleFullscreen();
 		});
 
+		if (this.btnPiP) {
+			this._on(this.btnPiP, 'click', function() {
+				self.player.pictureInPicture();
+			});
+		}
+
+		if (this.btnCast) {
+			this._on(this.btnCast, 'click', function() {
+				self.player.cast();
+			});
+		}
+
 		this._on(this.btnSubtitles, 'click', function() {
 			self.cycleTextTrack();
 		});
@@ -256,13 +288,24 @@
 		});
 	};
 
+	LegacyUIControls.prototype._announce = function(key) {
+		if (this.ui.ariaLive === false || !this.ariaLive) {
+			return;
+		}
+		this.ariaLive.innerHTML = this._t(key);
+	};
+
 	LegacyUIControls.prototype._updatePlayButton = function(playing) {
 		if (playing) {
 			this.btnPlay.innerHTML = this._t('pause');
 			this.btnPlay.setAttribute('aria-label', this._t('pause'));
+			this.btnPlay.setAttribute('aria-pressed', 'true');
+			this._announce('ariaPlaying');
 		} else {
 			this.btnPlay.innerHTML = this._t('play');
 			this.btnPlay.setAttribute('aria-label', this._t('play'));
+			this.btnPlay.setAttribute('aria-pressed', 'false');
+			this._announce('ariaPaused');
 		}
 	};
 
@@ -372,6 +415,12 @@
 		}
 		if (this.ui.showFullscreen !== false) {
 			list.push(this.btnFullscreen);
+		}
+		if (this.btnPiP) {
+			list.push(this.btnPiP);
+		}
+		if (this.btnCast) {
+			list.push(this.btnCast);
 		}
 		if (this.btnSubtitles && this.btnSubtitles.style.display !== 'none') {
 			list.push(this.btnSubtitles);
