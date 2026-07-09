@@ -2,6 +2,21 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.8.0] — 2026-07-08
+
+### Añadido
+
+- Toggle **`features.swf`** / `features.flash` para YouTube SWF y MP4 Flash en IE ≤ 8
+- Detección **`LegacyUtils.getIEVersion()`**, `isIE8OrBelow()`, `shouldUseYoutubeCompat()`
+- Banner **`.lp-legacy-notice`** cuando IE ≤ 8 sin HTML5 ni Flash (`ui.legacyNotice`)
+- Ajuste dinámico de `techOrder` en perfil `ie8` según versión IE (`applyLegacyIEProfileTuning`)
+
+### Corregido
+
+- Perfil `ie8` en IE9–11 ya no fuerza `youtube-compat` (SWF); usa iframe API y `native` para MP4
+- Polyfills IE8: tier ES5 separado de scripts YouTube SWF
+- Aviso legacy no se muestra si `supportsHtml5Video()` (p. ej. IE Ability con MP4 funcional)
+
 ## [0.7.0] — 2026-06-12
 
 ### Añadido

@@ -18,20 +18,23 @@
 	var LegacyPolyfills = {};
 
 	LegacyPolyfills.needsCompatYoutube = function(config) {
-		return config && config.profile === 'ie8' && LegacyUtils.isLegacyIE();
+		return LegacyUtils.shouldUseYoutubeCompat(config);
 	};
 
 	LegacyPolyfills.needsFlashSupport = function(config) {
-		return config && config.features && config.features.flash && LegacyUtils.isLegacyIE();
+		return LegacyUtils.isSwfEnabled(config) && LegacyUtils.isIE8OrBelow();
 	};
 
 	LegacyPolyfills.loadIfNeeded = function(config, callback) {
 		var scripts = [];
 
-		if (LegacyPolyfills.needsCompatYoutube(config)) {
-			scripts = scripts.concat(IE8_POLYFILLS, IE8_YOUTUBE);
-		} else if (LegacyPolyfills.needsFlashSupport(config)) {
+		if (LegacyUtils.isIE8OrBelow()) {
 			scripts = scripts.concat(IE8_POLYFILLS);
+		}
+
+		if (LegacyPolyfills.needsCompatYoutube(config)) {
+			scripts = scripts.concat(IE8_YOUTUBE);
+		} else if (LegacyPolyfills.needsFlashSupport(config)) {
 			scripts.push('https://cdnjs.cloudflare.com/ajax/libs/swfobject/2.2/swfobject.min.js');
 		}
 

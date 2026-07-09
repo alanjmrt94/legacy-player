@@ -1,4 +1,4 @@
-/*! @license Legacy Player v0.7.0 MIT License */
+/*! @license Legacy Player v0.8.0 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
@@ -45,6 +45,7 @@
 		this.remote = null;
 		this.logoEl = null;
 		this.stageEl = null;
+		this.noticeEl = null;
 		this.ready = false;
 		this._readyQueue = [];
 		this._activeSourceType = null;
@@ -60,6 +61,7 @@
 		}
 
 		this._applyThemeClasses();
+		this._setupLegacyNotice();
 		this._setupLogo();
 		this._setupStage();
 
@@ -248,6 +250,26 @@
 		}
 	};
 
+	LegacyPlayer.prototype._setupLegacyNotice = function() {
+		var notice;
+		var ui = this.config.ui || {};
+
+		if (ui.legacyNotice === false) {
+			return;
+		}
+
+		notice = LegacyUtils.getLegacyPlaybackNotice(this.config);
+		if (!notice) {
+			return;
+		}
+
+		this.noticeEl = LegacyUtils.createElement('div', 'lp-legacy-notice');
+		this.noticeEl.setAttribute('role', 'alert');
+		this.noticeEl.innerHTML = notice;
+		this.el.insertBefore(this.noticeEl, this.el.firstChild);
+		this.el.className += (this.el.className ? ' ' : '') + 'lp-has-legacy-notice';
+	};
+
 	LegacyPlayer.prototype._setupLogo = function() {
 		var logo = this.config.ui && this.config.ui.logo;
 		var img;
@@ -291,7 +313,8 @@
 	LegacyPlayer.prototype._resolveYoutubeTech = function() {
 		var Compat = window.LegacyYouTubeCompatTech;
 		var Normal = window.LegacyYouTubeTech;
-		if (this.config.profile === 'ie8' && Compat && Compat.isSupported()) {
+
+		if (LegacyUtils.shouldUseYoutubeCompat(this.config) && Compat && Compat.isSupported()) {
 			return Compat;
 		}
 		return Normal;
@@ -351,6 +374,9 @@
 			return false;
 		}
 		if (name === 'dailymotion' && features.dailymotion === false) {
+			return false;
+		}
+		if (name === 'flash' && !LegacyUtils.isSwfEnabled(this.config)) {
 			return false;
 		}
 		if (name === 'flash' && features.flash === false) {
@@ -476,7 +502,17 @@
 		}
 
 		if (!Tech) {
-			this._emit('error', { message: 'No hay tech compatible para esta fuente.' });
+			if (LegacyUtils.isIE8OrBelow() && !LegacyUtils.isSwfEnabled(this.config)) {
+				this._emit('error', {
+					message: 'IE7/8 sin Flash: active features.swf (o ?swf=1) para YouTube/MP4, o use IE9+ con MP4.'
+				});
+			} else if (LegacyUtils.isIE8OrBelow() && !LegacyUtils.supportsHtml5Video()) {
+				this._emit('error', {
+					message: 'IE7/8 requiere Adobe Flash (features.swf) para reproducir video.'
+				});
+			} else {
+				this._emit('error', { message: 'No hay tech compatible para esta fuente.' });
+			}
 			return this;
 		}
 
@@ -777,7 +813,7 @@
 	LegacyPlayer.detectSourceType = LegacyUtils.detectSourceType;
 	LegacyPlayer.detectPlatform = LegacyPlatform ? LegacyPlatform.detect : function() { return {}; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '0.7.0';
+	LegacyPlayer.VERSION = '0.8.0';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));

@@ -380,3 +380,22 @@
 	font-size: 12px;
 	border-radius: 3px;
 }
+
+.legacy-player .lp-legacy-notice {
+	background: #5c3d00;
+	border: 1px solid #c9a227;
+	color: #fff8e6;
+	font-size: 13px;
+	line-height: 1.45;
+	margin: 0 0 8px;
+	padding: 10px 12px;
+}
+
+.legacy-player.lp-theme-tv .lp-legacy-notice {
+	font-size: 15px;
+	padding: 12px 14px;
+}
+
+.legacy-player.lp-has-legacy-notice .lp-stage {
+	min-height: 120px;
+}

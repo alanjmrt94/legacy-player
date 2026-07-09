@@ -17,6 +17,7 @@
 			vimeo: true,
 			dailymotion: true,
 			codecCheck: true,
+			swf: false,
 			flash: false
 		},
 		flash: {
@@ -129,12 +130,14 @@
 		},
 		ie8: {
 			preload: 'metadata',
-			techOrder: ['youtube', 'flash', 'native'],
+			techOrder: ['native', 'youtube', 'flash'],
 			features: {
 				hls: false,
 				vimeo: false,
+				dailymotion: false,
 				codecCheck: false,
-				flash: true
+				swf: false,
+				flash: false
 			},
 			flash: {
 				swfUrl: 'https://releases.flowplayer.org/swf/flowplayer-3.2.18.swf'
@@ -147,7 +150,8 @@
 				theme: 'default',
 				customControls: true,
 				showFullscreen: false,
-				largeControls: true
+				largeControls: true,
+				legacyNotice: true
 			}
 		},
 		'samsung-orsay': {
@@ -255,6 +259,32 @@
 		}
 	};
 
+	function applyLegacyIEProfileTuning(config) {
+		var ieVersion;
+		var swfOn;
+
+		if (!config || config.profile !== 'ie8') {
+			return;
+		}
+
+		ieVersion = LegacyUtils.getIEVersion();
+		swfOn = LegacyUtils.isSwfEnabled(config);
+
+		if (ieVersion === null || ieVersion > 8) {
+			config.techOrder = ['native', 'youtube', 'flash'];
+			return;
+		}
+
+		if (swfOn) {
+			config.techOrder = ['youtube', 'flash', 'native'];
+			config.features = LegacyUtils.extend({}, config.features);
+			config.features.flash = true;
+			config.features.swf = true;
+		} else {
+			config.techOrder = ['native', 'youtube'];
+		}
+	}
+
 	window.LegacyConfig = {
 		/**
 		 * Convierte un JSON externo en opciones de bootstrap.
@@ -302,6 +332,8 @@
 			config = LegacyUtils.extend(config, profileConfig);
 			config = LegacyUtils.extend(config, userConfig || {});
 			config.profile = resolvedProfile;
+
+			applyLegacyIEProfileTuning(config);
 
 			return config;
 		},

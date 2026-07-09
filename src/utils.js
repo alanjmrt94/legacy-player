@@ -347,13 +347,109 @@
 		return minutes + ':' + (secs < 10 ? '0' : '') + secs;
 	};
 
-	LegacyUtils.isLegacyIE = function() {
-		var ua = navigator.userAgent || '';
-		var match = ua.match(/MSIE (\d+)/);
+	LegacyUtils.getIEVersion = function(userAgent) {
+		var ua = (userAgent || (typeof navigator !== 'undefined' && navigator.userAgent) || '').toString();
+		var match = ua.match(/MSIE\s+([\d.]+)/i);
+
 		if (match && match[1]) {
-			return parseInt(match[1], 10) <= 8;
+			return parseInt(match[1], 10);
 		}
-		return ua.indexOf('Trident/') !== -1 && ua.indexOf('rv:11') === -1;
+		if (/Trident\/[\d.]+/.test(ua)) {
+			match = ua.match(/rv:([\d.]+)/i);
+			if (match && match[1]) {
+				return parseInt(match[1], 10);
+			}
+		}
+		return null;
+	};
+
+	LegacyUtils.isIE8OrBelow = function(userAgent) {
+		var version = LegacyUtils.getIEVersion(userAgent);
+		return version !== null && version <= 8;
+	};
+
+	LegacyUtils.isLegacyIE = function() {
+		var version = LegacyUtils.getIEVersion();
+		if (version !== null) {
+			return version <= 8 || (version >= 9 && version <= 10);
+		}
+		return false;
+	};
+
+	LegacyUtils.isSwfEnabled = function(config) {
+		var features = (config && config.features) || {};
+
+		if (features.swf === false) {
+			return false;
+		}
+		if (features.flash === false) {
+			return false;
+		}
+		return true;
+	};
+
+	LegacyUtils.shouldUseYoutubeCompat = function(config) {
+		if (!LegacyUtils.isSwfEnabled(config)) {
+			return false;
+		}
+		if (!LegacyUtils.isIE8OrBelow()) {
+			return false;
+		}
+		return true;
+	};
+
+	LegacyUtils.supportsHtml5Video = function() {
+		var video;
+
+		if (typeof document === 'undefined' || !document.createElement) {
+			return false;
+		}
+		try {
+			video = document.createElement('video');
+			return !!(video && video.canPlayType && video.canPlayType('video/mp4'));
+		} catch (e) {
+			return false;
+		}
+	};
+
+	/**
+	 * Mensaje de aviso para IE7/8 sin capacidad de reproducción (sin Flash/SWF).
+	 * Retorna null si no aplica o si el entorno puede reproducir.
+	 */
+	LegacyUtils.getLegacyPlaybackNotice = function(config, userAgent) {
+		var swfOn;
+		var hasFlash;
+
+		if (!LegacyUtils.isIE8OrBelow(userAgent)) {
+			return null;
+		}
+
+		/* IE Ability emula UA IE7/8 pero el motor puede tener <video> (MP4 funciona). */
+		if (LegacyUtils.supportsHtml5Video()) {
+			return null;
+		}
+
+		swfOn = LegacyUtils.isSwfEnabled(config);
+		hasFlash = LegacyUtils.hasFlashPlugin();
+
+		if (swfOn && hasFlash) {
+			return null;
+		}
+
+		if (!swfOn) {
+			return 'IE7/8 sin Flash/SWF: estos navegadores no tienen video HTML5. Sin Flash no hay forma real de reproducir video (ni YouTube ni MP4). Es una limitacion del navegador, no del player. Active features.swf (?swf=1) o use IE9+.';
+		}
+
+		return 'IE7/8: features.swf activo pero no se detecto Adobe Flash Player. Instale Flash o use IE9+ con MP4.';
+	};
+
+	LegacyUtils.shouldShowLegacyNotice = function(config) {
+		var ui = (config && config.ui) || {};
+
+		if (ui.legacyNotice === false) {
+			return false;
+		}
+		return LegacyUtils.getLegacyPlaybackNotice(config) !== null;
 	};
 
 	LegacyUtils.hasFlashPlugin = function() {
