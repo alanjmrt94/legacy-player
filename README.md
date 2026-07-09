@@ -2,7 +2,7 @@
 
 Reproductor de video web para navegadores y dispositivos antiguos: **Internet Explorer 8+**, Android 4/5 y Samsung Smart TV (Orsay / Tizen).
 
-**Versión actual:** 0.8.4 — ver [CHANGELOG.md](CHANGELOG.md)
+**Versión actual:** 0.9.0 — ver [CHANGELOG.md](CHANGELOG.md)
 
 ## Objetivo
 
@@ -125,6 +125,8 @@ scripts/       Build y utilidades
 | `npm run build` | Genera `dist/legacy-player.js` y bundles |
 | `npm run test:legacy` | Tests unitarios (Node) |
 | `npm run test:browser` | Tests QUnit + Playwright |
+| `npm run test:browserstack` | Testem en BrowserStack (requiere credenciales CI) |
+| `npm run test:sauce` | Testem en Sauce Labs (requiere credenciales CI) |
 | `npm test` | Todos los tests |
 | `npm run size` | Tamaño de bundles — [docs/BUNDLE-SIZE.md](docs/BUNDLE-SIZE.md) |
 | `npm run vendor:polyfills` | Descarga polyfills a `src/polyfills/vendor/` |
@@ -139,7 +141,10 @@ scripts/       Build y utilidades
 ## Documentación
 
 - [CHANGELOG.md](CHANGELOG.md) — historial de cambios
-- [docs/VERSION-0.8.4.md](docs/VERSION-0.8.4.md) — YouTube SWF IE8, controles legacy y diagnóstico (v0.8.4)
+- [docs/VERSION-0.9.0.md](docs/VERSION-0.9.0.md) — i18n legacy, calidad YouTube, XDR, CI (v0.9.0)
+- [docs/VERSION-0.8.4.md](docs/VERSION-0.8.4.md) — YouTube SWF IE8, controles legacy (v0.8.4)
+- [docs/CI.md](docs/CI.md) — pipeline GitLab, BrowserStack, Sauce Labs
+- [docs/DEPRECATED.md](docs/DEPRECATED.md) — fin de `player2/` (Video.js)
 - [docs/POLYFILLS-AUDIT.md](docs/POLYFILLS-AUDIT.md) — polyfills IE8 / Orsay (Fase A)
 - [docs/DEVICE-PROFILES.md](docs/DEVICE-PROFILES.md) — perfiles por dispositivo
 - [docs/TRANSCODING.md](docs/TRANSCODING.md) — H.264 para dispositivos antiguos

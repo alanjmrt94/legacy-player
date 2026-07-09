@@ -1,4 +1,4 @@
-/*! @license Legacy Player v0.8.4 MIT License */
+/*! @license Legacy Player v0.9.0 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
@@ -314,7 +314,7 @@
 			return;
 		}
 
-		notice = LegacyUtils.getLegacyPlaybackNotice(this.config);
+		notice = LegacyUtils.getLegacyPlaybackNotice(this.config, null, this.config.ui && this.config.ui.lang);
 		if (!notice) {
 			return;
 		}
@@ -630,7 +630,7 @@
 	};
 
 	LegacyPlayer.prototype._proxyTechEvents = function() {
-		var events = ['play', 'pause', 'ended', 'timeupdate', 'durationchange', 'volumechange', 'error', 'canplay', 'src', 'formatunsupported', 'texttrackchange'];
+		var events = ['play', 'pause', 'ended', 'timeupdate', 'durationchange', 'volumechange', 'error', 'canplay', 'src', 'formatunsupported', 'texttrackchange', 'qualitychange'];
 		var i;
 		var type;
 		var self = this;
@@ -646,6 +646,9 @@
 			type = events[i];
 			listener = (function(eventType) {
 				return function(event) {
+					if (eventType === 'qualitychange' && event && event.quality) {
+						self._quality = event.quality;
+					}
 					self._emit(eventType, event);
 				};
 			}(type));
@@ -898,7 +901,7 @@
 	LegacyPlayer.detectPlatform = LegacyPlatform ? LegacyPlatform.detect : function() { return {}; };
 	LegacyPlayer.formatPlatformLabel = LegacyPlatform ? LegacyPlatform.formatLabel : function() { return ''; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '0.8.4';
+	LegacyPlayer.VERSION = '0.9.0';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));

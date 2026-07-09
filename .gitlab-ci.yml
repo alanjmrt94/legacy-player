@@ -1,0 +1,66 @@
+# GitLab CI — Legacy Player
+# BrowserStack/Sauce Labs: definir variables en CI/CD Settings (ver docs/CI.md)
+
+stages:
+  - test
+  - browser
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  PLAYWRIGHT_BROWSERS_PATH: "$CI_PROJECT_DIR/.cache/ms-playwright"
+
+cache:
+  key:
+    files:
+      - package-lock.json
+  paths:
+    - .npm/
+    - node_modules/
+    - .cache/ms-playwright/
+
+default:
+  image: node:20-bookworm
+  before_script:
+    - npm ci
+
+test:unit:
+  stage: test
+  script:
+    - npm run test:legacy
+    - npm run build:all
+    - npm run size
+
+test:browser:playwright:
+  stage: browser
+  needs:
+    - test:unit
+  script:
+    - npx playwright install chromium --with-deps
+    - npm run test:browser
+
+test:browser:testem:
+  stage: browser
+  needs:
+    - test:unit
+  script:
+    - npm run test:browser:testem
+
+test:browserstack:
+  stage: browser
+  needs:
+    - test:unit
+  rules:
+    - if: $BROWSERSTACK_USERNAME && $BROWSERSTACK_ACCESS_KEY
+  script:
+    - npm run test:browserstack
+  allow_failure: true
+
+test:sauce:
+  stage: browser
+  needs:
+    - test:unit
+  rules:
+    - if: $SAUCE_USERNAME && $SAUCE_ACCESS_KEY
+  script:
+    - npm run test:sauce
+  allow_failure: true

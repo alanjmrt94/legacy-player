@@ -2,6 +2,29 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [0.9.0] — 2026-07-09
+
+### Añadido
+
+- **i18n del aviso `.lp-legacy-notice`** — claves ES/EN en `LegacyI18n`; `getLegacyPlaybackNotice(config, ua, lang)`
+- **Calidad YouTube en panel** — `YouTubeTech.getQualities()` / `setQuality()`; etiquetas i18n (`qualityHd720`, etc.)
+- **`LegacyUtils.isCrossOriginUrl()`** y **`XDomainRequest`** en `loadJson` para config JSON cross-domain en IE8
+- **CI GitLab** — `.gitlab-ci.yml` (unit, Playwright, Testem, BrowserStack, Sauce Labs)
+- [docs/VERSION-0.9.0.md](docs/VERSION-0.9.0.md), [docs/CI.md](docs/CI.md), [docs/DEPRECATED.md](docs/DEPRECATED.md)
+- Scripts `npm run test:browserstack`, `npm run test:sauce`
+
+### Cambiado
+
+- [docs/TRANSCODING.md](docs/TRANSCODING.md) — guía ampliada (FFmpeg, HLS, proxy nginx/Node, flujo producción)
+- [docs/BUNDLE-SIZE.md](docs/BUNDLE-SIZE.md) — medición v0.9.0 y comparativa gzip vs Video.js 6.13
+- Panel de ajustes: selector de calidad visible solo si hay más de una opción
+- `player2/` (Video.js) **deprecado y eliminado** — ver [DEPRECATED.md](docs/DEPRECATED.md)
+- `sw.js`: caché `legacy-player-v0.9.0`
+
+### Tests
+
+- 82 tests en `test/legacy-utils-node-test.js` (`isCrossOriginUrl`, i18n aviso EN, `formatNotice`)
+
 ## [0.8.4] — 2026-07-09
 
 ### Añadido
@@ -257,6 +280,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Demo web, build npm, scripts `npm start`.
 - Reorganización de código legado en `old/`.
 
+[0.9.0]: docs/VERSION-0.9.0.md
 [0.8.4]: docs/VERSION-0.8.4.md
 [0.7.0]: docs/VERSION-0.7.0.md
 [0.6.0]: docs/VERSION-0.6.0.md

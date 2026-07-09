@@ -22,7 +22,10 @@
 		this._videoId = '';
 		this._pendingVideoId = null;
 		this._timeUpdateTimer = null;
+		this._quality = 'auto';
 	}
+
+	var YT_QUALITY_ORDER = ['hd2160', 'hd1440', 'hd1080', 'hd720', 'large', 'medium', 'small', 'tiny'];
 
 	YouTubeTech.isSupported = function() {
 		return typeof document.createElement !== 'undefined';
@@ -93,12 +96,16 @@
 					}
 					self._emit('ready', event);
 					self._emit('canplay', event);
+					self._emitQualityChange();
 					if (callback) {
 						callback(null, self);
 					}
 				},
 				onStateChange: function(event) {
 					self._onStateChange(event);
+				},
+				onPlaybackQualityChange: function(event) {
+					self._onQualityChange(event);
 				},
 				onError: function(event) {
 					self._emit('error', event);
@@ -124,7 +131,98 @@
 			this._emit('ended', event);
 		} else if (state === YT_STATE.CUED || state === YT_STATE.UNSTARTED) {
 			this._emit('canplay', event);
+			this._emitQualityChange();
 		}
+	};
+
+	YouTubeTech.prototype._onQualityChange = function(event) {
+		var quality;
+
+		if (this.ytPlayer && this.ytPlayer.getPlaybackQuality) {
+			quality = this.ytPlayer.getPlaybackQuality();
+			if (quality) {
+				this._quality = quality;
+			}
+		}
+		this._emit('qualitychange', { quality: this._quality, event: event });
+	};
+
+	YouTubeTech.prototype._emitQualityChange = function() {
+		var quality = this._quality || 'auto';
+
+		if (this.ytPlayer && this.ytPlayer.getPlaybackQuality) {
+			quality = this.ytPlayer.getPlaybackQuality() || quality;
+			this._quality = quality;
+		}
+		this._emit('qualitychange', { quality: quality });
+	};
+
+	YouTubeTech.prototype._qualityLabel = function(level) {
+		var lang = (this.config.ui && this.config.ui.lang) || 'es';
+
+		if (level === 'auto' || level === 'default') {
+			if (window.LegacyI18n) {
+				return LegacyI18n.t('qualityAuto', lang);
+			}
+			return 'Auto';
+		}
+
+		if (window.LegacyI18n && LegacyI18n.youtubeQualityLabel) {
+			return LegacyI18n.youtubeQualityLabel(level, lang);
+		}
+		return level;
+	};
+
+	YouTubeTech.prototype.getQualities = function() {
+		var levels = [];
+		var available = [];
+		var i;
+		var level;
+		var result = [{ id: 'auto', label: this._qualityLabel('auto') }];
+
+		if (!this.ytPlayer || !this.ytPlayer.getAvailableQualityLevels) {
+			return result;
+		}
+
+		available = this.ytPlayer.getAvailableQualityLevels() || [];
+
+		for (i = 0; i < YT_QUALITY_ORDER.length; i++) {
+			level = YT_QUALITY_ORDER[i];
+			if (available.indexOf(level) !== -1) {
+				levels.push(level);
+			}
+		}
+
+		for (i = 0; i < available.length; i++) {
+			level = available[i];
+			if (levels.indexOf(level) === -1 && level !== 'auto' && level !== 'unknown') {
+				levels.push(level);
+			}
+		}
+
+		for (i = 0; i < levels.length; i++) {
+			result.push({ id: levels[i], label: this._qualityLabel(levels[i]) });
+		}
+
+		return result;
+	};
+
+	YouTubeTech.prototype.setQuality = function(value) {
+		var quality = value || 'auto';
+
+		this._quality = quality;
+
+		if (!this.ytPlayer || !this.ytPlayer.setPlaybackQuality) {
+			return;
+		}
+
+		if (quality === 'auto') {
+			this.ytPlayer.setPlaybackQuality('default');
+		} else {
+			this.ytPlayer.setPlaybackQuality(quality);
+		}
+
+		this._emitQualityChange();
 	};
 
 	YouTubeTech.prototype._startTimeUpdate = function() {

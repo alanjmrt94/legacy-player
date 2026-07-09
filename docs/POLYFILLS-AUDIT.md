@@ -1,7 +1,7 @@
 # Auditoría de polyfills — Legacy Player
 
 **Fecha:** julio 2026  
-**Versión:** 0.8.4  
+**Versión:** 0.9.0  
 **Alcance:** `src/**/*.js` + carga en `src/polyfills/loader.js`
 
 ---
@@ -128,9 +128,9 @@ Demo LAN: [examples/samsung-tv-lan-demo.html](../examples/samsung-tv-lan-demo.ht
 
 ## Pendiente (post Fase A)
 
-- [ ] i18n del aviso `.lp-legacy-notice`
+- [x] i18n del aviso `.lp-legacy-notice` (v0.9.0)
 - [ ] Validación en Samsung TV física (Maple)
-- [ ] XDomainRequest wrapper si config JSON cross-domain en IE8
+- [x] XDomainRequest wrapper si config JSON cross-domain en IE8 (v0.9.0)
 
 ---
 

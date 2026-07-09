@@ -117,6 +117,9 @@
 		this._on(this.el, 'src', function() {
 			self._fillQuality();
 		});
+		this._on(this.el, 'qualitychange', function() {
+			self._fillQuality();
+		});
 
 		this.refresh();
 	};
@@ -150,12 +153,22 @@
 
 	LegacyUISettings.prototype._fillQuality = function() {
 		var qualities = this.player.qualities ? this.player.qualities() : [{ id: 'auto', label: this._t('qualityAuto') }];
+		var current = this.player.quality ? this.player.quality() : 'auto';
 		var i;
+		var show = qualities.length > 1;
+
+		this.panelQualityLabel.style.display = show ? 'block' : 'none';
+		this.panelQuality.style.display = show ? 'block' : 'none';
+
+		if (!show) {
+			return;
+		}
 
 		this.panelQuality.innerHTML = '';
 		for (i = 0; i < qualities.length; i++) {
 			this._addOption(this.panelQuality, qualities[i].id, qualities[i].label);
 		}
+		this.panelQuality.value = current;
 	};
 
 	LegacyUISettings.prototype._addOption = function(select, value, label) {

@@ -1,0 +1,12 @@
+{
+  "test_page": "test/browser/legacy-player-test.html",
+  "disable_watch": true,
+  "timeout": 600,
+  "browser_start_timeout": 300,
+  "launch_in_ci": [
+    "browserstack chrome",
+    "browserstack firefox",
+    "browserstack ie 11"
+  ],
+  "launch_in_dev": false
+}

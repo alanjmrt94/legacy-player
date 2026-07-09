@@ -284,5 +284,50 @@ var orsayConfig = LegacyConfig.resolve({ profile: 'samsung-orsay' });
 assert(orsayConfig.memory.splitTechBundles === false, 'orsay sin split bundles');
 assert(orsayConfig.memory.maxBufferLength === 15, 'orsay maxBuffer 15');
 
+(function crossOriginUrl() {
+	var sandbox = {
+		location: { protocol: 'http:', hostname: 'localhost', port: '3000' },
+		document: {
+			createElement: function() {
+				var el = { protocol: '', hostname: '', port: '', _href: '' };
+				Object.defineProperty(el, 'href', {
+					set: function(v) {
+						var m = String(v).match(/^(https?):\/\/([^/:]+)(?::(\d+))?/i);
+						el._href = v;
+						if (m) {
+							el.protocol = m[1] + ':';
+							el.hostname = m[2];
+							el.port = m[3] || '';
+						}
+					},
+					get: function() {
+						return el._href;
+					}
+				});
+				return el;
+			}
+		}
+	};
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	var U = sandbox.window.LegacyUtils;
+	assert(U.isCrossOriginUrl('http://localhost:3000/config.json') === false, 'mismo origen no es cross');
+	assert(U.isCrossOriginUrl('https://cdn.example.com/config.json') === true, 'otro host es cross');
+	assert(U.formatNotice('Hola {name}', { name: 'TV' }) === 'Hola TV', 'formatNotice');
+}());
+
+(function legacyNoticeI18nEn() {
+	var sandbox = {
+		window: {},
+		document: { documentMode: 8, createElement: function() { return {}; } },
+		navigator: { userAgent: ie8Ua }
+	};
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	vm.runInNewContext(fs.readFileSync(path.join(root, 'src', 'ui', 'i18n.js'), 'utf8'), sandbox);
+	var notice = sandbox.window.LegacyUtils.getLegacyPlaybackNotice({ features: { swf: false }, ui: { lang: 'en' } }, ie8Ua, 'en');
+	assert(notice && notice.indexOf('HTML5 video') !== -1, 'aviso legacy en ingles');
+}());
+
 console.log('\nLegacyUtils tests: ' + passed + ' passed, ' + failed + ' failed\n');
 process.exit(failed > 0 ? 1 : 0);

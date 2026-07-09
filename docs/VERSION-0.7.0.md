@@ -111,8 +111,7 @@ npm test
 
 Cubre: Dailymotion detect, i18n, textTracks, parseExternal, playlist.
 
-## Pendiente v0.8+
+## Pendiente v0.9+
 
-- Calidad YouTube expuesta en panel
-- CI BrowserStack
-- Widget Samsung (Fase 6)
+- Validación en hardware real (IE8, Android 4.4, Samsung TV)
+- Widget Samsung Smart TV (Fase 6)

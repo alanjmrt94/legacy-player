@@ -1,49 +1,72 @@
 # Tamaño del bundle Legacy Player
 
-Medición local (junio 2026). Ejecutar:
+Medición local. Ejecutar:
 
 ```bash
 npm run build:all
 npm run size
 ```
 
-## Bundles
+## Bundles (v0.9.0)
 
-| Archivo | Uso |
-|---------|-----|
-| `dist/legacy-player.min.js` | Completo: todas las techs + UI + i18n + ajustes |
-| `dist/legacy-player.minimal.min.js` | **Ultra-minimal**: solo native + núcleo (~menor gzip) |
-| `dist/techs/*.js` | Carga bajo demanda con `memory.splitTechBundles: true` |
+| Archivo | Bytes (min) | gzip |
+|---------|------------:|-----:|
+| `dist/legacy-player.min.js` | 94 460 | **22 609** |
+| `dist/legacy-player.minimal.min.js` | 47 087 | **13 378** |
+| `src/css/legacy-player.css` | 8 640 | ~2 400 |
 
-## Resultados de referencia (v0.7.0)
-
-| Archivo | Bytes | gzip |
-|---------|------:|-----:|
-| `dist/legacy-player.min.js` | 75 281 | **16 584** |
-| `dist/legacy-player.minimal.min.js` | 32 690 | **8 985** |
-| `src/css/legacy-player.css` | 6 794 | — |
-
-El bundle **minimal** pesa ~**46 %** menos gzipped que el full (solo native + núcleo).
+El bundle **minimal** pesa ~**39 %** menos gzipped que el full (solo `native` + núcleo).
 
 ## Lazy-load
 
-| API | Cuándo se carga |
-|-----|-----------------|
+| API / script | Cuándo se carga |
+|--------------|-----------------|
 | YouTube iframe API | Primera fuente YouTube |
 | Vimeo Player API | Primera fuente Vimeo |
 | Dailymotion `api.dmcdn.net` | Primera fuente Dailymotion |
 | hls.js | Primera fuente `.m3u8` sin soporte nativo |
-| Tech script (`dist/techs/`) | Perfil `minimal` + `splitTechBundles: true` |
+| `dist/techs/*.js` | `memory.splitTechBundles: true` |
+| Polyfills IE8 (`vendor/`) | Perfil `ie8` / `samsung-orsay` vía `LegacyPolyfills` |
 
-## Comparativa con `old/player2/` (Video.js 6)
+## Comparativa con Video.js 6 (`player2/` deprecado)
 
-| Componente | Notas |
-|------------|-------|
-| `old/player2` + polyfills IE8 | > 500 KB sin gzip |
-| Legacy Player `minimal` (full bundle) | Un JS; APIs externas lazy |
-| Legacy Player `minimal.min.js` | Solo native; ideal embed TV/WebView |
+Medición de referencia (julio 2026, unpkg `video.js@6.13.0`):
+
+| Componente | Bytes (min) | gzip | Notas |
+|----------|------------:|-----:|-------|
+| **Video.js 6.13** (`video.min.js`) | 206 149 | **54 469** | Solo núcleo Video.js |
+| **Legacy Player full** | 94 460 | **22 609** | Todas las techs + UI + i18n |
+| **Legacy Player minimal** | 47 087 | **13 378** | Solo native + núcleo |
+
+### Prototipo `player2/` (histórico, eliminado v0.9.0)
+
+El stack típico incluía:
+
+| Pieza | Tamaño aprox. (sin gzip) |
+|-------|-------------------------|
+| Video.js 6.13 | ~206 KB |
+| videojs-youtube / plugins | ~30–50 KB |
+| jQuery 1.11 | ~94 KB |
+| es5-shim + es6-shim + html5shiv | ~80 KB |
+| **Total estimado** | **> 500 KB** |
+
+Legacy Player evita jQuery y carga polyfills **solo** en perfiles IE8/Orsay.
+
+### Ratio gzip (núcleo vs núcleo)
+
+| Comparación | Legacy Player full | Video.js 6 solo |
+|-------------|-------------------:|----------------:|
+| gzip | 22 609 B | 54 469 B |
+| **Legacy es ~2,4× más liviano** que Video.js core | | |
+
+Con UI propia, techs YouTube/Vimeo/Dailymotion/HLS y i18n incluidos, el bundle full sigue siendo **menor** que Video.js aislado.
 
 ## Meta v1.0.0
 
-Peso **< 80 KB gzipped** (perfil minimal full bundle, sin cargar YouTube).  
-Ultra-minimal debe ser claramente menor — medir con `npm run size`.
+- Peso **< 80 KB gzipped** (perfil minimal **full** bundle, sin cargar YouTube) — **cumplido** (23 KB)
+- Ultra-minimal **< 15 KB gzip** — **cumplido** (~13 KB)
+
+## Referencias
+
+- [docs/DEPRECATED.md](./DEPRECATED.md) — fin de `player2/`
+- `npm run size` en [package.json](../package.json)

@@ -64,10 +64,102 @@
 	};
 
 	/**
-	 * Carga JSON vía XHR (compatible IE8+).
+	 * Carga JSON vía XHR o XDomainRequest (IE8 cross-domain).
 	 */
+	LegacyUtils.isCrossOriginUrl = function(url) {
+		var anchor;
+		var loc = window.location;
+		var port;
+		var locPort;
+
+		if (!url || !loc || !loc.protocol) {
+			return false;
+		}
+
+		anchor = document.createElement('a');
+		anchor.href = url;
+
+		if (!anchor.protocol || anchor.protocol === ':' || anchor.protocol === 'file:') {
+			return false;
+		}
+
+		port = anchor.port || (anchor.protocol === 'https:' ? '443' : '80');
+		locPort = loc.port || (loc.protocol === 'https:' ? '443' : '80');
+
+		if (anchor.protocol !== loc.protocol) {
+			return true;
+		}
+		if ((anchor.hostname || '').toLowerCase() !== (loc.hostname || '').toLowerCase()) {
+			return true;
+		}
+		return port !== locPort;
+	};
+
+	LegacyUtils.formatNotice = function(template, vars) {
+		var key;
+		var out = template || '';
+
+		if (!vars) {
+			return out;
+		}
+
+		for (key in vars) {
+			if (vars.hasOwnProperty(key)) {
+				out = out.replace(new RegExp('\\{' + key + '\\}', 'g'), String(vars[key]));
+			}
+		}
+		return out;
+	};
+
+	LegacyUtils._legacyNoticeFallback = {
+		legacyNoticeDocMode: 'Modo documento IE{mode} demasiado antiguo para este reproductor. Use DOCTYPE HTML5 y modo IE8 estandar (meta X-UA-Compatible IE=8). Detectado: motor IE{mode}.',
+		legacyNoticeNoSwf: 'IE7/8 sin video HTML5. Para YouTube o MP4 active Flash/SWF: ?profile=ie8&swf=1 (requiere Adobe Flash Player). Sin Flash use IE9+ o MP4 via proxy LAN.',
+		legacyNoticeNoFlash: 'IE7/8: ?swf=1 activo pero no se detecto Adobe Flash Player. Instale Flash Player o use IE9+ con MP4.'
+	};
+
+	LegacyUtils._legacyNoticeText = function(key, lang, vars) {
+		var template;
+
+		if (window.LegacyI18n && window.LegacyI18n.t) {
+			template = window.LegacyI18n.t(key, lang);
+		} else {
+			template = LegacyUtils._legacyNoticeFallback[key] || key;
+		}
+
+		return LegacyUtils.formatNotice(template, vars);
+	};
+
 	LegacyUtils.loadJson = function(url, callback) {
-		var xhr = new XMLHttpRequest();
+		var useXdr = LegacyUtils.isCrossOriginUrl(url) && window.XDomainRequest;
+		var xdr;
+		var xhr;
+
+		if (useXdr) {
+			xdr = new window.XDomainRequest();
+			xdr.onload = function() {
+				try {
+					if (!window.JSON || !JSON.parse) {
+						callback(new Error('JSON no disponible en este navegador'));
+						return;
+					}
+					callback(null, JSON.parse(xdr.responseText));
+				} catch (err) {
+					callback(err || new Error('JSON invalido'));
+				}
+			};
+			xdr.onerror = function() {
+				callback(new Error('Error de red al cargar ' + url));
+			};
+			xdr.ontimeout = function() {
+				callback(new Error('Tiempo de espera agotado al cargar ' + url));
+			};
+			xdr.timeout = 30000;
+			xdr.open('GET', url);
+			xdr.send();
+			return;
+		}
+
+		xhr = new XMLHttpRequest();
 
 		xhr.open('GET', url, true);
 		xhr.onreadystatechange = function() {
@@ -84,7 +176,7 @@
 					text = xhr.responseText;
 					callback(null, JSON.parse(text));
 				} catch (err) {
-					callback(err || new Error('JSON inválido'));
+					callback(err || new Error('JSON invalido'));
 				}
 				return;
 			}
@@ -681,10 +773,11 @@
 	 * Mensaje de aviso para IE7/8 sin capacidad de reproducción (sin Flash/SWF).
 	 * Retorna null si no aplica o si el entorno puede reproducir.
 	 */
-	LegacyUtils.getLegacyPlaybackNotice = function(config, userAgent) {
+	LegacyUtils.getLegacyPlaybackNotice = function(config, userAgent, lang) {
 		var swfOn;
 		var hasFlash;
 		var mode;
+		var uiLang = lang || (config && config.ui && config.ui.lang) || 'es';
 
 		if (!LegacyUtils.isIE8OrBelow(userAgent)) {
 			return null;
@@ -692,7 +785,7 @@
 
 		if (LegacyUtils.isDocumentModeTooLow()) {
 			mode = LegacyUtils.getDocumentMode();
-			return 'Modo documento IE' + mode + ' demasiado antiguo para este reproductor. Use DOCTYPE HTML5 y modo IE8 estandar (meta X-UA-Compatible IE=8). Detectado: motor IE' + mode + '.';
+			return LegacyUtils._legacyNoticeText('legacyNoticeDocMode', uiLang, { mode: mode });
 		}
 
 		/* IE Ability emula UA IE7/8 pero el motor puede tener <video> (MP4 funciona). */
@@ -708,10 +801,10 @@
 		}
 
 		if (!swfOn) {
-			return 'IE7/8 sin video HTML5. Para YouTube o MP4 active Flash/SWF: ?profile=ie8&swf=1 (requiere Adobe Flash Player). Sin Flash use IE9+ o MP4 via proxy LAN.';
+			return LegacyUtils._legacyNoticeText('legacyNoticeNoSwf', uiLang);
 		}
 
-		return 'IE7/8: ?swf=1 activo pero no se detecto Adobe Flash Player. Instale Flash Player o use IE9+ con MP4.';
+		return LegacyUtils._legacyNoticeText('legacyNoticeNoFlash', uiLang);
 	};
 
 	LegacyUtils.shouldShowLegacyNotice = function(config) {
