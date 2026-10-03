@@ -25,6 +25,20 @@ fi
 VBoxManage sharedfolder remove "$VM_NAME" --name Apps 2>/dev/null || true
 VBoxManage sharedfolder add "$VM_NAME" --name Apps --hostpath "$APPS_HOST" --automount
 
+MEDIA_PORT=3080
+MEDIA_PID_FILE="$ROOT/tools/samsung-sdk-4.1/media-http.pid"
+if [[ -f "$MEDIA_PID_FILE" ]]; then
+	kill "$(cat "$MEDIA_PID_FILE")" 2>/dev/null || true
+	rm -f "$MEDIA_PID_FILE"
+fi
+if command -v node >/dev/null 2>&1; then
+	node "$ROOT/scripts/serve-orsay-media.js" >/tmp/legacy-player-media-http.log 2>&1 &
+	echo $! > "$MEDIA_PID_FILE"
+	echo "HTTP media Range (guest → host): http://10.0.2.2:${MEDIA_PORT}/media/video.mp4"
+else
+	echo "Falta node: el plugin Orsay necesita HTTP Range en el puerto ${MEDIA_PORT}."
+fi
+
 STATE="$(VBoxManage showvminfo "$VM_NAME" --machinereadable | awk -F= '/^VMState=/{gsub(/"/,"",$2); print $2}')"
 if [[ "$STATE" == "running" ]]; then
 	echo "Ya está en ejecución."
