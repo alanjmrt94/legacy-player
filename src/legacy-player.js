@@ -1,4 +1,4 @@
-/*! @license Legacy Player v1.1.0 MIT License */
+/*! @license Legacy Player v1.2.0 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
@@ -25,6 +25,9 @@
 		}
 		if (window.LegacyFlashTech) {
 			TECH_REGISTRY.flash = window.LegacyFlashTech;
+		}
+		if (window.LegacyOrsayTech) {
+			TECH_REGISTRY.orsay = window.LegacyOrsayTech;
 		}
 	}
 
@@ -455,6 +458,9 @@
 		if (name === 'flash' && features.flash === false) {
 			return false;
 		}
+		if (name === 'orsay' && features.orsay === false) {
+			return false;
+		}
 		return true;
 	};
 
@@ -482,6 +488,11 @@
 			if (sourceType === 'youtube' && name === 'youtube') {
 				if (youtubeTech && youtubeTech.isSupported()) {
 					return youtubeTech;
+				}
+			} else if (name === 'orsay' && sourceType === 'native') {
+				Tech = TECH_REGISTRY.orsay;
+				if (Tech && Tech.isSupported() && this._isTechEnabled('orsay')) {
+					return Tech;
 				}
 			} else if (name === 'flash' && sourceType === 'native') {
 				flashTech = this._resolveFlashTech(src);
@@ -548,6 +559,18 @@
 	};
 
 	LegacyPlayer.prototype._loadWithTech = function(src, sourceType) {
+		try {
+			this._loadWithTechInner(src, sourceType);
+		} catch (err) {
+			if (window.LegacyDebug && LegacyDebug.error) {
+				LegacyDebug.error('_loadWithTech', err.message || err);
+			}
+			this._emit('error', { message: err.message || String(err) });
+		}
+		return this;
+	};
+
+	LegacyPlayer.prototype._loadWithTechInner = function(src, sourceType) {
 		var self = this;
 		var Tech = this._selectTech(sourceType, src);
 		var i;
@@ -563,7 +586,15 @@
 
 		this._emit('src', { src: src });
 
-		if (this.tech && this._activeSourceType === sourceType && !(sourceType === 'native' && Tech === window.LegacyFlashTech)) {
+		if (window.LegacyDebug && LegacyDebug.log) {
+			LegacyDebug.log(
+				'selectTech',
+				sourceType,
+				Tech === window.LegacyOrsayTech ? 'orsay' : (Tech ? 'other' : 'null')
+			);
+		}
+
+		if (this.tech && this._activeSourceType === sourceType && this.tech.constructor === Tech) {
 			this.tech.setSrc(src);
 			this._emit('playlistindex', { index: this._playlistIndex });
 			this._schedulePlaylistAutoplay();
@@ -605,6 +636,15 @@
 			return this;
 		}
 
+		if (window.LegacyDebug && LegacyDebug.log) {
+			LegacyDebug.log(
+				'tech',
+				Tech === window.LegacyOrsayTech ? 'orsay' :
+					(Tech === window.LegacyNativeTech ? 'native' :
+						(Tech === window.LegacyFlashTech ? 'flash' : 'other'))
+			);
+		}
+
 		this.tech = new Tech({
 			el: this._getTechContainer(),
 			src: src,
@@ -615,9 +655,10 @@
 		this.tech.init(function(error) {
 			if (error) {
 				self._playlistAutoplay = false;
-				if (sourceType === 'youtube' && LegacyUtils.isIE8OrBelow() && error.message) {
-					self._emit('error', { message: error.message });
-				} else if (error.message) {
+				if (window.LegacyDebug && LegacyDebug.error) {
+					LegacyDebug.error('tech.init', error.message || error);
+				}
+				if (error.message) {
 					self._emit('error', { message: error.message });
 				} else {
 					self._emit('error', error);
@@ -959,7 +1000,7 @@
 		: function() { return {}; };
 	LegacyPlayer.formatPlatformLabel = LegacyPlatform ? LegacyPlatform.formatLabel : function() { return ''; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '1.1.0';
+	LegacyPlayer.VERSION = '1.2.0';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));

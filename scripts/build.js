@@ -30,6 +30,7 @@ var UI = [
 
 var TECH = {
 	native: ['techs/native-tech.js'],
+	orsay: ['techs/orsay-tech.js'],
 	hls: ['techs/hls-tech.js'],
 	youtube: ['techs/youtube-tech.js', 'techs/youtube-compat-tech.js'],
 	vimeo: ['techs/vimeo-tech.js'],
@@ -75,6 +76,7 @@ fs.mkdirSync(techDist, { recursive: true });
 var coreParts = CORE.slice();
 var fullParts = CORE.concat(
 	TECH.native,
+	TECH.orsay,
 	TECH.hls,
 	TECH.youtube,
 	TECH.vimeo,

@@ -12,7 +12,7 @@ var src = path.join(root, 'src');
 
 var bundleFiles = [
 	'debug.js', 'utils.js', 'platform.js', 'config.js', 'polyfills/loader.js',
-	'techs/native-tech.js', 'techs/hls-tech.js', 'techs/youtube-tech.js',
+	'techs/native-tech.js', 'techs/orsay-tech.js', 'techs/hls-tech.js', 'techs/youtube-tech.js',
 	'techs/youtube-compat-tech.js', 'techs/vimeo-tech.js', 'techs/dailymotion-tech.js',
 	'techs/flash-tech.js', 'offline/register.js',
 	'ui/i18n.js', 'ui/controls.js', 'ui/settings.js', 'ui/remote.js',

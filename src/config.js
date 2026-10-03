@@ -19,6 +19,7 @@
 			codecCheck: true,
 			swf: false,
 			flash: false,
+			orsay: false,
 			cast: false,
 			pip: true
 		},
@@ -176,14 +177,21 @@
 		},
 		'samsung-orsay': {
 			preload: 'metadata',
-			techOrder: ['native', 'youtube'],
+			width: 1280,
+			height: 720,
+			autoplay: true,
+			techOrder: ['orsay', 'native', 'youtube'],
 			features: {
 				hls: false,
 				vimeo: false,
 				dailymotion: false,
-				codecCheck: true,
+				codecCheck: false,
 				swf: false,
-				flash: false
+				flash: false,
+				orsay: true
+			},
+			orsay: {
+				httpBase: 'http://10.0.2.2:3080/'
 			},
 			memory: {
 				preload: 'metadata',
