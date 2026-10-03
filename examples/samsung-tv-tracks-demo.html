@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+	<meta charset="UTF-8">
+	<meta http-equiv="X-UA-Compatible" content="IE=edge">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Legacy Player — pistas WebVTT</title>
+	<link rel="stylesheet" href="../src/css/legacy-player.css">
+	<style>
+		body { margin: 0; padding: 16px; font-family: Arial, sans-serif; background: #0a0a0a; color: #eee; }
+		#js-player { width: 100%; max-width: 960px; }
+		.lp-lan-note { max-width: 720px; font-size: 14px; line-height: 1.5; color: #ccc; }
+		.lp-lan-note code { color: #9cf; }
+	</style>
+</head>
+<body>
+	<h1>Demo Samsung TV — subtítulos y capítulos</h1>
+	<p class="lp-lan-note">
+		Perfil <code>samsung-orsay</code> con <code>ui.tvNavigation</code> y pistas WebVTT
+		(subtítulos + capítulos). Maple/Orsay suele <strong>no</strong> implementar
+		<code>&lt;track&gt;</code> ni <code>video.textTracks</code>: si el aviso lo indica,
+		los subtítulos no se van a ver en ese televisor. Tizen y navegadores modernos sí.
+	</p>
+
+	<div id="js-player" class="legacy-player"></div>
+	<p id="js-status">Inicializando...</p>
+
+	<script src="../dist/legacy-player.js"></script>
+	<script>
+(function() {
+	var profile = 'samsung-orsay';
+	var src = 'https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v';
+	var params = window.location.search.replace(/^\?/, '').split('&');
+	var i;
+	var pair;
+
+	for (i = 0; i < params.length; i++) {
+		pair = params[i].split('=');
+		if (pair[0] === 'profile' && pair[1]) {
+			profile = decodeURIComponent(pair[1]);
+		}
+		if (pair[0] === 'src' && pair[1]) {
+			src = decodeURIComponent(pair[1]);
+		}
+	}
+
+	LegacyPlayer.bootstrap({
+		el: document.getElementById('js-player'),
+		src: src,
+		textTracks: [
+			{
+				src: 'subtitles/es.vtt',
+				srclang: 'es',
+				label: 'Español',
+				kind: 'subtitles',
+				'default': true
+			},
+			{
+				src: 'subtitles/chapters.vtt',
+				srclang: 'es',
+				label: 'Capítulos',
+				kind: 'chapters',
+				'default': false
+			}
+		],
+		config: {
+			profile: profile,
+			ui: { showSubtitles: true, tvNavigation: true }
+		}
+	}, function(err, player) {
+		var label = document.getElementById('js-status');
+		var video;
+		var note;
+
+		if (err) {
+			label.innerHTML = 'Error: ' + (err.message || err);
+			return;
+		}
+
+		video = player.el.getElementsByTagName('video')[0];
+		note = 'Listo — perfil ' + player.config.profile + ' · ' + player.textTracks().length + ' pistas. Botón CC o Enter sobre el botón enfocado.';
+
+		if (!video || !video.textTracks) {
+			note = note + ' Este motor no expone textTracks: WebVTT no es nativo (típico de Orsay/Maple).';
+		}
+
+		label.innerHTML = note;
+	});
+})();
+	</script>
+
+	<p class="lp-lan-note">
+		D-pad: flechas mueven el foco, Enter activa el botón.
+		Seek: teclas media 412 / 417 (no las flechas, con <code>tvNavigation</code>).
+	</p>
+	<p><a href="samsung-tv-lan-demo.html">Demo LAN</a> · <a href="../docs/DEVICE-PROFILES.md">Perfiles</a></p>
+</body>
+</html>
