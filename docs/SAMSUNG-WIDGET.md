@@ -7,6 +7,7 @@ Esqueleto para instalar Legacy Player como app del launcher, no solo como URL en
 | Ruta | Uso |
 |------|-----|
 | `samsung/orsay/` | `config.xml` + `index.html` Maple 2012–2014. Vista previa: `http://localhost:3000/samsung/orsay/` |
+| `samsung/orsay/http-bases.example.js` | Plantilla NAT/LAN/LOC. `http-bases.js` lo genera el sync (no se versiona) |
 | `samsung/tizen/` | `config.xml` W3C + `index.html` Tizen TV 2.3+ |
 | `npm run icons` | Genera `samsung/orsay/icons/*.png` y `samsung/tizen/icon.png` (512×423) desde `dist/icon_base.png` |
 | `npm run widget` | Copia bundle, CSS y polyfills a `dist/widgets/orsay` y `dist/widgets/tizen` |

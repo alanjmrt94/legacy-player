@@ -154,6 +154,7 @@ Resumen de investigación (jul 2026). Código útil preservado en [SAMSUNG-LEGAC
 | `dist/icons/*.png` | Sí | PNGs de referencia; `npm run icons` solo crea faltantes |
 | `emulator/*.zip`, `emulator/*.tar.gz` | No | SDK Samsung ~1 GB (`.gitignore`) |
 | `tools/samsung-sdk-4.1/` | No | Extracción local del SDK / OVA |
+| `samsung/orsay/http-bases.js` | No | IP LAN del host; versionar `http-bases.example.js` |
 
 ---
 

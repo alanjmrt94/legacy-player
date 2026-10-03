@@ -41,7 +41,8 @@ fi
 echo "App sincronizada: $DEST"
 LAN_IP="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i <= NF; i++) if ($i == "src") { print $(i + 1); exit }}')"
 if [[ -z "$LAN_IP" ]]; then
-	LAN_IP="192.168.0.114"
+	LAN_IP="192.168.x.x"
+	echo "No se detectó IP LAN; reemplace 192.168.x.x en el campo URL del widget."
 fi
 cat > "$DEST/http-bases.js" <<EOF
 window.LegacyOrsayNatSrc = 'http://10.0.2.2:3080/media/video.mp4';

@@ -225,7 +225,7 @@ Conclusiones:
 
 1. **`file://` del Apps compartido no sirve** para el plugin. Hay que HTTP.
 2. El servidor del host debe hablar **HTTP Range (`206`)**; `python -m http.server` no alcanza. Usar `node scripts/serve-orsay-media.js` (puerto **3080**, `0.0.0.0`). Comprobar en el host: `curl -I -H 'Range: bytes=0-1023' http://127.0.0.1:3080/media/video.mp4`.
-3. **`10.0.2.2`** es el host visto desde un guest NAT. `http probe 0` no invalida esa IP; si el plugin sigue sin frames, probar la IP LAN del host (Wi‑Fi/Ethernet), p. ej. `http://192.168.0.114:3080/media/video.mp4`. `sync-samsung-emulator-app.sh` escribe `http-bases.js` (`LegacyOrsayNatSrc` / `LegacyOrsayLanSrc`) y el `index.html` muestra la LAN en el estado.
+3. **`10.0.2.2`** es el host visto desde un guest NAT. `http probe 0` no invalida esa IP; si el plugin sigue sin frames, probar la IP LAN del host (Wi‑Fi/Ethernet), p. ej. `http://192.168.x.x:3080/media/video.mp4`. `sync-samsung-emulator-app.sh` escribe `http-bases.js` (gitignored; plantilla `http-bases.example.js`) y el `index.html` muestra la LAN en el estado.
 4. El MP4 de prueba conviene **H.264 Baseline + AAC** (`faststart`). Perfil Main a menudo no decodifica en 2012.
 5. El `<object>` SEF debe ir a **0×0**; el recuadro lo da `SetDisplayArea` (si el object llena 1280×600 puede tapar el plano). Fondo HTML **transparente** (`widget.info` Alpha Blending = Yes) para no tapar el video con negro opaco.
 6. El fallback **`<video>` HTML5 está desactivado** cuando hay SEF/PLAYER: Maple no lo pinta y tapaba el plano. En TV 2012 física no hay HTML5 video fiable.
@@ -242,7 +242,7 @@ Comprobado en octubre 2026 (OVA **2013 Smart TV Emulator**, VirtualBox 7, widget
 
 - App: `sendReadyEvent`, polyfills `orsay`, tech `orsay`, SEF **1.113**.
 - D-pad: foco amarillo, LAN / NAT / LOC / Cargar / URL.
-- Red guest: DHCP en **`eth1`** (no `eth0`). Maple hace HEAD HTTP (`probe 200`) a NAT (`10.0.2.2:3080`), LAN (`192.168.0.114:3080`) y **LOC** (`http://127.0.0.1:8080/media/video.mp4`).
+- Red guest: DHCP en **`eth1`** (no `eth0`). Maple hace HEAD HTTP (`probe 200`) a NAT (`10.0.2.2:3080`), LAN (`http://<IP-LAN-del-host>:3080`) y **LOC** (`http://127.0.0.1:8080/media/video.mp4`).
 - Servidor Range en el host (`scripts/serve-orsay-media.js`, puerto **3080**). Servidor Range **dentro del guest** (`samsung/orsay/guest-http.py`, puerto **8080**), arrancado por `guest-net.sh` vía `/etc/rc.local`.
 - MP4 de prueba: H.264 **Baseline** + AAC, `faststart` (`media/video.mp4`).
 

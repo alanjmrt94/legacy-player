@@ -68,6 +68,8 @@ function packageOne(target) {
 	copyFile(path.join(srcDir, 'config.xml'), path.join(outDir, 'config.xml'));
 	if (fs.existsSync(path.join(srcDir, 'http-bases.js'))) {
 		copyFile(path.join(srcDir, 'http-bases.js'), path.join(outDir, 'http-bases.js'));
+	} else if (fs.existsSync(path.join(srcDir, 'http-bases.example.js'))) {
+		copyFile(path.join(srcDir, 'http-bases.example.js'), path.join(outDir, 'http-bases.js'));
 	}
 	if (fs.existsSync(path.join(srcDir, 'guest-net.sh'))) {
 		copyFile(path.join(srcDir, 'guest-net.sh'), path.join(outDir, 'guest-net.sh'));
