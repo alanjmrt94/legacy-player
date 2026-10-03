@@ -6,7 +6,7 @@ Reproductor de video web para navegadores y dispositivos antiguos: **Internet Ex
 
 Para propósitos de investigación Legacy. Si bien es funcional, aún se requieren algunas pruebas en dispositivos reales (documentado más abajo).
 
-**Versión actual:** 1.0.1 — ver [CHANGELOG.md](CHANGELOG.md)
+**Versión actual:** 1.1.0 — ver [CHANGELOG.md](CHANGELOG.md)
 
 ## Objetivo
 
@@ -56,6 +56,9 @@ El script **`run`** ejecuta `npm run build:all`, `npm run test:legacy` y sirve e
 | `/?debug=1` | Logs y panel debug (`LegacyDebug`) |
 | `/?config=examples/config-demo.json` | Subtítulos WebVTT |
 | `examples/ultra-minimal.html` | Bundle minimal, solo `<video>` |
+| `examples/samsung-tv-lan-demo.html` | MP4 en red local, perfil Orsay |
+| `examples/samsung-tv-tracks-demo.html` | WebVTT y capítulos, foco con D-pad |
+| `samsung/orsay/` | Widget Orsay (vista previa en el servidor local) |
 | `examples/legacy-player-demo.html` | Índice de perfiles |
 
 ## Perfiles
@@ -125,6 +128,7 @@ docs/          Guías y notas de versión
 examples/      Demos y configs JSON
 test/          Tests Node + navegador
 scripts/       Build y utilidades
+emulator/      ZIP/tar del SDK 4.1 (no versionado; ver docs/SAMSUNG-EMULATOR.md)
 ```
 
 ## Scripts npm
@@ -139,6 +143,11 @@ scripts/       Build y utilidades
 | `npm test` | Todos los tests |
 | `npm run size` | Tamaño de bundles — [docs/BUNDLE-SIZE.md](docs/BUNDLE-SIZE.md) |
 | `npm run vendor:polyfills` | Descarga polyfills a `src/polyfills/vendor/` |
+| `npm run icons` | Favicon, PNGs y iconos de launcher Samsung |
+| `npm run widget` | Paquetes en `dist/widgets/` (después de `build`) |
+| `npm run emulator:install` | VirtualBox + SDK 4.1 + VM (de cero; ZIP en `emulator/`) |
+| `npm run emulator:setup` | Reaplica config de la VM (apagada) |
+| `npm run emulator:run` | Sync LegacyPlayer y arranca el emulador |
 
 ## Compatibilidad IE / Samsung TV
 
@@ -156,6 +165,7 @@ scripts/       Build y utilidades
 ## Documentación
 
 - [CHANGELOG.md](CHANGELOG.md) — historial de cambios
+- [docs/VERSION-1.1.0.md](docs/VERSION-1.1.0.md) — navegación TV, widget Samsung (v1.1.0)
 - [docs/VERSION-1.0.1.md](docs/VERSION-1.0.1.md) — favicon, iconos y `run` (v1.0.1)
 - [docs/VERSION-1.0.0.md](docs/VERSION-1.0.0.md) — release v1.0.0
 - [docs/API.md](docs/API.md) — API pública, plugins (`registerTech`), calidad YouTube
@@ -168,6 +178,8 @@ scripts/       Build y utilidades
 - [docs/TRANSCODING.md](docs/TRANSCODING.md) — H.264 para dispositivos antiguos
 - [docs/PUBLISHING.md](docs/PUBLISHING.md) — repositorio GitHub, clone, push, distribución
 - [docs/PLAN-DESARROLLO.md](docs/PLAN-DESARROLLO.md) — plan maestro, Fase 9 UN40ES6800
+- [docs/SAMSUNG-WIDGET.md](docs/SAMSUNG-WIDGET.md) — empaquetado Orsay (ZIP) y Tizen (`.wgt`)
+- [docs/SAMSUNG-EMULATOR.md](docs/SAMSUNG-EMULATOR.md) — emulador SDK 4.1 en VirtualBox
 - [docs/SAMSUNG-LEGACY-REFERENCE.md](docs/SAMSUNG-LEGACY-REFERENCE.md) — fragmentos de prototipos Samsung archivados
 - [docs/ICONS.md](docs/ICONS.md) — favicon e iconos desde `dist/icon_base.png`
 

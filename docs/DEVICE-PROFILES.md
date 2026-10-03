@@ -53,11 +53,33 @@ LegacyPlayer.bootstrap({
 SmartHub; SMART-TV; U; Maple2012
 ```
 
-### Despliegue en widget
+### Despliegue
 
-- Servir `dist/legacy-player.min.js` + CSS desde el paquete del widget
-- Usar `preload: 'metadata'`
-- Probar con [Samsung Orsay SDK](https://developer.samsung.com/smarttv/develop/specifications/tv-model-groups.html) si está disponible
+- Widget: [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md) (`npm run widget` → `dist/widgets/orsay`)
+- Sin widget: `examples/samsung-tv-lan-demo.html` por HTTP en la LAN
+- `preload: 'metadata'`
+- `ui.tvNavigation: true` (por defecto en este perfil): flechas mueven el foco, Enter activa el botón, seek con teclas media 412/417
+
+### Arranque Maple / Orsay
+
+El tier `orsay` (`memory.polyfillTier`, o el perfil `samsung-orsay`) carga los mismos cinco scripts que IE8, desde `src/polyfills/vendor/`:
+
+1. `console-noop.js`
+2. `html5shiv-printshiv.min.js`
+3. `es5-shim.min.js`
+4. `es5-sham.min.js`
+5. `json3.min.js`
+
+No se cargan jQuery, selectivizr ni respond.js. El bundle de Orsay no parte techs (`splitTechBundles: false`, `maxBufferLength: 15`).
+
+Checklist antes de abrir la app en la TV:
+
+- [x] DOCTYPE y scripts servidos por HTTP (Maple no abre bien `file://` para video)
+- [x] MP4 H.264 progresivo, mismo origen o `http://IP-LAN/...` — ver [TRANSCODING.md](./TRANSCODING.md)
+- [x] Polyfills tier `orsay` (los cinco de arriba), no el tier IE9
+- [x] Sin HLS.js
+- [x] Controles grandes (tema `tv`) y `tvNavigation`
+- [ ] Confirmar en el equipo que `<track>` / WebVTT no está (el demo `examples/samsung-tv-tracks-demo.html` lo indica)
 
 ## Samsung Tizen (`samsung-tizen`)
 
@@ -76,7 +98,7 @@ Linux; Tizen 2.4.0 ... TV Safari
 ### Recomendaciones
 
 - Preferir streams HLS nativos sobre hls.js cuando `canPlayType('application/vnd.apple.mpegurl')` devuelve `maybe` o `probably`
-- Controles grandes y navegación por mando (ver teclas en demo TV)
+- Controles grandes y `ui.tvNavigation` (flechas = foco). Teclas media: registrarlas en el widget Tizen — [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md)
 
 ## Internet Explorer 8 (`ie8`)
 
@@ -154,7 +176,8 @@ LegacyPlayer.bootstrap({
 | Android 4.4 emulator | `android-legacy` | MP4 H.264 |
 | Tizen TV simulator | `samsung-tizen` | HLS + YouTube |
 | IE8 VM | `ie8` | YouTube + MP4 Flash |
-| Orsay (si disponible) | `samsung-orsay` | MP4 + YouTube |
+| SDK 4.1 VirtualBox (2013 emulator) | `samsung-orsay` | Widget `Apps/LegacyPlayer` — [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md) |
+| Orsay físico | `samsung-orsay` | MP4 LAN + YouTube |
 
 ## Solución de problemas
 
@@ -168,19 +191,22 @@ LegacyPlayer.bootstrap({
 | Modo documento IE5–7 | DOCTYPE o emulación incorrecta | DOCTYPE HTML5; F12 → IE8; ver `isDocumentModeTooLow()` |
 | Sliders no responden en IE8 | `input[type=range]` no soportado | v0.8.4+: steppers `−`/`+` automáticos |
 
-## Samsung UN40ES6800 (mejora futura)
+## Samsung UN40ES6800
 
-Modelo de referencia para empaquetado como app/widget — **Fase 9** del [plan de desarrollo](./PLAN-DESARROLLO.md).
+Modelo de referencia para el widget Orsay. Investigación de plataforma (octubre 2026); **no** se midió UA ni firmware en un equipo.
 
 | Aspecto | Notas |
 |---------|--------|
-| Año / plataforma | ~2013, Smart Hub — probable **Orsay (Maple)** |
-| Perfil sugerido | `samsung-orsay` |
-| Fuente de video | MP4 H.264 por **HTTP LAN**; evitar HLS.js |
-| Empaquetado | Investigación pendiente: SDK Samsung, `.wgt`, `config.xml` |
-| Prueba sin widget | `http://IP-PC:3000/examples/samsung-tv-lan-demo.html` |
+| Año / plataforma | Serie ES6800, ~2012, Smart Hub 1080p. Motor **Orsay (Maple)**. Tizen llega a las Samsung TV hacia 2015; esta serie no es Tizen |
+| Perfil | `samsung-orsay` |
+| Fuente de video | MP4 H.264 + AAC por **HTTP LAN**. Sin HLS.js. Punto de partida: Main/High, yuv420p, `faststart`, 1080p — validar bitrate en el equipo |
+| Empaquetado | ZIP con `config.xml` en la raíz (`npm run widget`). El `.wgt` es el paquete Tizen, no el de esta TV |
+| SDK | Samsung Smart TV SDK 4.1 + OVA 2013 — [history.html](https://developer.samsung.com/smarttv/legacy/tools/history.html), guía [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md) |
+| Firma | Modo desarrollador de Smart Hub: sideload sin certificado de tienda. Samsung Apps exige Seller Office |
+| Prueba emulador | SDK 4.1 VirtualBox — `npm run emulator:install` — [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md) |
 
-- [ ] Confirmar UA y firmware en el equipo físico
-- [ ] Documentar compilación/instalación cuando se investigue el SDK
+- [ ] Leer UA y versión de firmware en el equipo físico
+- [x] Flujo de compilación/instalación documentado en [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md)
+- [-] Widget en emulador 4.1 (Open App → LegacyPlayer)
 
 Ver [SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md) para patrones del prototipo probado en TV.

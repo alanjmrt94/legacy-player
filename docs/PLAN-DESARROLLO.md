@@ -1,7 +1,8 @@
 # Plan de desarrollo — Legacy Player
 
-**Última actualización:** julio 2026 (v1.0.1)  
-**Estado:** v1.0.x en producción; backlog post-1.0 y Samsung TV  
+**Última actualización:** octubre 2026 (v1.1.0)  
+**Estado:** v1.1.0; emulador SDK 4.1 usable; falta TV / Android / IE8 físicos  
+**Plan local (agente):** `.cursor/plans/legacy-player-v1.1-samsung.md` (carpeta `.cursor/` no versionada)  
 **Repositorio público:** https://github.com/alanjmrt94/legacy-player
 
 Documento maestro del roadmap. Los hitos cerrados viven en [CHANGELOG.md](../CHANGELOG.md) y `docs/VERSION-*.md`.
@@ -19,10 +20,10 @@ Fragmentos de código de prototipos Samsung archivados: [SAMSUNG-LEGACY-REFERENC
 | 3 | Compatibilidad dispositivos (perfiles, IE8, Android, Samsung) | [x] Código listo |
 | 4 | Memoria y rendimiento (lazy-load, ultra-minimal) | [x] Completada |
 | 5 | Config, i18n, subtítulos, panel ajustes | [x] Completada |
-| 6 | Distribución Samsung TV (widget, empaquetado) | [ ] Pendiente |
-| 7 | Validación hardware real | [ ] Pendiente |
-| 8 | Mejoras desde prototipo Samsung (archivado) | [ ] Ver abajo |
-| 9 | App Samsung TV UN40ES6800 | [ ] Investigación |
+| 6 | Distribución Samsung TV (widget, empaquetado) | [x] Esqueleto + emulador |
+| 7 | Validación hardware real | [ ] Pendiente (emulador Orsay: [-] en curso) |
+| 8 | Mejoras desde prototipo Samsung (archivado) | [x] Código y docs; ver condicionales |
+| 9 | App Samsung TV UN40ES6800 | [x] Investigación documentada |
 
 ---
 
@@ -34,7 +35,7 @@ Fragmentos de código de prototipos Samsung archivados: [SAMSUNG-LEGACY-REFERENC
 - [x] Favicon e iconos (`dist/icon_base.png` + `npm run icons`)
 - [ ] Pruebas en hardware real (Android 4.4+, Samsung TV, IE8)
 
-Ver [VERSION-1.0.0.md](./VERSION-1.0.0.md) y [VERSION-1.0.1.md](./VERSION-1.0.1.md).
+Ver [VERSION-1.0.0.md](./VERSION-1.0.0.md), [VERSION-1.0.1.md](./VERSION-1.0.1.md) y [VERSION-1.1.0.md](./VERSION-1.1.0.md).
 
 ---
 
@@ -53,13 +54,25 @@ Ver [VERSION-1.0.0.md](./VERSION-1.0.0.md) y [VERSION-1.0.1.md](./VERSION-1.0.1.
 
 Requerido para instalación en launcher de TV (no solo abrir URL en navegador).
 
-- [ ] Esqueleto `config.xml` Orsay (Maple 2012–2014)
-- [ ] Esqueleto `config.xml` Tizen 2.x+
-- [ ] Guía empaquetado `.wgt` y despliegue USB / servidor de apps
-- [ ] Iconos del widget desde `dist/icon_base.png` (tamaños Samsung)
-- [ ] Documentar en [DEVICE-PROFILES.md](./DEVICE-PROFILES.md)
+- [x] Esqueleto `config.xml` Orsay (Maple 2012–2014) — `samsung/orsay/config.xml`
+- [x] Esqueleto `config.xml` Tizen 2.x+ — `samsung/tizen/config.xml`
+- [x] Guía empaquetado (ZIP Orsay / `.wgt` Tizen) y despliegue USB / servidor de apps — [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md)
+- [x] Iconos del widget desde `dist/icon_base.png` (tamaños Samsung) — `npm run icons`
+- [x] Documentar en [DEVICE-PROFILES.md](./DEVICE-PROFILES.md)
+- [x] Emulador SDK 4.1 (VirtualBox) y script de cero — [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md), `npm run emulator:install`
 
 El prototipo histórico **no** incluía widget; solo HTML estático por HTTP LAN (ver [SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md)).
+
+---
+
+## Fase 7 — Validación
+
+- [-] **Emulador** Samsung Smart TV SDK 4.1 (OVA 2013): VM configurada, UI completo. Falta ejercitar LegacyPlayer (Open App) de punta a punta
+- [ ] Televisor **UN40ES6800** físico
+- [ ] Android 4.4+ físico
+- [ ] IE8 real
+
+Guía del emulador: [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md).
 
 ---
 
@@ -81,23 +94,23 @@ Resumen de investigación (jul 2026). Código útil preservado en [SAMSUNG-LEGAC
 
 #### 8.1 — Navegación D-pad en controles (alta)
 
-- [ ] Modo `ui.tvNavigation: true` (perfiles `samsung-*`): flechas → foco entre botones
-- [ ] Enter (13) activa botón enfocado
-- [ ] Seek con teclas media (412/417) ya mapeadas en `remote.js`
+- [x] Modo `ui.tvNavigation: true` (perfiles `samsung-*`): flechas → foco entre botones
+- [x] Enter (13) activa botón enfocado
+- [x] Seek con teclas media (412/417) ya mapeadas en `remote.js`
 
 #### 8.2 — Demo pistas WebVTT / capítulos (media)
 
-- [ ] `examples/samsung-tv-tracks-demo.html`
-- [ ] Validar subtítulos en Orsay (WebVTT puede no ser nativo)
+- [x] `examples/samsung-tv-tracks-demo.html`
+- [ ] Validar subtítulos en Orsay (WebVTT puede no ser nativo; el demo lo avisa)
 
 #### 8.3 — Documentación Orsay bootstrap (media)
 
-- [ ] Checklist Maple/Orsay en [DEVICE-PROFILES.md](./DEVICE-PROFILES.md)
-- [ ] Comparar con tier `orsay` actual
+- [x] Checklist Maple/Orsay en [DEVICE-PROFILES.md](./DEVICE-PROFILES.md)
+- [x] Comparar con tier `orsay` actual
 
 #### 8.4 — Fuentes HTTP en LAN (media)
 
-- [ ] Documentar en [TRANSCODING.md](./TRANSCODING.md): `http://IP-LAN/video.mp4` en Orsay antiguo
+- [x] Documentar en [TRANSCODING.md](./TRANSCODING.md): `http://IP-LAN/video.mp4` en Orsay antiguo
 
 #### 8.5 — Build ES3 explícito (baja)
 
@@ -117,13 +130,13 @@ Resumen de investigación (jul 2026). Código útil preservado en [SAMSUNG-LEGAC
 
 **Modelo objetivo:** Samsung **UN40ES6800** (serie ES6800, ~2013, Smart Hub, 1080p).
 
-- [ ] Confirmar plataforma del modelo: **Orsay (Maple)** vs transición Tizen — UA y año de firmware
-- [ ] Identificar SDK / IDE Samsung vigente para ese año (Samsung Smart TV SDK, empaquetado `.wgt`)
-- [ ] Requisitos de firma, certificado de desarrollador y modo «developer» en la TV
-- [ ] Probar perfil `samsung-orsay` empaquetado como widget vs URL LAN (`examples/samsung-tv-lan-demo.html`)
-- [ ] Validar códecs: H.264 Main en MP4 progresivo; límites de resolución/bitrate en 40" 1080p
-- [ ] Documentar flujo: build → copiar `dist/` + `index.html` al paquete widget → instalar vía USB o servidor de apps
-- [ ] Registrar resultados en [DEVICE-PROFILES.md](./DEVICE-PROFILES.md) (sección UN40ES6800)
+- [x] Plataforma del modelo documentada: **Orsay (Maple)**, serie ES 2012 — falta leer UA y firmware en el equipo
+- [x] SDK / empaquetado identificado: Smart TV SDK 4.1 + OVA 2013 (VirtualBox); `.wgt` es Tizen — [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md), [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md)
+- [x] Firma y modo desarrollador documentados (sideload sin certificado de tienda; Seller Office solo para la tienda)
+- [-] Probar perfil `samsung-orsay` como widget en el **emulador** 4.1 (Open App → LegacyPlayer); en TV física vs URL LAN sigue pendiente
+- [ ] Validar códecs en el equipo físico: partir de H.264 Main/High, AAC-LC, MP4 progresivo 1080p
+- [x] Flujo documentado: `npm run emulator:install` o `npm run build` → `npm run widget` → `dist/widgets/orsay` → USB / servidor de apps
+- [x] Resultados de la investigación en [DEVICE-PROFILES.md](./DEVICE-PROFILES.md) (sección UN40ES6800)
 
 **Nota:** La ES6800 no expone APIs web modernas; esperar motor Maple, memoria limitada y preferencia por HTTP LAN para MP4.
 
@@ -138,6 +151,8 @@ Resumen de investigación (jul 2026). Código útil preservado en [SAMSUNG-LEGAC
 | `dist/icon_base.png` | Sí | Fuente del icono |
 | `favicon.ico` | Sí | Favicon multi-resolución (16/32/48) |
 | `dist/icons/*.png` | Sí | PNGs de referencia; `npm run icons` solo crea faltantes |
+| `emulator/*.zip`, `emulator/*.tar.gz` | No | SDK Samsung ~1 GB (`.gitignore`) |
+| `tools/samsung-sdk-4.1/` | No | Extracción local del SDK / OVA |
 
 ---
 
@@ -145,8 +160,10 @@ Resumen de investigación (jul 2026). Código útil preservado en [SAMSUNG-LEGAC
 
 ```bash
 ./run              # build → test:legacy → serve :3000
-npm run icons      # solo genera favicon/icons faltantes
-npm run icons:force  # regenerar todo desde icon_base.png
+npm run icons      # solo genera favicon/icons faltantes (incluye launcher Samsung)
+npm run widget     # dist/widgets/orsay y dist/widgets/tizen (después de build)
+npm run emulator:install   # VirtualBox + SDK 4.1 + VM (ZIP en emulator/)
+npm run emulator:run       # arrancar emulador
 npm run test       # unit + Playwright
 npm run size       # peso gzip
 ```
@@ -155,9 +172,12 @@ npm run size       # peso gzip
 
 ## Referencias cruzadas
 
+- [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md) — widget Orsay / Tizen
+- [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md) — SDK 4.1, VM VirtualBox (1 GB, VBoxVGA, Hint 1280×800, Additions 4.1)
+- [VERSION-1.1.0.md](./VERSION-1.1.0.md)
 - [PUBLISHING.md](./PUBLISHING.md) — GitHub público, clone, push, distribución
 - [SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md) — código archivado de prototipos
 - [DEVICE-PROFILES.md](./DEVICE-PROFILES.md) — perfiles Samsung
 - [ICONS.md](./ICONS.md) — favicon legacy
 - [POLYFILLS-AUDIT.md](./POLYFILLS-AUDIT.md) — IE8 / Orsay
-- [API.md](./API.md) — API pública v1.0.x
+- [API.md](./API.md) — API pública v1.1.0

@@ -2,6 +2,30 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.1.0] — 2026-10-01
+
+### Añadido
+
+- **`ui.tvNavigation`** — en perfiles `samsung-*`, las flechas mueven el foco entre botones (clase `.lp-focused`) y Enter activa el botón enfocado. El seek con teclas media (412 / 417) se mantiene.
+- Esqueleto de widget **Orsay** (`samsung/orsay/`) y **Tizen** (`samsung/tizen/`), guía [docs/SAMSUNG-WIDGET.md](docs/SAMSUNG-WIDGET.md) y `npm run widget`.
+- Iconos de launcher Samsung generados por `npm run icons` desde `dist/icon_base.png`.
+- Demo `examples/samsung-tv-tracks-demo.html` y capítulos `examples/subtitles/chapters.vtt`.
+- Emulador **SDK 4.1** (OVA 2013 / VirtualBox): [docs/SAMSUNG-EMULATOR.md](docs/SAMSUNG-EMULATOR.md), `npm run emulator:install`.
+- [docs/VERSION-1.1.0.md](docs/VERSION-1.1.0.md)
+
+### Cambiado
+
+- `sw.js`: caché `legacy-player-v1.1.0`
+
+### Corregido
+
+- Widget Orsay: `Widget.js` + `sendReadyEvent()` para que el emulador 4.1 abra la app; `alert()` y panel debug para ver logs.
+
+### Notas
+
+- La validación en Android 4.4+, Samsung TV físico e IE8 real sigue pendiente.
+- WebVTT en Orsay/Maple no está garantizado: el demo avisa si el motor no expone `textTracks`.
+
 ## [1.0.1] — 2026-07-09
 
 ### Añadido
@@ -327,6 +351,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Demo web, build npm, scripts `npm start`.
 - Reorganización de código legado en `old/`.
 
+[1.1.0]: docs/VERSION-1.1.0.md
 [1.0.1]: docs/VERSION-1.0.1.md
 [1.0.0]: docs/VERSION-1.0.0.md
 [0.9.0]: docs/VERSION-0.9.0.md

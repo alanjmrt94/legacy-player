@@ -82,6 +82,33 @@ player.on('formatunsupported', function(e) {
 | TV sin acceso a internet | Servir MP4 en LAN (`examples/samsung-tv-lan-demo.html`) |
 | Config JSON cross-domain en IE8 | `LegacyUtils.loadJson` usa `XDomainRequest` cuando aplica (v0.9.0+) |
 
+### MP4 por HTTP en la LAN (Orsay antiguo)
+
+Maple (incluido el UN40ES6800) reproduce mejor un MP4 progresivo en la misma red que un archivo remoto o `file://`.
+
+```text
+http://192.168.1.20:3000/examples/samsung-tv-lan-demo.html?src=http://192.168.1.20:3000/examples/video.mp4
+```
+
+O, ya empaquetado, el widget busca `media/video.mp4` junto al `index.html` (`?src=` lo reemplaza).
+
+Requisitos:
+
+- URL **http** (muchos firmware Orsay no piden HTTPS y fallan con TLS moderno)
+- Mismo origen que la página, o la IP de la LAN indicada arriba
+- H.264 + AAC, `faststart`, sin HEVC
+- El contenedor tiene que empezar a reproducir antes de bajar el archivo completo (`-movflags +faststart`)
+
+```bash
+ffmpeg -i entrada.mkv \
+  -c:v libx264 -profile:v main -level 4.0 -pix_fmt yuv420p \
+  -c:a aac -b:a 128k -ac 2 \
+  -movflags +faststart \
+  video.mp4
+```
+
+`level 4.0` cubre 1080p; si el equipo se queda en pantalla negra, baje a `level 3.1` y 720p.
+
 ### Proxy nginx (ejemplo)
 
 ```nginx
