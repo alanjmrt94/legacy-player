@@ -1641,6 +1641,7 @@
 			codecCheck: true,
 			swf: false,
 			flash: false,
+			orsay: false,
 			cast: false,
 			pip: true
 		},
@@ -1798,14 +1799,21 @@
 		},
 		'samsung-orsay': {
 			preload: 'metadata',
-			techOrder: ['native', 'youtube'],
+			width: 1280,
+			height: 720,
+			autoplay: true,
+			techOrder: ['orsay', 'native', 'youtube'],
 			features: {
 				hls: false,
 				vimeo: false,
 				dailymotion: false,
-				codecCheck: true,
+				codecCheck: false,
 				swf: false,
-				flash: false
+				flash: false,
+				orsay: true
+			},
+			orsay: {
+				httpBase: 'http://10.0.2.2:3080/'
 			},
 			memory: {
 				preload: 'metadata',
@@ -2436,6 +2444,591 @@
 	};
 
 	window.LegacyNativeTech = NativeTech;
+}(window, window.LegacyUtils));
+
+/*! @preserve Legacy Player - tech plugin Samsung Orsay (SEF / INFOLINK-PLAYER) */
+(function(window, LegacyUtils) {
+	'use strict';
+
+	var EVENT_STREAM_INFO_READY = 9;
+	var EVENT_RENDERING_START = 7;
+	var EVENT_RENDERING_COMPLETE = 8;
+	var EVENT_CURRENT_TIME = 13;
+	var EVENT_BUFFERING_COMPLETE = 12;
+	var EVENT_STREAM_NOT_FOUND = 3;
+	var EVENT_CONNECTION_FAILED = 1;
+	var EVENT_RENDER_ERROR = 6;
+
+	function OrsayTech(options) {
+		this.options = options || {};
+		this.config = this.options.config || {};
+		this.elContainer = this.options.el;
+		this.eventTarget = document.createElement('span');
+		this.hostEl = null;
+		this.plugin = null;
+		this._mode = '';
+		this._src = '';
+		this._playing = false;
+		this._started = false;
+		this._currentTime = 0;
+		this._duration = 0;
+		this._volume = 1;
+	}
+
+	function debugLog(a, b, c, d) {
+		if (!window.LegacyDebug || !LegacyDebug.log) {
+			return;
+		}
+		if (typeof d !== 'undefined') {
+			LegacyDebug.log(a, b, c, d);
+		} else if (typeof c !== 'undefined') {
+			LegacyDebug.log(a, b, c);
+		} else if (typeof b !== 'undefined') {
+			LegacyDebug.log(a, b);
+		} else {
+			LegacyDebug.log(a);
+		}
+	}
+
+	function hasCallable(obj, name) {
+		var typeName;
+
+		if (!obj) {
+			return false;
+		}
+		try {
+			typeName = typeof obj[name];
+		} catch (err) {
+			return false;
+		}
+		return typeName === 'function' || typeName === 'object' || typeName === 'unknown';
+	}
+
+	OrsayTech.isSupported = function() {
+		var ua = (window.navigator && navigator.userAgent) ? navigator.userAgent : '';
+
+		if (/Maple|SmartHub|SMART-TV|Samsung/i.test(ua)) {
+			return true;
+		}
+		if (window.Common && Common.API && Common.API.Widget) {
+			return true;
+		}
+		return false;
+	};
+
+	OrsayTech.prototype._emit = function(type, event) {
+		LegacyUtils.dispatchEvent(this.eventTarget, type, event);
+	};
+
+	OrsayTech.prototype.on = function(type, listener) {
+		LegacyUtils.addEvent(this.eventTarget, type, listener);
+		return this;
+	};
+
+	OrsayTech.prototype.off = function(type, listener) {
+		LegacyUtils.removeEvent(this.eventTarget, type, listener);
+		return this;
+	};
+
+	OrsayTech.prototype._displaySize = function() {
+		var width = parseInt(this.config.width, 10) || 1280;
+		var height = parseInt(this.config.height, 10) || 720;
+		var controls = 120;
+
+		if (height > controls + 80) {
+			height = height - controls;
+		}
+		return { width: width, height: height };
+	};
+
+	OrsayTech.prototype._httpBase = function() {
+		var orsay = this.config.orsay || {};
+		var base = orsay.httpBase || 'http://10.0.2.2:3080/';
+		if (base.charAt(base.length - 1) !== '/') {
+			base = base + '/';
+		}
+		return base;
+	};
+
+	OrsayTech.prototype._urlCandidates = function(src) {
+		var list = [];
+		var abs = this._absoluteUrl(src);
+		var relative = String(src || '').replace(/^\.\//, '');
+		var path;
+
+		if (/^https?:/i.test(src)) {
+			list.push(src);
+			if (window.LegacyOrsayLanSrc && src.indexOf('10.0.2.2') !== -1) {
+				list.push(window.LegacyOrsayLanSrc);
+			}
+			return list;
+		}
+
+		list.push(this._httpBase() + relative.replace(/^\//, ''));
+
+		if (/^file:/i.test(abs)) {
+			path = abs.replace(/^file:\/\//, '');
+			list.push(path);
+			list.push(abs);
+		} else if (abs) {
+			list.push(abs);
+		}
+
+		return list;
+	};
+
+	OrsayTech.prototype._absoluteUrl = function(src) {
+		var base;
+		var href;
+
+		if (!src) {
+			return '';
+		}
+		if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(src)) {
+			return src;
+		}
+		href = window.location && window.location.href ? window.location.href : '';
+		base = href.replace(/[#?].*$/, '').replace(/[^\/]+$/, '');
+		return base + String(src).replace(/^\.\//, '');
+	};
+
+	OrsayTech.prototype._call = function(method, a, b, c, d) {
+		var plugin = this.plugin;
+		var argc = arguments.length;
+
+		if (!plugin) {
+			return;
+		}
+		try {
+			if (this._mode === 'sef' && hasCallable(plugin, 'Execute')) {
+				if (argc >= 5) {
+					return plugin.Execute(method, a, b, c, d);
+				}
+				if (argc >= 4) {
+					return plugin.Execute(method, a, b, c);
+				}
+				if (argc >= 3) {
+					return plugin.Execute(method, a, b);
+				}
+				if (argc >= 2) {
+					return plugin.Execute(method, a);
+				}
+				return plugin.Execute(method);
+			}
+			if (hasCallable(plugin, method)) {
+				if (argc >= 5) {
+					return plugin[method](a, b, c, d);
+				}
+				if (argc >= 4) {
+					return plugin[method](a, b, c);
+				}
+				if (argc >= 3) {
+					return plugin[method](a, b);
+				}
+				if (argc >= 2) {
+					return plugin[method](a);
+				}
+				return plugin[method]();
+			}
+		} catch (err) {
+			debugLog('orsay plugin', method, err.message || err);
+		}
+	};
+
+	OrsayTech.prototype._onPluginEvent = function(eventType, param1, param2) {
+		var type = parseInt(eventType, 10);
+		var size;
+
+		debugLog('orsay event', type, param1, param2);
+
+		if (String(param1) === 'E0003' || type === -50000) {
+			debugLog('orsay EMP error E0003 (stream/codec/EMP)');
+			this._playing = false;
+			this._emit('error', { message: 'Orsay E0003 src=' + this._src });
+			return;
+		}
+
+		if (type === EVENT_STREAM_INFO_READY) {
+			size = this._displaySize();
+			this._call('SetDisplayArea', 0, 0, size.width, size.height);
+			if (!this._started) {
+				this._call('StartPlayback');
+				this._started = true;
+				this._playing = true;
+				this._emit('play', {});
+			}
+			this._emit('ready', {});
+			this._emit('canplay', {});
+		} else if (type === EVENT_RENDERING_START || type === EVENT_BUFFERING_COMPLETE) {
+			this._playing = true;
+			this._emit('play', {});
+			this._emit('canplay', {});
+		} else if (type === EVENT_CURRENT_TIME) {
+			this._currentTime = parseInt(param1, 10) / 1000;
+			if (isNaN(this._currentTime)) {
+				this._currentTime = 0;
+			}
+			this._emit('timeupdate', {});
+		} else if (type === EVENT_RENDERING_COMPLETE) {
+			this._playing = false;
+			this._emit('ended', {});
+		} else if (type === EVENT_STREAM_NOT_FOUND || type === EVENT_CONNECTION_FAILED || type === EVENT_RENDER_ERROR) {
+			this._playing = false;
+			this._emit('error', { message: 'Plugin Orsay error ' + type + ' src=' + this._src });
+		}
+	};
+
+	OrsayTech.prototype._bindNamedCallback = function(propName, eventType) {
+		var globalName = 'LegacyOrsay_' + propName;
+
+		window[globalName] = function(param1, param2) {
+			if (window._legacyOrsayTechInstance) {
+				window._legacyOrsayTechInstance._onPluginEvent(eventType, param1, param2);
+			}
+		};
+
+		if (!this.plugin) {
+			return;
+		}
+		try {
+			this.plugin[propName] = globalName;
+		} catch (ignore) {}
+	};
+
+	OrsayTech.prototype._bindPluginEvents = function() {
+		window._legacyOrsayTechInstance = this;
+		window.LegacyOrsayPluginEvent = function(eventType, param1, param2) {
+			if (window._legacyOrsayTechInstance) {
+				window._legacyOrsayTechInstance._onPluginEvent(eventType, param1, param2);
+			}
+		};
+
+		if (!this.plugin) {
+			return;
+		}
+
+		try {
+			this.plugin.OnEvent = 'LegacyOrsayPluginEvent';
+		} catch (asString) {
+			this.plugin.OnEvent = window.LegacyOrsayPluginEvent;
+		}
+
+		this._bindNamedCallback('OnStreamInfoReady', EVENT_STREAM_INFO_READY);
+		this._bindNamedCallback('OnBufferingComplete', EVENT_BUFFERING_COMPLETE);
+		this._bindNamedCallback('OnRenderingStart', EVENT_RENDERING_START);
+		this._bindNamedCallback('OnRenderingComplete', EVENT_RENDERING_COMPLETE);
+		this._bindNamedCallback('OnCurrentPlayTime', EVENT_CURRENT_TIME);
+		this._bindNamedCallback('OnConnectionFailed', EVENT_CONNECTION_FAILED);
+		this._bindNamedCallback('OnStreamNotFound', EVENT_STREAM_NOT_FOUND);
+		this._bindNamedCallback('OnRenderError', EVENT_RENDER_ERROR);
+		this._bindNamedCallback('OnNetworkDisconnected', 4);
+	};
+
+	OrsayTech.prototype._embedObject = function(classId, objectId) {
+		var html;
+
+		html = '<object id="' + objectId + '" classid="' + classId + '" border="0"' +
+			' style="position:absolute;left:0px;top:0px;width:0px;height:0px;"></object>';
+		this.hostEl.innerHTML = html;
+		return document.getElementById(objectId);
+	};
+
+	OrsayTech.prototype._attachPlugin = function() {
+		var sef;
+		var player;
+		var versions = ['1.113', '1.010', '1.000'];
+		var i;
+
+		sef = this._embedObject('clsid:SAMSUNG-INFOLINK-SEF', 'lp-orsay-sef');
+		if (sef && hasCallable(sef, 'Open')) {
+			for (i = 0; i < versions.length; i++) {
+				try {
+					this.plugin = sef;
+					this._mode = 'sef';
+					this._bindPluginEvents();
+					sef.Open('Player', versions[i], 'Player');
+					debugLog('orsay plugin SEF', versions[i]);
+					return true;
+				} catch (openErr) {
+					debugLog('orsay SEF Open', versions[i], openErr.message || openErr);
+					this.plugin = null;
+					this._mode = '';
+				}
+			}
+		}
+
+		player = this._embedObject('clsid:SAMSUNG-INFOLINK-PLAYER', 'lp-orsay-player');
+		if (player && (hasCallable(player, 'InitPlayer') || hasCallable(player, 'StartPlayback'))) {
+			this.plugin = player;
+			this._mode = 'player';
+			this._bindPluginEvents();
+			debugLog('orsay plugin PLAYER');
+			return true;
+		}
+
+		debugLog('orsay plugin objetos', sef ? 'sef-dom' : 'sef-null', player ? 'player-dom' : 'player-null');
+		this.plugin = null;
+		this._mode = '';
+		return false;
+	};
+
+	OrsayTech.prototype.init = function(callback) {
+		var self = this;
+
+		this.hostEl = LegacyUtils.createElement('div', 'lp-orsay-host');
+		this.hostEl.style.position = 'relative';
+		this.hostEl.style.width = (this._displaySize().width) + 'px';
+		this.hostEl.style.height = (this._displaySize().height) + 'px';
+		this.hostEl.style.backgroundColor = 'transparent';
+		this.elContainer.appendChild(this.hostEl);
+
+		if (!this._attachPlugin()) {
+			debugLog('orsay plugin no disponible');
+			if (callback) {
+				callback(new Error('Plugin Samsung Player/SEF no disponible'));
+			}
+			return;
+		}
+
+		this._bindPluginEvents();
+
+		if (this.options.src) {
+			this.setSrc(this.options.src);
+		}
+
+		if (callback) {
+			callback(null, self);
+		}
+	};
+
+	OrsayTech.prototype._applyDisplayArea = function() {
+		this._call('SetDisplayArea', 0, 0, 1280, 720);
+	};
+
+	OrsayTech.prototype._ensureHtml5Fallback = function(src) {
+		var video;
+
+		if (this._mode === 'sef' || this._mode === 'player') {
+			return;
+		}
+		if (!src || !/^https?:/i.test(src)) {
+			return;
+		}
+
+		debugLog('orsay html5 fallback', src);
+
+		if (this._html5 && this._html5.parentNode) {
+			this._html5.parentNode.removeChild(this._html5);
+		}
+
+		video = document.createElement('video');
+		video.className = 'lp-native-video';
+		video.setAttribute('width', '960');
+		video.setAttribute('height', '480');
+		video.setAttribute('autoplay', 'autoplay');
+		video.style.position = 'absolute';
+		video.style.left = '0px';
+		video.style.top = '90px';
+		video.style.width = '960px';
+		video.style.height = '480px';
+		video.style.backgroundColor = '#012';
+		video.src = src;
+		this.hostEl.appendChild(video);
+		this._html5 = video;
+
+		try {
+			video.load();
+			if (video.play) {
+				video.play();
+			}
+		} catch (playErr) {
+			debugLog('orsay html5 play', playErr.message || playErr);
+		}
+
+		LegacyUtils.addEvent(video, 'playing', function() {
+			debugLog('orsay html5 playing');
+		});
+		LegacyUtils.addEvent(video, 'error', function() {
+			var code = video.error ? video.error.code : 0;
+			debugLog('orsay html5 error', code);
+			if (window.LegacyOrsayLanSrc && String(video.src).indexOf('10.0.2.2') !== -1) {
+				debugLog('orsay html5 try LAN', window.LegacyOrsayLanSrc);
+				video.src = window.LegacyOrsayLanSrc;
+				try {
+					video.load();
+					if (video.play) {
+						video.play();
+					}
+				} catch (ignoreLan) {}
+			}
+		});
+	};
+
+	OrsayTech.prototype.setSrc = function(src) {
+		var urls = this._urlCandidates(src);
+		var i;
+		var url;
+		var ret;
+		var playRet;
+		var xhr;
+
+		this._started = false;
+		this._playing = false;
+		this._currentTime = 0;
+
+		for (i = 0; i < urls.length; i++) {
+			url = urls[i];
+			this._src = url;
+			this._call('Stop');
+			debugLog('orsay InitPlayer', url);
+			ret = this._call('InitPlayer', url);
+			debugLog('orsay InitPlayer ret', ret);
+			if (ret !== -1) {
+				break;
+			}
+		}
+
+		try {
+			if (window.XMLHttpRequest && /^https?:/i.test(this._src)) {
+				xhr = new XMLHttpRequest();
+				xhr.onreadystatechange = function() {
+					if (xhr.readyState === 4) {
+						debugLog('orsay http probe', xhr.status, (xhr.responseText && xhr.responseText.length) || 0);
+					}
+				};
+				xhr.ontimeout = function() {
+					debugLog('orsay http probe timeout');
+				};
+				xhr.onerror = function() {
+					debugLog('orsay http probe error');
+				};
+				try {
+					xhr.timeout = 5000;
+				} catch (ignoreTimeout) {}
+				xhr.open('HEAD', this._src, true);
+				xhr.send();
+			}
+		} catch (probeErr) {
+			debugLog('orsay http probe fail', probeErr.message || probeErr);
+		}
+
+		this._applyDisplayArea();
+		playRet = this._call('StartPlayback', 0);
+		debugLog('orsay StartPlayback ret', playRet);
+		this._started = true;
+		this._playing = true;
+		this._emit('play', {});
+		this._ensureHtml5Fallback(this._src);
+
+		this._emit('src', { src: this._src });
+	};
+
+	OrsayTech.prototype.getSrc = function() {
+		return this._src;
+	};
+
+	OrsayTech.prototype.play = function() {
+		if (this._started) {
+			this._call('Resume');
+		} else {
+			this._call('StartPlayback');
+			this._started = true;
+		}
+		this._playing = true;
+		this._emit('play', {});
+	};
+
+	OrsayTech.prototype.pause = function() {
+		this._call('Pause');
+		this._playing = false;
+		this._emit('pause', {});
+	};
+
+	OrsayTech.prototype.getCurrentTime = function() {
+		return this._currentTime || 0;
+	};
+
+	OrsayTech.prototype.setCurrentTime = function(time) {
+		var diff = (time || 0) - this._currentTime;
+		if (diff > 1) {
+			this._call('JumpForward', Math.floor(diff));
+		} else if (diff < -1) {
+			this._call('JumpBackward', Math.floor(-diff));
+		}
+	};
+
+	OrsayTech.prototype.getDuration = function() {
+		var value;
+		try {
+			value = parseInt(this._call('GetDuration'), 10);
+			if (!isNaN(value) && value > 0) {
+				this._duration = value > 10000 ? value / 1000 : value;
+			}
+		} catch (ignore) {}
+		return this._duration || 0;
+	};
+
+	OrsayTech.prototype.getVolume = function() {
+		return this._volume;
+	};
+
+	OrsayTech.prototype.setVolume = function(value) {
+		this._volume = value;
+		this._call('SetVolume', Math.round((value || 0) * 100));
+		this._emit('volumechange', {});
+	};
+
+	OrsayTech.prototype.isMuted = function() {
+		return this._volume === 0;
+	};
+
+	OrsayTech.prototype.setMuted = function(muted) {
+		this.setVolume(muted ? 0 : (this._volume || 1));
+	};
+
+	OrsayTech.prototype.isPaused = function() {
+		return !this._playing;
+	};
+
+	OrsayTech.prototype.getQualities = function() {
+		return [{ id: 'auto', label: 'Auto' }];
+	};
+
+	OrsayTech.prototype.setTextTracks = function() {
+		return this;
+	};
+
+	OrsayTech.prototype.getTextTracks = function() {
+		return [];
+	};
+
+	OrsayTech.prototype.getActiveTextTrack = function() {
+		return -1;
+	};
+
+	OrsayTech.prototype.setActiveTextTrack = function() {
+		return this;
+	};
+
+	OrsayTech.prototype.destroy = function() {
+		try {
+			this._call('Stop');
+			if (this._mode === 'sef' && this.plugin && hasCallable(this.plugin, 'Close')) {
+				this.plugin.Close();
+			}
+		} catch (ignore) {}
+		if (window._legacyOrsayTechInstance === this) {
+			window._legacyOrsayTechInstance = null;
+		}
+		this.plugin = null;
+		this._html5 = null;
+		if (this.hostEl && this.hostEl.parentNode) {
+			this.hostEl.parentNode.removeChild(this.hostEl);
+		}
+		this.hostEl = null;
+	};
+
+	window.LegacyOrsayTech = OrsayTech;
 }(window, window.LegacyUtils));
 
 /*! @preserve Legacy Player - tech HLS (lazy-load hls.js) */
@@ -4661,6 +5254,9 @@
 
 	LegacyUIControls.prototype.getFocusableElements = function() {
 		var list = [];
+		var extra;
+		var i;
+
 		if (this.playlistWrap && this.playlistWrap.style.display !== 'none') {
 			list.push(this.btnPrev);
 			list.push(this.btnNext);
@@ -4684,6 +5280,11 @@
 		}
 		if (this.btnSubtitles && this.btnSubtitles.style.display !== 'none') {
 			list.push(this.btnSubtitles);
+		}
+
+		extra = LegacyUIControls._pageFocusables();
+		for (i = extra.length - 1; i >= 0; i--) {
+			list.unshift(extra[i]);
 		}
 		return list;
 	};
@@ -4714,6 +5315,21 @@
 		}
 
 		this.root = null;
+	};
+
+	LegacyUIControls._pageFocusables = function() {
+		var out = [];
+		var ids = ['js-loc', 'js-lan', 'js-nat', 'js-load', 'js-src'];
+		var i;
+		var el;
+
+		for (i = 0; i < ids.length; i++) {
+			el = document.getElementById(ids[i]);
+			if (el) {
+				out.push(el);
+			}
+		}
+		return out;
 	};
 
 	window.LegacyUIControls = LegacyUIControls;
@@ -4951,57 +5567,204 @@
 	'use strict';
 
 	function LegacyUIRemote(player, controls, config) {
+		var self = this;
+
 		this.player = player;
 		this.controls = controls;
 		this.config = config || {};
 		this.tvNavigation = !!(this.config.ui && this.config.ui.tvNavigation);
 		this.focusIndex = 0;
 		this._listener = null;
+		this._tvKey = null;
+		this._lastKeyTime = 0;
+		this._lastKeyCode = 0;
+		this._focusTimer = 0;
 		this._attach();
 		if (this.tvNavigation) {
 			this._applyFocus(0);
+			this._holdKeyAnchor();
+			this._focusTimer = window.setInterval(function() {
+				self._holdKeyAnchor();
+			}, 400);
 		}
 	}
 
-	LegacyUIRemote.prototype._attach = function() {
-		var self = this;
+	LegacyUIRemote.prototype._resolveTvKey = function() {
+		if (this._tvKey) {
+			return this._tvKey;
+		}
+		try {
+			if (window.Common && Common.API && Common.API.TVKeyValue) {
+				this._tvKey = new Common.API.TVKeyValue();
+			}
+		} catch (ignore) {}
+		return this._tvKey;
+	};
 
-		this._listener = function(event) {
-			self._handleKey(event);
-		};
+	LegacyUIRemote.prototype._isKey = function(code, prop, extras) {
+		var tvk = this._resolveTvKey();
+		var i;
+		if (tvk && typeof tvk[prop] === 'number' && code === tvk[prop]) {
+			return true;
+		}
+		for (i = 0; i < extras.length; i++) {
+			if (code === extras[i]) {
+				return true;
+			}
+		}
+		return false;
+	};
 
-		LegacyUtils.addEvent(document, 'keydown', this._listener);
+	/* Maple entrega el D-pad al <a> con foco, no a document. No enfocar botones. */
+	LegacyUIRemote.prototype._holdKeyAnchor = function() {
+		var list;
+		var el;
+		var tag;
+		var anchor = document.getElementById('lp-key-anchor');
 
-		if (this.controls && this.controls.root) {
-			this.controls.root.setAttribute('tabindex', '0');
-			LegacyUtils.addEvent(this.controls.root, 'keydown', this._listener);
+		list = this._getFocusables();
+		el = list[this.focusIndex];
+		tag = el && el.nodeName ? String(el.nodeName).toLowerCase() : '';
+		if (tag === 'input' || tag === 'textarea') {
+			if (el.focus) {
+				el.focus();
+			}
+			return;
+		}
+		if (anchor && anchor.focus) {
+			anchor.focus();
 		}
 	};
 
+	LegacyUIRemote.prototype._bindNodeKey = function(node) {
+		if (!node) {
+			return;
+		}
+		node.onkeydown = this._listener;
+		if (node.setAttribute) {
+			node.setAttribute('tabindex', '0');
+		}
+	};
+
+	LegacyUIRemote.prototype._attach = function() {
+		var self = this;
+		var anchor;
+		var list;
+		var i;
+		var ids;
+		var el;
+
+		this._listener = function(ev) {
+			self._handleKey(ev || window.event);
+		};
+
+		window.onkeydown = this._listener;
+		document.onkeydown = this._listener;
+		if (document.documentElement) {
+			document.documentElement.onkeydown = this._listener;
+		}
+		if (document.body) {
+			document.body.onkeydown = this._listener;
+		}
+		LegacyUtils.addEvent(document, 'keydown', this._listener);
+		LegacyUtils.addEvent(window, 'keydown', this._listener);
+
+		anchor = document.getElementById('lp-key-anchor');
+		if (!anchor && document.body) {
+			anchor = document.createElement('a');
+			anchor.id = 'lp-key-anchor';
+			anchor.href = 'javascript:void(0);';
+			anchor.style.position = 'absolute';
+			anchor.style.left = '0px';
+			anchor.style.top = '0px';
+			anchor.style.width = '1px';
+			anchor.style.height = '1px';
+			document.body.insertBefore(anchor, document.body.firstChild);
+		}
+		this._bindNodeKey(anchor);
+		if (anchor && anchor.focus) {
+			anchor.focus();
+		}
+
+		if (this.controls && this.controls.root) {
+			this._bindNodeKey(this.controls.root);
+		}
+
+		ids = ['js-loc', 'js-lan', 'js-nat', 'js-load', 'js-src', 'chrome', 'status', 'url-bar'];
+		for (i = 0; i < ids.length; i++) {
+			this._bindNodeKey(document.getElementById(ids[i]));
+		}
+
+		list = this._getFocusables();
+		for (i = 0; i < list.length; i++) {
+			el = list[i];
+			this._bindNodeKey(el);
+		}
+
+		window.LegacyRemoteKeyHandler = this._listener;
+	};
+
 	LegacyUIRemote.prototype._handleKey = function(event) {
-		var code = event.keyCode || event.which;
+		var code;
 		var handled = true;
 		var step = 5;
 		var tv = this.tvNavigation;
+		var target;
+		var tag;
+		var now;
+		var Debug = window.LegacyDebug;
 
-		/* El mismo listener está en document y en la barra: un keydown burbujea dos veces. */
-		if (event.lpKeyHandled) {
+		if (!event) {
+			event = window.event;
+		}
+		if (!event) {
 			return;
 		}
-		event.lpKeyHandled = true;
 
-		/* Teclas media Android / Tizen / Orsay / navegadores TV */
-		if (code === 415 || code === 179) {
+		code = event.keyCode || event.which;
+		target = event.target || event.srcElement;
+		tag = target && target.nodeName ? String(target.nodeName).toLowerCase() : '';
+		now = new Date().getTime();
+
+		if (Debug && Debug.log) {
+			Debug.log('key', code);
+		}
+
+		if (this._lastKeyCode === code && now - this._lastKeyTime < 80) {
+			return;
+		}
+		this._lastKeyTime = now;
+		this._lastKeyCode = code;
+
+		if ((tag === 'input' || tag === 'textarea') &&
+			!this._isKey(code, 'KEY_LEFT', [37, 4, 271, 204]) &&
+			!this._isKey(code, 'KEY_RIGHT', [39, 5, 205]) &&
+			!this._isKey(code, 'KEY_UP', [38, 29460, 29459]) &&
+			!this._isKey(code, 'KEY_DOWN', [40, 29461]) &&
+			!this._isKey(code, 'KEY_ENTER', [13, 29443]) &&
+			!this._isKey(code, 'KEY_PANEL_LEFT', [4]) &&
+			!this._isKey(code, 'KEY_PANEL_RIGHT', [5]) &&
+			!this._isKey(code, 'KEY_PANEL_UP', [29460]) &&
+			!this._isKey(code, 'KEY_PANEL_DOWN', [29461]) &&
+			!this._isKey(code, 'KEY_PANEL_ENTER', [29443])) {
+			return;
+		}
+
+		if (this._isKey(code, 'KEY_RED', [108, 403]) && window.LegacyOrsayApp && LegacyOrsayApp.loadLan) {
+			LegacyOrsayApp.loadLan();
+		} else if (this._isKey(code, 'KEY_GREEN', [20, 404]) && window.LegacyOrsayApp && LegacyOrsayApp.loadNat) {
+			LegacyOrsayApp.loadNat();
+		} else if (code === 415 || code === 179 || this._isKey(code, 'KEY_PLAY', [71]) || this._isKey(code, 'KEY_PAUSE', [74])) {
 			if (this.player.paused()) {
 				this.player.play();
 			} else {
 				this.player.pause();
 			}
-		} else if (code === 413 || code === 178) {
+		} else if (code === 413 || code === 178 || this._isKey(code, 'KEY_STOP', [70])) {
 			this.player.pause();
-		} else if (code === 417 || code === 228) {
+		} else if (code === 417 || code === 228 || this._isKey(code, 'KEY_FF', [72])) {
 			this.player.currentTime(this.player.currentTime() + step);
-		} else if (code === 412 || code === 227) {
+		} else if (code === 412 || code === 227 || this._isKey(code, 'KEY_RW', [69])) {
 			this.player.currentTime(Math.max(0, this.player.currentTime() - step));
 		} else if (code === 447 || code === 33) {
 			this.player.currentTime(Math.max(0, this.player.currentTime() - 30));
@@ -5013,32 +5776,20 @@
 			} else {
 				this.player.pause();
 			}
-		} else if (code === 37 && event.shiftKey && this.player.playlist().length > 1) {
-			this.player.prev();
-		} else if (tv && (code === 37 || code === 38)) {
+		} else if (tv && (this._isKey(code, 'KEY_LEFT', [37, 4, 271, 204]) || this._isKey(code, 'KEY_UP', [38, 29460, 29459]) || this._isKey(code, 'KEY_PANEL_LEFT', [4]) || this._isKey(code, 'KEY_PANEL_UP', [29460]))) {
 			this._cycleFocus(true);
-		} else if (code === 37) {
+		} else if (this._isKey(code, 'KEY_LEFT', [37, 4, 271, 204])) {
 			this.player.currentTime(Math.max(0, this.player.currentTime() - step));
-		} else if (code === 39 && event.shiftKey && this.player.playlist().length > 1) {
-			this.player.next();
-		} else if (tv && (code === 39 || code === 40)) {
+		} else if (tv && (this._isKey(code, 'KEY_RIGHT', [39, 5, 205]) || this._isKey(code, 'KEY_DOWN', [40, 29461]) || this._isKey(code, 'KEY_PANEL_RIGHT', [5]) || this._isKey(code, 'KEY_PANEL_DOWN', [29461]))) {
 			this._cycleFocus(false);
-		} else if (code === 39) {
+		} else if (this._isKey(code, 'KEY_RIGHT', [39, 5, 205])) {
 			this.player.currentTime(this.player.currentTime() + step);
-		} else if (code === 38) {
-			this.player.volume(Math.min(1, this.player.volume() + 0.05));
-		} else if (code === 40) {
-			this.player.volume(Math.max(0, this.player.volume() - 0.05));
-		} else if (code === 77) {
-			this.player.muted(!this.player.muted());
-		} else if (code === 70) {
-			if (this.controls) {
-				this.controls.toggleFullscreen();
-			}
-		} else if (code === 13) {
+		} else if (this._isKey(code, 'KEY_ENTER', [13, 29443]) || this._isKey(code, 'KEY_PANEL_ENTER', [29443])) {
 			this._activateFocused();
-		} else if (code === 27 || code === 10009 || code === 461) {
-			if (this.controls) {
+		} else if (this._isKey(code, 'KEY_RETURN', [88, 10009, 461, 27]) || this._isKey(code, 'KEY_PANEL_RETURN', [88])) {
+			if (window.LegacyOrsayApp && LegacyOrsayApp.onReturn) {
+				LegacyOrsayApp.onReturn();
+			} else if (this.controls) {
 				this.controls.toggleFullscreen();
 			}
 		} else if (code === 9 && this.controls) {
@@ -5049,6 +5800,10 @@
 
 		if (handled && event.preventDefault) {
 			event.preventDefault();
+		}
+
+		if (tv) {
+			this._holdKeyAnchor();
 		}
 	};
 
@@ -5075,6 +5830,7 @@
 	LegacyUIRemote.prototype._applyFocus = function(index) {
 		var list = this._getFocusables();
 		var el;
+		var tag;
 
 		if (!list.length) {
 			return;
@@ -5094,8 +5850,12 @@
 		if (el.className.indexOf('lp-focused') === -1) {
 			el.className = el.className + ' lp-focused';
 		}
-		if (el.focus) {
+
+		tag = el.nodeName ? String(el.nodeName).toLowerCase() : '';
+		if ((tag === 'input' || tag === 'textarea') && el.focus) {
 			el.focus();
+		} else {
+			this._holdKeyAnchor();
 		}
 	};
 
@@ -5139,20 +5899,32 @@
 		}
 	};
 
+	LegacyUIRemote.prototype.handleKey = function(event) {
+		this._handleKey(event || window.event);
+	};
+
 	LegacyUIRemote.prototype.destroy = function() {
+		if (this._focusTimer) {
+			window.clearInterval(this._focusTimer);
+			this._focusTimer = 0;
+		}
 		if (this._listener) {
 			LegacyUtils.removeEvent(document, 'keydown', this._listener);
+			LegacyUtils.removeEvent(window, 'keydown', this._listener);
 			if (this.controls && this.controls.root) {
 				LegacyUtils.removeEvent(this.controls.root, 'keydown', this._listener);
 			}
 		}
 		this._listener = null;
+		if (window.LegacyRemoteKeyHandler) {
+			window.LegacyRemoteKeyHandler = null;
+		}
 	};
 
 	window.LegacyUIRemote = LegacyUIRemote;
 }(window, window.LegacyUtils));
 
-/*! @license Legacy Player v1.1.0 MIT License */
+/*! @license Legacy Player v1.2.0 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
@@ -5179,6 +5951,9 @@
 		}
 		if (window.LegacyFlashTech) {
 			TECH_REGISTRY.flash = window.LegacyFlashTech;
+		}
+		if (window.LegacyOrsayTech) {
+			TECH_REGISTRY.orsay = window.LegacyOrsayTech;
 		}
 	}
 
@@ -5609,6 +6384,9 @@
 		if (name === 'flash' && features.flash === false) {
 			return false;
 		}
+		if (name === 'orsay' && features.orsay === false) {
+			return false;
+		}
 		return true;
 	};
 
@@ -5636,6 +6414,11 @@
 			if (sourceType === 'youtube' && name === 'youtube') {
 				if (youtubeTech && youtubeTech.isSupported()) {
 					return youtubeTech;
+				}
+			} else if (name === 'orsay' && sourceType === 'native') {
+				Tech = TECH_REGISTRY.orsay;
+				if (Tech && Tech.isSupported() && this._isTechEnabled('orsay')) {
+					return Tech;
 				}
 			} else if (name === 'flash' && sourceType === 'native') {
 				flashTech = this._resolveFlashTech(src);
@@ -5702,6 +6485,18 @@
 	};
 
 	LegacyPlayer.prototype._loadWithTech = function(src, sourceType) {
+		try {
+			this._loadWithTechInner(src, sourceType);
+		} catch (err) {
+			if (window.LegacyDebug && LegacyDebug.error) {
+				LegacyDebug.error('_loadWithTech', err.message || err);
+			}
+			this._emit('error', { message: err.message || String(err) });
+		}
+		return this;
+	};
+
+	LegacyPlayer.prototype._loadWithTechInner = function(src, sourceType) {
 		var self = this;
 		var Tech = this._selectTech(sourceType, src);
 		var i;
@@ -5717,7 +6512,15 @@
 
 		this._emit('src', { src: src });
 
-		if (this.tech && this._activeSourceType === sourceType && !(sourceType === 'native' && Tech === window.LegacyFlashTech)) {
+		if (window.LegacyDebug && LegacyDebug.log) {
+			LegacyDebug.log(
+				'selectTech',
+				sourceType,
+				Tech === window.LegacyOrsayTech ? 'orsay' : (Tech ? 'other' : 'null')
+			);
+		}
+
+		if (this.tech && this._activeSourceType === sourceType && this.tech.constructor === Tech) {
 			this.tech.setSrc(src);
 			this._emit('playlistindex', { index: this._playlistIndex });
 			this._schedulePlaylistAutoplay();
@@ -5759,6 +6562,15 @@
 			return this;
 		}
 
+		if (window.LegacyDebug && LegacyDebug.log) {
+			LegacyDebug.log(
+				'tech',
+				Tech === window.LegacyOrsayTech ? 'orsay' :
+					(Tech === window.LegacyNativeTech ? 'native' :
+						(Tech === window.LegacyFlashTech ? 'flash' : 'other'))
+			);
+		}
+
 		this.tech = new Tech({
 			el: this._getTechContainer(),
 			src: src,
@@ -5769,9 +6581,10 @@
 		this.tech.init(function(error) {
 			if (error) {
 				self._playlistAutoplay = false;
-				if (sourceType === 'youtube' && LegacyUtils.isIE8OrBelow() && error.message) {
-					self._emit('error', { message: error.message });
-				} else if (error.message) {
+				if (window.LegacyDebug && LegacyDebug.error) {
+					LegacyDebug.error('tech.init', error.message || error);
+				}
+				if (error.message) {
 					self._emit('error', { message: error.message });
 				} else {
 					self._emit('error', error);
@@ -6113,7 +6926,7 @@
 		: function() { return {}; };
 	LegacyPlayer.formatPlatformLabel = LegacyPlatform ? LegacyPlatform.formatLabel : function() { return ''; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '1.1.0';
+	LegacyPlayer.VERSION = '1.2.0';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));
