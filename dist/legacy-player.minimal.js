@@ -1715,7 +1715,8 @@
 			audioOnly: false,
 			showPiP: true,
 			showCast: false,
-			ariaLive: true
+			ariaLive: true,
+			tvNavigation: false
 		}
 	};
 
@@ -1824,7 +1825,8 @@
 				largeControls: true,
 				touchFriendly: false,
 				showSubtitles: false,
-				settingsPanel: false
+				settingsPanel: false,
+				tvNavigation: true
 			}
 		},
 		'samsung-tizen': {
@@ -1849,7 +1851,8 @@
 				showVolume: true,
 				showProgress: true,
 				largeControls: true,
-				touchFriendly: false
+				touchFriendly: false,
+				tvNavigation: true
 			}
 		},
 		'samsung-tv': {
@@ -1873,7 +1876,8 @@
 				showFullscreen: true,
 				showVolume: true,
 				showProgress: true,
-				largeControls: true
+				largeControls: true,
+				tvNavigation: true
 			}
 		},
 		'ultra-minimal': {
@@ -2434,7 +2438,7 @@
 	window.LegacyNativeTech = NativeTech;
 }(window, window.LegacyUtils));
 
-/*! @license Legacy Player v1.0.1 MIT License */
+/*! @license Legacy Player v1.1.0 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
@@ -3395,7 +3399,7 @@
 		: function() { return {}; };
 	LegacyPlayer.formatPlatformLabel = LegacyPlatform ? LegacyPlatform.formatLabel : function() { return ''; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '1.0.1';
+	LegacyPlayer.VERSION = '1.1.0';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));
