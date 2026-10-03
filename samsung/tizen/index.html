@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8">
+	<title>Legacy Player</title>
+	<link rel="stylesheet" href="../../src/css/legacy-player.css">
+	<style>
+		body { margin: 0; background: #000; color: #eee; font-family: Arial, sans-serif; }
+		#player { width: 100%; height: 100%; }
+		#status { margin: 8px 16px; font-size: 18px; }
+	</style>
+</head>
+<body>
+	<div id="player"></div>
+	<p id="status">Cargando…</p>
+	<script src="../../dist/legacy-player.js"></script>
+	<script>
+(function() {
+	var profile = 'samsung-tizen';
+	var src = 'media/video.mp4';
+	var params = window.location.search.replace(/^\?/, '').split('&');
+	var i;
+	var pair;
+	var label = document.getElementById('status');
+	var mediaKeys;
+	var keyName;
+
+	for (i = 0; i < params.length; i++) {
+		pair = params[i].split('=');
+		if (pair[0] === 'src' && pair[1]) {
+			src = decodeURIComponent(pair[1]);
+		}
+		if (pair[0] === 'profile' && pair[1]) {
+			profile = decodeURIComponent(pair[1]);
+		}
+	}
+
+	if (window.tizen && tizen.tvinputdevice && tizen.tvinputdevice.registerKey) {
+		mediaKeys = ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind'];
+		for (i = 0; i < mediaKeys.length; i++) {
+			keyName = mediaKeys[i];
+			try {
+				tizen.tvinputdevice.registerKey(keyName);
+			} catch (ignore) {}
+		}
+	}
+
+	LegacyPlayer.bootstrap({
+		el: document.getElementById('player'),
+		src: src,
+		config: {
+			profile: profile,
+			ui: { tvNavigation: true }
+		}
+	}, function(err, player) {
+		if (err) {
+			label.innerHTML = 'Error: ' + (err.message || err);
+			return;
+		}
+		label.innerHTML = 'Listo — perfil ' + player.config.profile + ' · ' + src + '. Copie un MP4 o HLS en media/ o use ?src=';
+	});
+})();
+	</script>
+</body>
+</html>

@@ -23,6 +23,19 @@ var PNG_SIZES = [16, 32, 48, 64, 128];
 /** Tamaños embebidos en favicon.ico (legacy IE8 / Win98). */
 var ICO_SIZES = [16, 32, 48];
 
+/**
+ * Iconos de launcher Samsung.
+ * Orsay: Thumb / BigThumb / List / BigList.
+ * Tizen TV: icon.png 512×423.
+ */
+var WIDGET_ICONS = [
+	{ rel: 'samsung/orsay/icons/thumb.png', geom: '106x87' },
+	{ rel: 'samsung/orsay/icons/bigthumb.png', geom: '115x95' },
+	{ rel: 'samsung/orsay/icons/list.png', geom: '85x70' },
+	{ rel: 'samsung/orsay/icons/biglist.png', geom: '95x78' },
+	{ rel: 'samsung/tizen/icon.png', geom: '512x423' }
+];
+
 var force = process.argv.indexOf('--force') !== -1;
 
 function hasConvert() {
@@ -87,6 +100,37 @@ function generatePngSet() {
 	return { wrote: wrote, skipped: skipped };
 }
 
+function generateWidgetIcons() {
+	var i;
+	var item;
+	var out;
+	var wrote = 0;
+	var skipped = 0;
+
+	for (i = 0; i < WIDGET_ICONS.length; i++) {
+		item = WIDGET_ICONS[i];
+		out = path.join(root, item.rel);
+		if (!shouldWrite(out)) {
+			skipped++;
+			continue;
+		}
+		fs.mkdirSync(path.dirname(out), { recursive: true });
+		runConvert([
+			source,
+			'-strip',
+			'-background', 'none',
+			'-gravity', 'center',
+			'-resize', item.geom,
+			'-extent', item.geom,
+			out
+		]);
+		console.log('Widget:', path.relative(root, out), '(' + item.geom + ')');
+		wrote++;
+	}
+
+	return { wrote: wrote, skipped: skipped };
+}
+
 function generateFavicon() {
 	var resizeList = ICO_SIZES.join(',');
 
@@ -126,6 +170,7 @@ function verifyFavicon() {
 function main() {
 	var pngResult;
 	var icoResult;
+	var widgetResult;
 	var totalWrote;
 	var totalSkipped;
 
@@ -144,8 +189,9 @@ function main() {
 
 	pngResult = generatePngSet();
 	icoResult = generateFavicon();
-	totalWrote = pngResult.wrote + icoResult.wrote;
-	totalSkipped = pngResult.skipped + icoResult.skipped;
+	widgetResult = generateWidgetIcons();
+	totalWrote = pngResult.wrote + icoResult.wrote + widgetResult.wrote;
+	totalSkipped = pngResult.skipped + icoResult.skipped + widgetResult.skipped;
 
 	verifyFavicon();
 

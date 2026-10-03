@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+	<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+	<title>Legacy Player</title>
+	<script type="text/javascript" language="javascript" src="$MANAGER_WIDGET/Common/API/Widget.js"></script>
+	<script type="text/javascript" language="javascript" src="$MANAGER_WIDGET/Common/API/TVKeyValue.js"></script>
+	<link rel="stylesheet" href="../../src/css/legacy-player.css">
+	<style>
+		body { margin: 0; background: #000; color: #eee; font-family: Arial, sans-serif; }
+		#player { width: 1280px; height: 720px; }
+		#status { margin: 8px 16px; font-size: 18px; }
+	</style>
+</head>
+<body onload="LegacyOrsayApp.onLoad();" onunload="LegacyOrsayApp.onUnload();">
+	<div id="player"></div>
+	<p id="status">Cargando...</p>
+	<script src="../../dist/legacy-player.js"></script>
+	<script>
+var LegacyOrsayApp = {
+	widgetAPI: null,
+	tvKey: null
+};
+
+LegacyOrsayApp.notifyEmulator = function(message) {
+	try {
+		alert(String(message));
+	} catch (ignore) {}
+};
+
+LegacyOrsayApp.sendReady = function() {
+	try {
+		if (window.Common && Common.API && Common.API.Widget) {
+			if (!LegacyOrsayApp.widgetAPI) {
+				LegacyOrsayApp.widgetAPI = new Common.API.Widget();
+			}
+			LegacyOrsayApp.widgetAPI.sendReadyEvent();
+		}
+	} catch (readyErr) {
+		LegacyOrsayApp.notifyEmulator('sendReadyEvent fallo: ' + (readyErr.message || readyErr));
+	}
+};
+
+LegacyOrsayApp.onReturn = function() {
+	try {
+		if (LegacyOrsayApp.widgetAPI && LegacyOrsayApp.widgetAPI.sendReturnEvent) {
+			LegacyOrsayApp.widgetAPI.sendReturnEvent();
+		}
+	} catch (ignore) {}
+};
+
+LegacyOrsayApp.bindReturnKey = function() {
+	document.body.onkeydown = function() {
+		var keyCode = window.event ? window.event.keyCode : 0;
+		var tvKey = LegacyOrsayApp.tvKey;
+		if (!tvKey) {
+			return;
+		}
+		if (keyCode === tvKey.KEY_RETURN || keyCode === tvKey.KEY_PANEL_RETURN) {
+			LegacyOrsayApp.onReturn();
+		}
+	};
+};
+
+LegacyOrsayApp.parseQuery = function() {
+	var profile = 'samsung-orsay';
+	var src = 'media/video.mp4';
+	var params = window.location.search.replace(/^\?/, '').split('&');
+	var i;
+	var pair;
+
+	for (i = 0; i < params.length; i++) {
+		pair = params[i].split('=');
+		if (pair[0] === 'src' && pair[1]) {
+			src = decodeURIComponent(pair[1]);
+		}
+		if (pair[0] === 'profile' && pair[1]) {
+			profile = decodeURIComponent(pair[1]);
+		}
+	}
+
+	return { profile: profile, src: src };
+};
+
+LegacyOrsayApp.startPlayer = function() {
+	var query = LegacyOrsayApp.parseQuery();
+	var label = document.getElementById('status');
+	var mediaKeys;
+	var keyName;
+	var i;
+
+	if (!window.LegacyPlayer || !LegacyPlayer.bootstrap) {
+		label.innerHTML = 'Error: no cargo dist/legacy-player.js';
+		LegacyOrsayApp.notifyEmulator(label.innerHTML);
+		return;
+	}
+
+	if (window.tizen && tizen.tvinputdevice && tizen.tvinputdevice.registerKey) {
+		mediaKeys = ['MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop', 'MediaFastForward', 'MediaRewind'];
+		for (i = 0; i < mediaKeys.length; i++) {
+			keyName = mediaKeys[i];
+			try {
+				tizen.tvinputdevice.registerKey(keyName);
+			} catch (ignore) {}
+		}
+	}
+
+	LegacyPlayer.bootstrap({
+		el: document.getElementById('player'),
+		src: query.src,
+		config: {
+			profile: query.profile,
+			debug: { enabled: true, panel: true, level: 'info' },
+			ui: { tvNavigation: true }
+		}
+	}, function(err, player) {
+		if (err) {
+			label.innerHTML = 'Error: ' + (err.message || err);
+			LegacyOrsayApp.notifyEmulator(label.innerHTML);
+			return;
+		}
+		label.innerHTML = 'Listo - perfil ' + player.config.profile + ' - ' + query.src;
+		LegacyOrsayApp.notifyEmulator(label.innerHTML);
+	});
+};
+
+LegacyOrsayApp.onLoad = function() {
+	LegacyOrsayApp.sendReady();
+	try {
+		if (window.Common && Common.API && Common.API.TVKeyValue) {
+			LegacyOrsayApp.tvKey = new Common.API.TVKeyValue();
+		}
+	} catch (ignore) {}
+	LegacyOrsayApp.bindReturnKey();
+	LegacyOrsayApp.startPlayer();
+};
+
+LegacyOrsayApp.onUnload = function() {
+};
+	</script>
+</body>
+</html>

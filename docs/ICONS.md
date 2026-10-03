@@ -45,6 +45,11 @@ npm run icons:force
 | `dist/icons/icon-48.png` | Sí | Referencia 48×48 |
 | `dist/icons/icon-64.png` | Sí | Documentación / UI |
 | `dist/icons/icon-128.png` | Sí | Documentación / UI |
+| `samsung/orsay/icons/thumb.png` | Sí, si se generó | Launcher Orsay 106×87 |
+| `samsung/orsay/icons/bigthumb.png` | Sí, si se generó | Launcher Orsay 115×95 |
+| `samsung/orsay/icons/list.png` | Sí, si se generó | Launcher Orsay 85×70 |
+| `samsung/orsay/icons/biglist.png` | Sí, si se generó | Launcher Orsay 95×78 |
+| `samsung/tizen/icon.png` | Sí, si se generó | Launcher Tizen TV 512×423 |
 
 ## Tamaños en `favicon.ico`
 

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget>
+	<cpname itemtype="string"></cpname>
+	<cplogo itemtype="string"></cplogo>
+	<cpauthjs itemtype="string"></cpauthjs>
+	<ThumbIcon itemtype="string">icons/thumb.png</ThumbIcon>
+	<BigThumbIcon itemtype="string">icons/bigthumb.png</BigThumbIcon>
+	<ListIcon itemtype="string">icons/list.png</ListIcon>
+	<BigListIcon itemtype="string">icons/biglist.png</BigListIcon>
+	<category itemtype="string">video</category>
+	<autoUpdate itemtype="boolean">n</autoUpdate>
+	<ver itemtype="string">1.100</ver>
+	<mgrver itemtype="string"></mgrver>
+	<fullwidget itemtype="boolean">y</fullwidget>
+	<type itemtype="string">user</type>
+	<srcctl itemtype="boolean">y</srcctl>
+	<ticker itemtype="boolean">n</ticker>
+	<childlock itemtype="boolean">n</childlock>
+	<audiomute itemtype="boolean">n</audiomute>
+	<videomute itemtype="boolean">n</videomute>
+	<dcont itemtype="boolean">y</dcont>
+	<widgetname itemtype="string">Legacy Player</widgetname>
+	<description itemtype="string">Reproductor de video para Samsung Smart TV Orsay</description>
+	<width itemtype="string">1280</width>
+	<height itemtype="string">720</height>
+	<author itemtype="group">
+		<name itemtype="string">alanjmrt94</name>
+		<email itemtype="string">alanjmartinez94@gmail.com</email>
+		<link itemtype="string">https://github.com/alanjmrt94/legacy-player</link>
+		<organization itemtype="string"></organization>
+	</author>
+</widget>
