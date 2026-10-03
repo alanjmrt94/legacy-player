@@ -5,21 +5,42 @@
 	<title>Legacy Player</title>
 	<script type="text/javascript" language="javascript" src="$MANAGER_WIDGET/Common/API/Widget.js"></script>
 	<script type="text/javascript" language="javascript" src="$MANAGER_WIDGET/Common/API/TVKeyValue.js"></script>
+	<script type="text/javascript" language="javascript" src="$MANAGER_WIDGET/Common/API/Plugin.js"></script>
 	<link rel="stylesheet" href="../../src/css/legacy-player.css">
 	<style>
-		body { margin: 0; background: #000; color: #eee; font-family: Arial, sans-serif; }
-		#player { width: 1280px; height: 720px; }
-		#status { margin: 8px 16px; font-size: 18px; }
+		html, body { width: 1280px; height: 720px; margin: 0; overflow: hidden; position: relative; background-color: transparent; color: #eee; font-family: Arial, sans-serif; }
+		#chrome { position: relative; z-index: 50; height: 96px; padding: 8px 12px 0; background: #111; box-sizing: border-box; }
+		#status { margin: 0 0 6px; font-size: 15px; }
+		#url-bar label { font-size: 16px; margin-right: 8px; }
+		#js-src { width: 640px; height: 28px; font-size: 16px; padding: 2px 6px; }
+		#url-bar .lp-btn { height: 34px; min-width: 88px; font-size: 16px; margin-left: 6px; padding: 4px 10px; background: #222; color: #fff; border: 3px solid #555; }
+		#url-bar .lp-btn.lp-focused, #js-src.lp-focused { background: #ffcc00; color: #111; border: 4px solid #fff; }
+		#lp-key-anchor { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; }
+		#player { position: relative; width: 1280px; height: 624px; background: transparent; background-color: transparent; }
 	</style>
 </head>
-<body onload="LegacyOrsayApp.onLoad();" onunload="LegacyOrsayApp.onUnload();">
+<body onload="LegacyOrsayApp.onLoad();" onunload="LegacyOrsayApp.onUnload();" onkeydown="LegacyOrsayApp.keyDown();">
+	<a id="lp-key-anchor" href="javascript:void(0);" onkeydown="LegacyOrsayApp.keyDown();"></a>
+	<div id="chrome">
+		<p id="status">Cargando...</p>
+		<div id="url-bar">
+			<button type="button" id="js-loc" class="lp-btn lp-tv-focus" onkeydown="LegacyOrsayApp.keyDown();">LOC</button>
+			<button type="button" id="js-lan" class="lp-btn lp-tv-focus" onkeydown="LegacyOrsayApp.keyDown();">LAN</button>
+			<button type="button" id="js-nat" class="lp-btn lp-tv-focus" onkeydown="LegacyOrsayApp.keyDown();">NAT</button>
+			<button type="button" id="js-load" class="lp-btn lp-tv-focus" onkeydown="LegacyOrsayApp.keyDown();">Cargar</button>
+			<label for="js-src">URL</label>
+			<input id="js-src" class="lp-tv-focus" type="text" value="" onkeydown="LegacyOrsayApp.keyDown();">
+		</div>
+	</div>
 	<div id="player"></div>
-	<p id="status">Cargando...</p>
+	<script src="http-bases.js"></script>
 	<script src="../../dist/legacy-player.js"></script>
 	<script>
 var LegacyOrsayApp = {
 	widgetAPI: null,
-	tvKey: null
+	tvKey: null,
+	player: null,
+	defaultSrc: window.LegacyOrsayLocalSrc || window.LegacyOrsayNatSrc || 'http://127.0.0.1:8080/media/video.mp4'
 };
 
 LegacyOrsayApp.notifyEmulator = function(message) {
@@ -49,22 +70,165 @@ LegacyOrsayApp.onReturn = function() {
 	} catch (ignore) {}
 };
 
-LegacyOrsayApp.bindReturnKey = function() {
-	document.body.onkeydown = function() {
-		var keyCode = window.event ? window.event.keyCode : 0;
-		var tvKey = LegacyOrsayApp.tvKey;
-		if (!tvKey) {
+LegacyOrsayApp.enableKeys = function() {
+	var anchor = document.getElementById('lp-key-anchor');
+	var field = document.getElementById('js-src');
+	try {
+		if (field && field.className && String(field.className).indexOf('lp-focused') !== -1) {
+			if (field.focus) {
+				field.focus();
+			}
 			return;
 		}
-		if (keyCode === tvKey.KEY_RETURN || keyCode === tvKey.KEY_PANEL_RETURN) {
-			LegacyOrsayApp.onReturn();
+		if (anchor && anchor.focus) {
+			anchor.focus();
 		}
-	};
+	} catch (ignoreFocus) {}
+};
+
+LegacyOrsayApp.registerKeys = function() {
+	var pluginAPI;
+	var tvKey = LegacyOrsayApp.tvKey;
+	var names;
+	var i;
+	var name;
+
+	try {
+		if (window.Common && Common.API && Common.API.Plugin) {
+			pluginAPI = new Common.API.Plugin();
+			LegacyOrsayApp.pluginAPI = pluginAPI;
+		}
+	} catch (ignorePlugin) {}
+
+	if (!pluginAPI || !tvKey || !pluginAPI.registKey) {
+		return;
+	}
+
+	names = [
+		'KEY_LEFT', 'KEY_RIGHT', 'KEY_UP', 'KEY_DOWN', 'KEY_ENTER',
+		'KEY_PANEL_LEFT', 'KEY_PANEL_RIGHT', 'KEY_PANEL_UP', 'KEY_PANEL_DOWN', 'KEY_PANEL_ENTER',
+		'KEY_RED', 'KEY_GREEN', 'KEY_RETURN', 'KEY_PANEL_RETURN'
+	];
+	for (i = 0; i < names.length; i++) {
+		name = names[i];
+		if (typeof tvKey[name] === 'number') {
+			try {
+				pluginAPI.registKey(tvKey[name]);
+			} catch (ignoreReg) {}
+		}
+	}
+};
+
+LegacyOrsayApp.isNavKey = function(keyCode, tvKey) {
+	if (keyCode === 4 || keyCode === 5 || keyCode === 13 ||
+		keyCode === 37 || keyCode === 38 || keyCode === 39 || keyCode === 40 ||
+		keyCode === 204 || keyCode === 205 || keyCode === 271 ||
+		keyCode === 29443 || keyCode === 29459 || keyCode === 29460 || keyCode === 29461) {
+		return true;
+	}
+	if (!tvKey) {
+		return false;
+	}
+	return keyCode === tvKey.KEY_LEFT || keyCode === tvKey.KEY_RIGHT ||
+		keyCode === tvKey.KEY_UP || keyCode === tvKey.KEY_DOWN ||
+		keyCode === tvKey.KEY_ENTER || keyCode === tvKey.KEY_PANEL_LEFT ||
+		keyCode === tvKey.KEY_PANEL_RIGHT || keyCode === tvKey.KEY_PANEL_UP ||
+		keyCode === tvKey.KEY_PANEL_DOWN || keyCode === tvKey.KEY_PANEL_ENTER;
+};
+
+LegacyOrsayApp.keyDown = function() {
+	var ev = window.event;
+	var keyCode = ev ? (ev.keyCode || ev.which) : 0;
+	var target = ev ? (ev.srcElement || ev.target) : null;
+	var tag = target && target.nodeName ? String(target.nodeName).toLowerCase() : '';
+	var tvKey = LegacyOrsayApp.tvKey;
+	var player = LegacyOrsayApp.player;
+	var Debug = window.LegacyDebug;
+
+	if (Debug && Debug.log) {
+		Debug.log('key', keyCode);
+	}
+
+	if (player && player.remote && player.remote.handleKey) {
+		player.remote.handleKey(ev);
+		LegacyOrsayApp.enableKeys();
+		return;
+	}
+
+	if (window.LegacyRemoteKeyHandler) {
+		window.LegacyRemoteKeyHandler(ev);
+		LegacyOrsayApp.enableKeys();
+		return;
+	}
+
+	if (tag === 'input' || tag === 'textarea') {
+		if (keyCode === 13 || (tvKey && keyCode === tvKey.KEY_ENTER)) {
+			LegacyOrsayApp.loadFromField();
+		}
+		if (!LegacyOrsayApp.isNavKey(keyCode, tvKey)) {
+			return;
+		}
+	}
+
+	if (keyCode === 108 || keyCode === 403 || (tvKey && keyCode === tvKey.KEY_RED)) {
+		LegacyOrsayApp.loadLan();
+		return;
+	}
+	if (keyCode === 20 || keyCode === 404 || (tvKey && keyCode === tvKey.KEY_GREEN)) {
+		LegacyOrsayApp.loadNat();
+		return;
+	}
+	if (tvKey && (keyCode === tvKey.KEY_RETURN || keyCode === tvKey.KEY_PANEL_RETURN)) {
+		LegacyOrsayApp.onReturn();
+		return;
+	}
+
+	if (LegacyOrsayApp.isNavKey(keyCode, tvKey)) {
+		if (keyCode === 13 || keyCode === 29443 || (tvKey && (keyCode === tvKey.KEY_ENTER || keyCode === tvKey.KEY_PANEL_ENTER))) {
+			LegacyOrsayApp.loadFromField();
+			return;
+		}
+		if (keyCode === 37 || keyCode === 4 || keyCode === 38 || keyCode === 271 ||
+			keyCode === 204 || keyCode === 29460 || keyCode === 29459 ||
+			(tvKey && (keyCode === tvKey.KEY_LEFT || keyCode === tvKey.KEY_UP))) {
+			LegacyOrsayApp.cycleChrome(true);
+		} else {
+			LegacyOrsayApp.cycleChrome(false);
+		}
+	}
+};
+
+LegacyOrsayApp.cycleChrome = function(reverse) {
+	var ids = ['js-loc', 'js-lan', 'js-nat', 'js-load', 'js-src'];
+	var i;
+	var el;
+	var next;
+
+	if (typeof LegacyOrsayApp.chromeIndex !== 'number') {
+		LegacyOrsayApp.chromeIndex = 0;
+	}
+	if (reverse) {
+		next = (LegacyOrsayApp.chromeIndex - 1 + ids.length) % ids.length;
+	} else {
+		next = (LegacyOrsayApp.chromeIndex + 1) % ids.length;
+	}
+	LegacyOrsayApp.chromeIndex = next;
+	for (i = 0; i < ids.length; i++) {
+		el = document.getElementById(ids[i]);
+		if (!el) {
+			continue;
+		}
+		el.className = String(el.className || '').replace(/\s*lp-focused/g, '');
+		if (i === next) {
+			el.className = el.className + ' lp-focused';
+		}
+	}
+	LegacyOrsayApp.enableKeys();
 };
 
 LegacyOrsayApp.parseQuery = function() {
 	var profile = 'samsung-orsay';
-	var src = 'media/video.mp4';
+	var src = LegacyOrsayApp.defaultSrc;
 	var params = window.location.search.replace(/^\?/, '').split('&');
 	var i;
 	var pair;
@@ -82,12 +246,91 @@ LegacyOrsayApp.parseQuery = function() {
 	return { profile: profile, src: src };
 };
 
+LegacyOrsayApp.readFieldSrc = function() {
+	var field = document.getElementById('js-src');
+	var value = field && field.value ? String(field.value) : '';
+	value = value.replace(/^\s+|\s+$/g, '');
+	return value || LegacyOrsayApp.defaultSrc;
+};
+
+LegacyOrsayApp.loadFromField = function() {
+	var src = LegacyOrsayApp.readFieldSrc();
+	var label = document.getElementById('status');
+
+	if (!LegacyOrsayApp.player) {
+		return;
+	}
+	label.innerHTML = 'Cargando ' + src;
+	LegacyOrsayApp.notifyEmulator('Cargar ' + src);
+	LegacyOrsayApp.player.src(src);
+};
+
+LegacyOrsayApp.setFieldSrc = function(src) {
+	var field = document.getElementById('js-src');
+	if (field) {
+		field.value = src;
+	}
+};
+
+LegacyOrsayApp.loadLocal = function() {
+	if (window.LegacyOrsayLocalSrc) {
+		LegacyOrsayApp.setFieldSrc(window.LegacyOrsayLocalSrc);
+		LegacyOrsayApp.loadFromField();
+	}
+};
+
+LegacyOrsayApp.loadLan = function() {
+	if (window.LegacyOrsayLanSrc) {
+		LegacyOrsayApp.setFieldSrc(window.LegacyOrsayLanSrc);
+		LegacyOrsayApp.loadFromField();
+	}
+};
+
+LegacyOrsayApp.loadNat = function() {
+	if (window.LegacyOrsayNatSrc) {
+		LegacyOrsayApp.setFieldSrc(window.LegacyOrsayNatSrc);
+		LegacyOrsayApp.loadFromField();
+	}
+};
+
+LegacyOrsayApp.bindUrlBar = function() {
+	var loadBtn = document.getElementById('js-load');
+	var locBtn = document.getElementById('js-loc');
+	var lanBtn = document.getElementById('js-lan');
+	var natBtn = document.getElementById('js-nat');
+	if (loadBtn) {
+		loadBtn.onclick = function() {
+			LegacyOrsayApp.loadFromField();
+		};
+	}
+	if (locBtn) {
+		locBtn.onclick = function() {
+			LegacyOrsayApp.loadLocal();
+		};
+	}
+	if (lanBtn) {
+		lanBtn.onclick = function() {
+			LegacyOrsayApp.loadLan();
+		};
+	}
+	if (natBtn) {
+		natBtn.onclick = function() {
+			LegacyOrsayApp.loadNat();
+		};
+	}
+};
+
 LegacyOrsayApp.startPlayer = function() {
 	var query = LegacyOrsayApp.parseQuery();
 	var label = document.getElementById('status');
+	var field = document.getElementById('js-src');
 	var mediaKeys;
 	var keyName;
 	var i;
+
+	if (field) {
+		field.value = query.src;
+	}
 
 	if (!window.LegacyPlayer || !LegacyPlayer.bootstrap) {
 		label.innerHTML = 'Error: no cargo dist/legacy-player.js';
@@ -119,19 +362,37 @@ LegacyOrsayApp.startPlayer = function() {
 			LegacyOrsayApp.notifyEmulator(label.innerHTML);
 			return;
 		}
-		label.innerHTML = 'Listo - perfil ' + player.config.profile + ' - ' + query.src;
+		LegacyOrsayApp.player = player;
+		label.innerHTML = 'LOC=HTTP en la VM :8080. LAN/NAT=PC. Enter=Cargar.';
+		LegacyOrsayApp.enableKeys();
 		LegacyOrsayApp.notifyEmulator(label.innerHTML);
+		LegacyOrsayApp.enableKeys();
 	});
 };
 
 LegacyOrsayApp.onLoad = function() {
+	try {
+		document.body.style.backgroundColor = 'transparent';
+		document.body.bgColor = 'transparent';
+	} catch (ignoreBg) {}
 	LegacyOrsayApp.sendReady();
 	try {
 		if (window.Common && Common.API && Common.API.TVKeyValue) {
 			LegacyOrsayApp.tvKey = new Common.API.TVKeyValue();
 		}
 	} catch (ignore) {}
-	LegacyOrsayApp.bindReturnKey();
+	LegacyOrsayApp.registerKeys();
+	LegacyOrsayApp.enableKeys();
+	LegacyOrsayApp.bindUrlBar();
+	window.onShow = function() {
+		LegacyOrsayApp.registerKeys();
+		LegacyOrsayApp.enableKeys();
+	};
+	if (!LegacyOrsayApp._keyWatch) {
+		LegacyOrsayApp._keyWatch = window.setInterval(function() {
+			LegacyOrsayApp.enableKeys();
+		}, 500);
+	}
 	LegacyOrsayApp.startPlayer();
 };
 

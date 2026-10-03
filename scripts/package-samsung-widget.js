@@ -66,6 +66,15 @@ function packageOne(target) {
 	fs.mkdirSync(outDir, { recursive: true });
 	fs.writeFileSync(path.join(outDir, 'index.html'), html, 'utf8');
 	copyFile(path.join(srcDir, 'config.xml'), path.join(outDir, 'config.xml'));
+	if (fs.existsSync(path.join(srcDir, 'http-bases.js'))) {
+		copyFile(path.join(srcDir, 'http-bases.js'), path.join(outDir, 'http-bases.js'));
+	}
+	if (fs.existsSync(path.join(srcDir, 'guest-net.sh'))) {
+		copyFile(path.join(srcDir, 'guest-net.sh'), path.join(outDir, 'guest-net.sh'));
+	}
+	if (fs.existsSync(path.join(srcDir, 'guest-http.py'))) {
+		copyFile(path.join(srcDir, 'guest-http.py'), path.join(outDir, 'guest-http.py'));
+	}
 	copyTree(path.join(srcDir, 'icons'), path.join(outDir, 'icons'));
 
 	if (target.id === 'tizen') {
