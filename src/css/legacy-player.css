@@ -196,7 +196,8 @@
 	border-radius: 6px;
 }
 
-.legacy-player.lp-theme-tv .lp-btn:focus {
+.legacy-player.lp-theme-tv .lp-btn:focus,
+.legacy-player.lp-theme-tv .lp-btn.lp-focused {
 	outline: 3px solid #ffd54a;
 	background: rgba(255, 213, 74, 0.15);
 }
@@ -241,7 +242,9 @@
 }
 
 .legacy-player.lp-device-orsay .lp-btn:focus,
-.legacy-player.lp-device-tizen .lp-btn:focus {
+.legacy-player.lp-device-tizen .lp-btn:focus,
+.legacy-player.lp-device-orsay .lp-btn.lp-focused,
+.legacy-player.lp-device-tizen .lp-btn.lp-focused {
 	outline: 4px solid #ffd54a;
 }
 

@@ -1,4 +1,4 @@
-# API pública — Legacy Player v1.0.0
+# API pública — Legacy Player v1.1.0
 
 Documentación de la API estable para integradores y plugins (techs).
 
@@ -127,6 +127,16 @@ config: {
 ```
 
 Clase CSS: `.lp-kiosk`.
+
+### Navegación con mando (`ui.tvNavigation`)
+
+Activa en `samsung-orsay`, `samsung-tizen` y `samsung-tv`. Las flechas mueven el foco (clase `.lp-focused`) y Enter ejecuta el botón. Seek y salto de 30 s siguen en las teclas media (412 / 417 / 447 / 448). Mayús+flecha sigue cambiando de ítem en la playlist.
+
+```javascript
+config: { ui: { tvNavigation: true, keyboard: true } }
+```
+
+Con `tvNavigation: false` (resto de perfiles), izquierda/derecha hacen seek y arriba/abajo cambian el volumen.
 
 ### Solo audio
 

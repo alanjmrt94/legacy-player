@@ -283,6 +283,10 @@ assert(PolyfillsIE9.resolveTier({ profile: 'ie8' }) === 'ie9', 'tier ie9');
 var orsayConfig = LegacyConfig.resolve({ profile: 'samsung-orsay' });
 assert(orsayConfig.memory.splitTechBundles === false, 'orsay sin split bundles');
 assert(orsayConfig.memory.maxBufferLength === 15, 'orsay maxBuffer 15');
+assert(orsayConfig.ui.tvNavigation === true, 'orsay tvNavigation');
+assert(LegacyConfig.resolve({ profile: 'samsung-tizen' }).ui.tvNavigation === true, 'tizen tvNavigation');
+assert(LegacyConfig.resolve({ profile: 'samsung-tv' }).ui.tvNavigation === true, 'samsung-tv tvNavigation');
+assert(LegacyConfig.resolve({ profile: 'minimal' }).ui.tvNavigation === false, 'minimal sin tvNavigation');
 
 (function crossOriginUrl() {
 	var sandbox = {

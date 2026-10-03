@@ -6,9 +6,13 @@
 		this.player = player;
 		this.controls = controls;
 		this.config = config || {};
+		this.tvNavigation = !!(this.config.ui && this.config.ui.tvNavigation);
 		this.focusIndex = 0;
 		this._listener = null;
 		this._attach();
+		if (this.tvNavigation) {
+			this._applyFocus(0);
+		}
 	}
 
 	LegacyUIRemote.prototype._attach = function() {
@@ -30,6 +34,13 @@
 		var code = event.keyCode || event.which;
 		var handled = true;
 		var step = 5;
+		var tv = this.tvNavigation;
+
+		/* El mismo listener está en document y en la barra: un keydown burbujea dos veces. */
+		if (event.lpKeyHandled) {
+			return;
+		}
+		event.lpKeyHandled = true;
 
 		/* Teclas media Android / Tizen / Orsay / navegadores TV */
 		if (code === 415 || code === 179) {
@@ -56,10 +67,14 @@
 			}
 		} else if (code === 37 && event.shiftKey && this.player.playlist().length > 1) {
 			this.player.prev();
+		} else if (tv && (code === 37 || code === 38)) {
+			this._cycleFocus(true);
 		} else if (code === 37) {
 			this.player.currentTime(Math.max(0, this.player.currentTime() - step));
 		} else if (code === 39 && event.shiftKey && this.player.playlist().length > 1) {
 			this.player.next();
+		} else if (tv && (code === 39 || code === 40)) {
+			this._cycleFocus(false);
 		} else if (code === 39) {
 			this.player.currentTime(this.player.currentTime() + step);
 		} else if (code === 38) {
@@ -96,7 +111,20 @@
 		return this.controls.getFocusableElements();
 	};
 
-	LegacyUIRemote.prototype._cycleFocus = function(reverse) {
+	LegacyUIRemote.prototype._clearFocusClass = function() {
+		var list = this._getFocusables();
+		var i;
+		var el;
+
+		for (i = 0; i < list.length; i++) {
+			el = list[i];
+			if (el && el.className && el.className.indexOf('lp-focused') !== -1) {
+				el.className = el.className.replace(/\s*lp-focused/g, '');
+			}
+		}
+	};
+
+	LegacyUIRemote.prototype._applyFocus = function(index) {
 		var list = this._getFocusables();
 		var el;
 
@@ -104,21 +132,59 @@
 			return;
 		}
 
-		if (reverse) {
-			this.focusIndex = (this.focusIndex - 1 + list.length) % list.length;
-		} else {
-			this.focusIndex = (this.focusIndex + 1) % list.length;
+		this.focusIndex = ((index % list.length) + list.length) % list.length;
+		this._clearFocusClass();
+		el = list[this.focusIndex];
+
+		if (!el) {
+			return;
 		}
 
-		el = list[this.focusIndex];
-		if (el && el.focus) {
+		if (!el.className) {
+			el.className = '';
+		}
+		if (el.className.indexOf('lp-focused') === -1) {
+			el.className = el.className + ' lp-focused';
+		}
+		if (el.focus) {
 			el.focus();
 		}
 	};
 
+	LegacyUIRemote.prototype._cycleFocus = function(reverse) {
+		var list = this._getFocusables();
+		var next;
+
+		if (!list.length) {
+			return;
+		}
+
+		if (this.focusIndex >= list.length) {
+			this.focusIndex = 0;
+		}
+
+		if (reverse) {
+			next = (this.focusIndex - 1 + list.length) % list.length;
+		} else {
+			next = (this.focusIndex + 1) % list.length;
+		}
+
+		this._applyFocus(next);
+	};
+
 	LegacyUIRemote.prototype._activateFocused = function() {
 		var list = this._getFocusables();
-		var el = list[this.focusIndex];
+		var el;
+
+		if (!list.length) {
+			return;
+		}
+
+		if (this.focusIndex >= list.length) {
+			this.focusIndex = 0;
+		}
+
+		el = list[this.focusIndex];
 
 		if (el && el.click) {
 			el.click();

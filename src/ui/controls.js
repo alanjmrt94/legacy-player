@@ -384,13 +384,20 @@
 		if (current < 0) {
 			this.btnSubtitles.innerHTML = 'CC';
 			this.btnSubtitles.setAttribute('aria-label', this._t('subtitlesActivate'));
-			this.btnSubtitles.className = 'lp-btn lp-btn-subtitles';
+			this.btnSubtitles.className = this._buttonClass('lp-btn lp-btn-subtitles', this.btnSubtitles);
 		} else {
 			activeLabel = tracks[current] ? tracks[current].label : ('Track ' + (current + 1));
 			this.btnSubtitles.innerHTML = 'CC: ' + activeLabel;
 			this.btnSubtitles.setAttribute('aria-label', this._t('subtitlesOn') + ': ' + activeLabel);
-			this.btnSubtitles.className = 'lp-btn lp-btn-subtitles lp-btn-subtitles-on';
+			this.btnSubtitles.className = this._buttonClass('lp-btn lp-btn-subtitles lp-btn-subtitles-on', this.btnSubtitles);
 		}
+	};
+
+	LegacyUIControls.prototype._buttonClass = function(base, el) {
+		if (el && el.className && el.className.indexOf('lp-focused') !== -1) {
+			return base + ' lp-focused';
+		}
+		return base;
 	};
 
 	LegacyUIControls.prototype.focusControls = function() {

@@ -51,6 +51,11 @@
 		assert.strictEqual(cfg.features.hls, false);
 	});
 
+	QUnit.test('perfiles Samsung activan tvNavigation', function(assert) {
+		assert.strictEqual(LegacyConfig.resolve({ profile: 'samsung-orsay' }).ui.tvNavigation, true);
+		assert.strictEqual(LegacyConfig.resolve({ profile: 'minimal' }).ui.tvNavigation, false);
+	});
+
 	QUnit.test('playlist next/prev index', function(assert) {
 		var done = assert.async();
 		var fixture = document.createElement('div');
