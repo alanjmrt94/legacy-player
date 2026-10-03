@@ -1,4 +1,4 @@
-# API pública — Legacy Player v1.1.0
+# API pública — Legacy Player v1.2.0
 
 Documentación de la API estable para integradores y plugins (techs).
 
@@ -131,6 +131,8 @@ Clase CSS: `.lp-kiosk`.
 ### Navegación con mando (`ui.tvNavigation`)
 
 Activa en `samsung-orsay`, `samsung-tizen` y `samsung-tv`. Las flechas mueven el foco (clase `.lp-focused`) y Enter ejecuta el botón. Seek y salto de 30 s siguen en las teclas media (412 / 417 / 447 / 448). Mayús+flecha sigue cambiando de ítem en la playlist.
+
+En Orsay/Maple el D-pad no llega por `document.onkeydown`: hace falta el ancla `#lp-key-anchor` y `body onkeydown` (códigos `29460` / `29443`, no 38/13). No usar `element.focus()` en los botones o el mando deja de funcionar. Detalle: [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md#d-pad-y-foco-por-qué-fallaba-y-el-parche).
 
 ```javascript
 config: { ui: { tvNavigation: true, keyboard: true } }

@@ -1,6 +1,6 @@
 # Widget Samsung Smart TV
 
-Esqueleto para instalar Legacy Player como app del launcher, no solo como URL en el navegador. La validación en un televisor físico sigue pendiente.
+Esqueleto para instalar Legacy Player como app del launcher, no solo como URL en el navegador. La validación de **video en un televisor físico** sigue pendiente. El emulador 4.1 abre el widget y el D-pad; **no pinta MP4** (EMP) — [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md#próximos-pasos).
 
 ## Qué hay en el repo
 
@@ -58,6 +58,34 @@ dist/widgets/orsay/
 4. El sideload en modo desarrollador no pide certificado de tienda. Publicar en Samsung Apps sí pasa por Seller Office y un certificado de desarrollador.
 
 El perfil que carga el `index.html` es `samsung-orsay` (`ui.tvNavigation: true`). Carga `$MANAGER_WIDGET/Common/API/Widget.js` y llama `sendReadyEvent()` en `onload` (obligatorio en TV y en el emulador 4.1). El debug del widget va activado; el log del emulador usa `alert()`, no `console.log`.
+
+## D-pad y foco (por qué fallaba y el parche)
+
+Comprobado en el emulador **2013 Smart TV Emulator** (SDK 4.1). El mouse del host casi no llega al widget: hay que usar el **mando de la derecha**.
+
+### Por qué no se movía el foco
+
+1. **Códigos Orsay, no PC.** El mando inyecta `KEY_UP` `29460`, `KEY_DOWN` `29461`, `KEY_ENTER` `29443`, `KEY_LEFT`/`KEY_RIGHT` `4`/`5`. Escuchar solo `37–40` y `13` no alcanza.
+2. **Maple no entrega el D-pad a `document`.** El template del SDK pone un `<a href="javascript:void(0);">` y las teclas llegan a **`onkeydown` de ese ancla y de `body`**, con `window.event.keyCode`. `addEventListener` / `document.onkeydown` solos no reciben el mando.
+3. **`focus()` en el botón robaba el ancla.** Al marcar LAN con `.lp-focused` también se hacía `el.focus()` en el `<button>`. El ancla perdía el foco; el botón no tenía handler Maple; **no salía `key` en el debug** y el amarillo no se movía.
+4. **`body.onkeydown` solo cubría Return / rojo / verde** y, al asignarse después, pisaba un posible handler de flechas.
+5. **`outline` CSS no se ve en Maple.** El ítem activo tiene que ser relleno sólido (amarillo `#ffcc00`, texto negro, borde blanco). El resto de botones va gris; si todos llevan borde amarillo, no se distingue el foco.
+6. **`alert()` del arranque** quita el foco del widget. Hay que devolverlo al ancla.
+
+Síntoma típico: LAN ya aparece amarillo (clase inicial) pero las flechas no hacen nada y el panel debug no lista `key …`.
+
+### Qué se hizo
+
+- Ancla `#lp-key-anchor` en el HTML con `onkeydown="LegacyOrsayApp.keyDown();"`; lo mismo en `body` y en LAN / NAT / Cargar / URL.
+- `LegacyOrsayApp.keyDown` lee `window.event` y delega en `player.remote.handleKey`.
+- Con `tvNavigation`, **no** se hace `focus()` en botones: solo se pone/quita `.lp-focused`. El DOM focus se queda en el ancla (salvo el `<input>` URL).
+- `setInterval` + `window.onShow` vuelven a enfocar el ancla (tras `alert` o pérdida de foco).
+- Códigos extra (`29460`, `29443`, `4`, `5`, `TVKeyValue`, panel) en `src/ui/remote.js`.
+- Foco visible: `.lp-focused` con fondo amarillo y borde blanco (`!important` donde Maple ignora `outline`).
+
+En debug, cada flecha debe loguear `key` y un número; el bloque amarillo recorre LAN → NAT → Cargar → URL y los controles. **Enter** activa. **Rojo** = LAN, **verde** = NAT.
+
+Detalle del emulador: [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md#d-pad-y-foco-en-el-emulador-4.1).
 
 ## Tizen (`.wgt`)
 

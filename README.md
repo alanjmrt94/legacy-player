@@ -6,7 +6,7 @@ Reproductor de video web para navegadores y dispositivos antiguos: **Internet Ex
 
 Para propósitos de investigación Legacy. Si bien es funcional, aún se requieren algunas pruebas en dispositivos reales (documentado más abajo).
 
-**Versión actual:** 1.1.0 — ver [CHANGELOG.md](CHANGELOG.md)
+**Versión actual:** 1.2.0 — ver [CHANGELOG.md](CHANGELOG.md)
 
 ## Objetivo
 
@@ -165,6 +165,7 @@ emulator/      ZIP/tar del SDK 4.1 (no versionado; ver docs/SAMSUNG-EMULATOR.md)
 ## Documentación
 
 - [CHANGELOG.md](CHANGELOG.md) — historial de cambios
+- [docs/VERSION-1.2.0.md](docs/VERSION-1.2.0.md) — tech Orsay SEF, D-pad Maple, HTTP Range (v1.2.0)
 - [docs/VERSION-1.1.0.md](docs/VERSION-1.1.0.md) — navegación TV, widget Samsung (v1.1.0)
 - [docs/VERSION-1.0.1.md](docs/VERSION-1.0.1.md) — favicon, iconos y `run` (v1.0.1)
 - [docs/VERSION-1.0.0.md](docs/VERSION-1.0.0.md) — release v1.0.0

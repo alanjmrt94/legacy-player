@@ -2,6 +2,8 @@
 
 Guía para probar Legacy Player con el **SDK Legacy 4.1** y el OVA **2013 Smart TV Emulator** en **VirtualBox 7.2** (host Linux). No sustituye una TV física (UN40ES6800). El emulador de **Tizen Studio** no sirve para esta generación.
 
+**El widget abre y el D-pad funciona. El video no:** el decoder EMP del OVA 2013 en VirtualBox 7 no pinta frames (`E0003` / `42390` refused). Detalle y próximos pasos más abajo.
+
 Configuración comprobada (oct 2026): con la VM **apagada** se aplicaron RAM 1024 MB, 64 MB de video, VBoxVGA, Hint 1280×800 y modos custom; al arrancar el UI del emulador se ve **completo** (ya no recortado a 640×480).
 
 ## Dónde descargar
@@ -161,7 +163,7 @@ En la GUI de VirtualBox (VM apagada): **Settings → Display**
 |-----|--------|
 | En el guest | 4.1.12 (Revision 77245) |
 | Kernel | Linux 3.2.0-35-generic-pae |
-| Usuario | `smarttv` / `password` |
+| Usuario TTY | `smarttv` / `1q2w3E` (también `root`). El prompt `smarttvemulator login:` es el **hostname**, no el usuario. |
 | Guest control (VBox 7 → run en el guest) | **No listo** (`guest execution service is not ready`) |
 | Graphics Mode (facility) | A veces active; el hint 7.2 igual no redimensiona con GA 4.1 |
 
@@ -187,18 +189,156 @@ En la ventana **2013 SmartTV Emulator** (no el menú File/Machine de VirtualBox)
 
 1. Esperar el splash Samsung SMART TV.
 2. **Open App** (no basta con marcar la fila) → **LegacyPlayer** → **Open** (**Refresh** si no aparece).
-3. Perfil `samsung-orsay`, panel debug en pantalla, `media/video.mp4`.
+3. Perfil `samsung-orsay`, campo **URL** + **Cargar**, panel debug.
 4. Flechas = foco; Enter = botón; teclas media = seek. Return llama `sendReturnEvent`.
 
 **Stop** cierra la app.
 
 El visor de logs del emulador muestra **`alert()`**, no `console.log`. El widget manda el arranque y los errores con `alert`. En pantalla aparece el panel **Debug Legacy Player**.
 
+La franja gris de URL está **fuera** del `#player` (si se superpone, Maple no deja clicar). El **mouse no llega al widget** en el emulador 4.1: usar el mando de la derecha.
+
+### D-pad y foco en el emulador 4.1
+
+El mando lateral **sí** mueve LOC / LAN / NAT / Cargar / URL y los botones del player (bloque amarillo). **Enter** confirma; **rojo** = LAN, **verde** = NAT. En debug debe aparecer `key` y el código.
+
+No funcionaba porque Maple entrega el D-pad al `<a id="lp-key-anchor">` (y a `body onkeydown` / `window.event`), no a `document`. Además el mando usa códigos Orsay (`29460` / `29443` / `4` / `5`), no 38/13 de PC. Hacer `focus()` en el botón amarillo sacaba el ancla; las teclas se perdían y no había log `key`. El parche: handler en el ancla y en `body`, clase `.lp-focused` sin robar el foco del ancla, relleno amarillo (Maple ignora `outline`). Relato completo: [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md#d-pad-y-foco-por-qué-fallaba-y-el-parche).
+
+## Video HTTP en el emulador (hallazgo)
+
+Comprobado en el OVA **2013 Smart TV Emulator** (guest `smarttv`, widget en `file:///home/smarttv/Apps/LegacyPlayer/`, NIC VirtualBox **NAT**).
+
+El widget **sí abre** (`sendReadyEvent`, polyfills, tech `orsay`, SEF `1.113`). El plano de video **no**.
+
+| Log | Qué significa |
+|-----|----------------|
+| `tech orsay` / `orsay plugin SEF 1.113` | El plugin Samsung está instanciado |
+| `orsay InitPlayer http://10.0.2.2:3080/media/video.mp4` | URL HTTP (no usar `file:///home/smarttv/Apps/...`: el player no lee el shared folder) |
+| `orsay InitPlayer ret 1` y `StartPlayback ret 1` | El plugin **aceptó** la URL y el play; **no** implica que haya frames |
+| `orsay http probe 0` | `XMLHttpRequest` desde el widget `file://` hacia `http://10.0.2.2:3080` termina en **status 0**. En Maple eso es habitual (origen cruzado / `file://`). **No prueba** que el plugin carezca de red: el XHR y el plano SEF no usan el mismo camino |
+| `orsay http probe 200` | Maple **sí** llegó al MP4 (HEAD). El player de hardware **no** usa ese XHR |
+| `orsay event -50000 E0003` | El EMP rechazó el stream (~10 s). No hay eventos `7` / `9` / `13` |
+| Sin `orsay event` 7 / 9 / 13 | No llegaron callbacks de stream/render/tiempo: no hay reproducción observable |
+| Centro negro + barra de controles | HTML (barra, debug, URL) se pinta; el video de hardware no |
+
+Conclusiones:
+
+1. **`file://` del Apps compartido no sirve** para el plugin. Hay que HTTP.
+2. El servidor del host debe hablar **HTTP Range (`206`)**; `python -m http.server` no alcanza. Usar `node scripts/serve-orsay-media.js` (puerto **3080**, `0.0.0.0`). Comprobar en el host: `curl -I -H 'Range: bytes=0-1023' http://127.0.0.1:3080/media/video.mp4`.
+3. **`10.0.2.2`** es el host visto desde un guest NAT. `http probe 0` no invalida esa IP; si el plugin sigue sin frames, probar la IP LAN del host (Wi‑Fi/Ethernet), p. ej. `http://192.168.0.114:3080/media/video.mp4`. `sync-samsung-emulator-app.sh` escribe `http-bases.js` (`LegacyOrsayNatSrc` / `LegacyOrsayLanSrc`) y el `index.html` muestra la LAN en el estado.
+4. El MP4 de prueba conviene **H.264 Baseline + AAC** (`faststart`). Perfil Main a menudo no decodifica en 2012.
+5. El `<object>` SEF debe ir a **0×0**; el recuadro lo da `SetDisplayArea` (si el object llena 1280×600 puede tapar el plano). Fondo HTML **transparente** (`widget.info` Alpha Blending = Yes) para no tapar el video con negro opaco.
+6. El fallback **`<video>` HTML5 está desactivado** cuando hay SEF/PLAYER: Maple no lo pinta y tapaba el plano. En TV 2012 física no hay HTML5 video fiable.
+
+Campo **URL** + **Cargar** en el widget: no hace falta dejar fija `10.0.2.2`. También `?src=`.
+
+`npm run emulator:run` sincroniza la app y levanta el servidor Range en 3080.
+
+## Video en el emulador 4.1 (EMP)
+
+Comprobado en octubre 2026 (OVA **2013 Smart TV Emulator**, VirtualBox 7, widget `LegacyPlayer`). **El plano MP4 no se puede arreglar desde el widget.**
+
+### Qué sí funciona
+
+- App: `sendReadyEvent`, polyfills `orsay`, tech `orsay`, SEF **1.113**.
+- D-pad: foco amarillo, LAN / NAT / LOC / Cargar / URL.
+- Red guest: DHCP en **`eth1`** (no `eth0`). Maple hace HEAD HTTP (`probe 200`) a NAT (`10.0.2.2:3080`), LAN (`192.168.0.114:3080`) y **LOC** (`http://127.0.0.1:8080/media/video.mp4`).
+- Servidor Range en el host (`scripts/serve-orsay-media.js`, puerto **3080**). Servidor Range **dentro del guest** (`samsung/orsay/guest-http.py`, puerto **8080**), arrancado por `guest-net.sh` vía `/etc/rc.local`.
+- MP4 de prueba: H.264 **Baseline** + AAC, `faststart` (`media/video.mp4`).
+
+### Qué no funciona
+
+`InitPlayer` / `StartPlayback` **ret 1** y pantalla negra. A los ~10 s: `orsay event -50000 E0003 E0003` (repetido). Nunca llegan eventos `7` / `9` / `13`.
+
+En `/tmp/legacy-player-media-http.log` el player **no hace GET Range (206)**. Solo HEAD de Maple (`SmartTV Safari`). Los GET `ua=-` de octubre eran el `<video>` HTML5 (luego desactivado). El EMP no pide el archivo ni al host ni a `127.0.0.1:8080`.
+
+En el visor del emulador: `CBrokerProxyEmp` → `127.0.0.1:42390 Connection refused`. El proceso que decodifica y pinta **no está escuchando**. El JS del plugin contesta 1; no hay tubo de video.
+
+### Qué se descartó
+
+| Hipótesis | Resultado |
+|-----------|-----------|
+| Certificados / HTTPS | El clip es HTTP; no aplica |
+| Firewall / NAT / LAN | Maple HEAD 200; Python del guest llegó a `/health` |
+| `file://` en la carpeta compartida Apps | El player no lee vboxsf |
+| MP4 Main / bitrate bajo | Se pasó a Baseline ~800 kb/s + AAC estéreo |
+| HTML5 tapando el plano | Fallback desactivado con SEF |
+| `StartPlayback` sin `0` / retry 1,5 s | Sigue `E0003` |
+| AC97 muted / resolución VBox 1366×661 | Ruido de audio/display, no del MP4 |
+| URL solo en el host | **LOC** en el guest: mismo `E0003` |
+
+### TTY (`Ctrl+Alt+F2`)
+
+Usuario **`smarttv`**, clave **`1q2w3E`**. El prompt muestra el hostname `smarttvemulator`.
+
+**Ctrl+Alt+F2 mata X y el EMP.** Tras F7 el escritorio vuelve; el decoder no. Mensajes típicos: `XIO error 11`, `Server is already active` (`/tmp/.X0-lock`). Una sola vez:
+
+```bash
+sh /home/smarttv/Apps/LegacyPlayer/guest-net.sh
+sudo reboot
+```
+
+Eso deja `eth1` en DHCP y arranca `guest-http.py`. **No volver a F2.** El log VirtualBox **AC97 muted** es el mixer al boot, no el MP4.
+
+Si tras un reboot **sin TTY** sigue `42390` refused y `E0003` en LOC/LAN/NAT, el OVA en VirtualBox 7 no levanta EMP.
+
+### Log HTTP del host
+
+Cada GET/HEAD a 3080 queda en `/tmp/legacy-player-media-http.log` (IP de origen, Range, User-Agent). Si al pulsar **LAN** / **NAT** no aparece una línea nueva, **el guest no está tocando el puerto 3080**. LOC no pasa por este log (el GET iría a `:8080` dentro de la VM).
+
+```bash
+tail -f /tmp/legacy-player-media-http.log
+curl -sS http://127.0.0.1:3080/health
+```
+
+Abrir 3080 en firewalld (zona `block` por defecto y `home` en `lo`):
+
+```bash
+sudo firewall-cmd --zone=home --add-port=3080/tcp
+sudo firewall-cmd --zone=block --add-port=3080/tcp
+```
+
+## Próximos pasos
+
+El emulador 4.1 **ya no es el cuello de botella del widget** (abre, D-pad, HTTP). **No seguir iterando URL / codec / Range ahí:** el EMP no pinta.
+
+1. **TV UN40ES6800 (prioridad).** Sideload del ZIP Orsay (`npm run widget` → `dist/widgets/orsay`, `config.xml` en la raíz). Smart Hub en modo desarrollador. Guía: [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md).
+2. **HTTP LAN en la TV**, no `file://` ni `10.0.2.2`. En la PC: `node scripts/serve-orsay-media.js` (puerto **3080**, Range 206). Abrir 3080 en el firewall. URL del campo: `http://<IP-LAN-de-la-PC>:3080/media/video.mp4`.
+3. **Códec en el equipo:** partir de H.264 Baseline o Main, AAC-LC, MP4 progresivo, `faststart`. Validar bitrate/resolución en el UN40 (1080p puede ir justo de RAM). Ver [TRANSCODING.md](./TRANSCODING.md).
+4. **Criterio de éxito en TV:** eventos `7` / `9` / `13` (o tiempo que avanza) y frames visibles. `InitPlayer ret 1` solo no basta. Si hay `E0003` en hardware, entonces sí revisar URL, Range y perfil H.264.
+5. **Leer UA y firmware** en el equipo y anotarlos en [DEVICE-PROFILES.md](./DEVICE-PROFILES.md#samsung-un40es6800).
+6. **No hace falta** otro giro en VirtualBox (otro OVA, Tizen Studio, HTML5, TTY) para “ver el azul”. Tizen no emula Maple. Un SDK 3.5 / host Windows de 2013 no está en el alcance.
+7. Tras la TV: Android 4.4+ e IE8 reales (siguen pendientes).
+
+## Terminal en la VM (ifconfig / wget)
+
+Solo para DHCP o `guest-net.sh` **una vez**. F2 mata el EMP; después hay que `sudo reboot`, no F7.
+
+El visor **2013 SmartTV Emulator** no es una consola. La red se mira en el Ubuntu del guest:
+
+1. Clic en la ventana de VirtualBox para que capture teclado.
+2. **Ctrl+Alt+F2** (o F1) con el foco en la VM.
+3. En `smarttvemulator login:` el usuario es **`smarttv`** (no `smarttvemulator`). Clave **`1q2w3E`**. `root` usa la misma clave.
+4. Comandos:
+
+```bash
+/sbin/ifconfig -a
+sudo dhclient eth1
+ping -c 2 10.0.2.2
+python -c "import urllib; print urllib.urlopen('http://10.0.2.2:3080/health').read()"
+```
+
+5. Volver al emulador: **Ctrl+Alt+F7** (o F8) / Host+F7.
+
+Si `ifconfig` no muestra `inet addr` en `eth1` (en este OVA no hay `eth0`): `sudo dhclient eth1` (clave `1q2w3E`). `wget` suele no estar; usar `python`/`curl`.
+
+Volver al TTY gráfico: **Ctrl+Alt+F7**. Si ya corriste `guest-net.sh`, preferí **reboot** en vez de F7: F7 no revive el EMP.
+
 ## Qué prueba y qué no
 
-- Sí: widget Orsay, D-pad, bundle ES5, MP4 local, polyfills `orsay`.
-- A medias: FPS y RAM (es Ubuntu, no el SoC MStar).
-- No: Tizen, YouTube 1080p fiable, firmware real del UN40ES6800.
+- Sí: widget Orsay, D-pad, bundle ES5, polyfills `orsay`, HEAD HTTP (NAT/LAN/LOC), servidor Range en host y en guest.
+- No (emulador): **frames MP4** — EMP caído (`E0003`, `42390` refused). Ver [EMP](#video-en-el-emulador-41-emp).
+- No: Tizen, YouTube 1080p fiable, firmware/UA reales del UN40ES6800 (hace falta la TV).
 
 ## Problemas frecuentes
 
@@ -210,10 +350,17 @@ El visor de logs del emulador muestra **`alert()`**, no `console.log`. El widget
 | Cambios de Display no hacen efecto | VM estaba **running** | Power off, aplicar, start |
 | Open App vacío | Shared folder o app sin `widget.info` | `sync-samsung-emulator-app.sh` + **Refresh** |
 | Open App no abre / splash eterno | Falta `sendReadyEvent()` | El `index.html` Orsay debe cargar `$MANAGER_WIDGET/Common/API/Widget.js` y llamar `sendReadyEvent` en `onload` |
+| Solo se ve el panel debug / negro, log `load native` | Maple no reproduce `<video>` HTML5 | Rebuild con tech `orsay` (plugin SEF/PLAYER). Stop → Refresh → Open. En el log debe aparecer `tech orsay` y `orsay InitPlayer` |
+| Plugin SEF + `file:///home/smarttv/Apps/...` y negro | El player nativo no lee el shared folder | En emulador no hay frames igual. En TV: HTTP Range LAN |
+| `InitPlayer`/`StartPlayback` **ret 1** y pantalla negra | Aceptó la URL; no hay frames | En este OVA: EMP. Ver [EMP](#video-en-el-emulador-41-emp). En TV: LAN + Baseline |
+| `orsay event -50000 E0003` (LOC/LAN/NAT) | Decoder EMP ausente o stream inválido | Emulador: caso cerrado. TV: URL HTTP, Range 206, H.264 |
+| `orsay http probe 0` | XHR `file://` → `http://10.0.2.2` en Maple | No concluir que NAT esté caído. El plugin no usa ese XHR |
+| `orsay http probe 200` y negro | Maple llegó; el EMP no pide GET | No seguir cambiando la URL en el emulador |
 | Log del emulador vacío | El visor no lee `console.log` | Usar `alert()`; en el widget ya va el arranque/error. Panel debug en pantalla |
 | Pantalla negra | VMSVGA en guest 2013 | **VBoxVGA** |
 | VM lenta al abrir la app | RAM baja | **1024 MB** |
-| `guestcontrol` falla | GA 4.1 + host 7.2 | Normal; no usar para automatizar el guest |
+| Open App no lista / Cargar no pide el MP4 | Guest no abre TCP a 3080 | Ver [log HTTP](#log-http-del-host). `tail -f /tmp/legacy-player-media-http.log` |
+| `XIO error 11` / `.X0-lock` | TTY F2 mató X | `sudo reboot`; no F7 |
 
 ## Referencias
 

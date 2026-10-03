@@ -2,6 +2,27 @@
 
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 
+## [1.2.0] — 2026-10-03
+
+### Añadido
+
+- Tech **`orsay`**: plugin SEF / `SAMSUNG-INFOLINK-PLAYER` (Maple no reproduce `<video>` HTML5). El perfil `samsung-orsay` lo usa antes que `native`.
+- Widget Orsay: barra LOC / LAN / NAT / Cargar / URL.
+- HTTP Range: `scripts/serve-orsay-media.js` (host :3080) y `samsung/orsay/guest-http.py` (guest :8080).
+
+### Corregido
+
+- **D-pad / foco en Maple:** el mando no llegaba a `document` ni a códigos de PC; `focus()` en el botón quitaba el ancla `#lp-key-anchor`. Handler en ancla/`body` (`window.event`), `.lp-focused` sin robar el ancla, relleno amarillo. Ver [SAMSUNG-WIDGET.md](docs/SAMSUNG-WIDGET.md#d-pad-y-foco-por-qué-fallaba-y-el-parche).
+
+### Cambiado
+
+- `sw.js`: caché `legacy-player-v1.2.0`
+
+### Notas
+
+- Emulador 4.1: widget y D-pad OK; **sin frames MP4** (`E0003`, EMP `42390` refused). NAT/LAN/LOC y HTTP Range no lo arreglan. Siguiente: TV UN40ES6800. Ver [SAMSUNG-EMULATOR.md](docs/SAMSUNG-EMULATOR.md#video-en-el-emulador-41-emp).
+- [docs/VERSION-1.2.0.md](docs/VERSION-1.2.0.md)
+
 ## [1.1.0] — 2026-10-01
 
 ### Añadido
@@ -351,6 +372,7 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.0.0/).
 - Demo web, build npm, scripts `npm start`.
 - Reorganización de código legado en `old/`.
 
+[1.2.0]: docs/VERSION-1.2.0.md
 [1.1.0]: docs/VERSION-1.1.0.md
 [1.0.1]: docs/VERSION-1.0.1.md
 [1.0.0]: docs/VERSION-1.0.0.md

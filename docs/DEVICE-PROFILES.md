@@ -8,7 +8,7 @@ Referencia para desplegar Legacy Player en navegadores y dispositivos antiguos.
 |--------|---------------------|-------|-----|-------|-------|
 | `minimal` | Escritorio moderno / genérico | native, youtube, vimeo | No | Sí | No |
 | `android-legacy` | Android 4.4–5.x WebView | native, youtube | No | No | No |
-| `samsung-orsay` | Samsung TV 2011–2014 (Orsay) | native, youtube | No | No | No |
+| `samsung-orsay` | Samsung TV 2011–2014 (Orsay) | orsay, native, youtube | No | No | No |
 | `samsung-tizen` | Samsung Tizen 2.x+ | native, hls, youtube | Sí | No | No |
 | `samsung-tv` | Smart TV genérico | todos | Sí | Sí | No |
 | `ie8` | Internet Explorer 7/8 | youtube, flash | No | No | Sí |
@@ -45,6 +45,7 @@ LegacyPlayer.bootstrap({
 
 - Motor JavaScript Maple — evitar ES6, APIs modernas
 - Sin HLS.js (muy pesado); usar MP4 progresivo o YouTube
+- **Sin `<video>` HTML5 usable** en TV 2012: el video va por plugin `SAMSUNG-INFOLINK-SEF` / `PLAYER` (`techOrder`: `orsay`, `native`). En el emulador 4.1 el plugin devuelve `InitPlayer`/`StartPlayback` = 1 y luego **`E0003`**: el EMP no pinta. NAT/LAN/LOC y Range no lo arreglan. Ver [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md#video-en-el-emulador-41-emp).
 - Memoria limitada (~128–256 MB en modelos 2012–2013)
 
 ### User-Agent típico
@@ -58,7 +59,7 @@ SmartHub; SMART-TV; U; Maple2012
 - Widget: [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md) (`npm run widget` → `dist/widgets/orsay`)
 - Sin widget: `examples/samsung-tv-lan-demo.html` por HTTP en la LAN
 - `preload: 'metadata'`
-- `ui.tvNavigation: true` (por defecto en este perfil): flechas mueven el foco, Enter activa el botón, seek con teclas media 412/417
+- `ui.tvNavigation: true` (por defecto en este perfil): flechas mueven el foco, Enter activa el botón, seek con teclas media 412/417. En Maple el D-pad va al ancla `#lp-key-anchor`, no a `document` — [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md#d-pad-y-foco-por-qué-fallaba-y-el-parche).
 
 ### Arranque Maple / Orsay
 
@@ -203,10 +204,11 @@ Modelo de referencia para el widget Orsay. Investigación de plataforma (octubre
 | Empaquetado | ZIP con `config.xml` en la raíz (`npm run widget`). El `.wgt` es el paquete Tizen, no el de esta TV |
 | SDK | Samsung Smart TV SDK 4.1 + OVA 2013 — [history.html](https://developer.samsung.com/smarttv/legacy/tools/history.html), guía [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md) |
 | Firma | Modo desarrollador de Smart Hub: sideload sin certificado de tienda. Samsung Apps exige Seller Office |
-| Prueba emulador | SDK 4.1 VirtualBox — `npm run emulator:install` — [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md) |
+| Prueba emulador | SDK 4.1: app + D-pad OK; **sin frames** (EMP). No sustituye la TV — [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md) |
 
 - [ ] Leer UA y versión de firmware en el equipo físico
 - [x] Flujo de compilación/instalación documentado en [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md)
-- [-] Widget en emulador 4.1 (Open App → LegacyPlayer)
+- [x] Widget en emulador 4.1 (Open App → LegacyPlayer; video EMP cerrado)
+- [ ] Sideload + MP4 HTTP LAN en UN40ES6800
 
 Ver [SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md) para patrones del prototipo probado en TV.
