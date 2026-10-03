@@ -408,6 +408,9 @@
 
 	LegacyUIControls.prototype.getFocusableElements = function() {
 		var list = [];
+		var extra;
+		var i;
+
 		if (this.playlistWrap && this.playlistWrap.style.display !== 'none') {
 			list.push(this.btnPrev);
 			list.push(this.btnNext);
@@ -431,6 +434,11 @@
 		}
 		if (this.btnSubtitles && this.btnSubtitles.style.display !== 'none') {
 			list.push(this.btnSubtitles);
+		}
+
+		extra = LegacyUIControls._pageFocusables();
+		for (i = extra.length - 1; i >= 0; i--) {
+			list.unshift(extra[i]);
 		}
 		return list;
 	};
@@ -461,6 +469,21 @@
 		}
 
 		this.root = null;
+	};
+
+	LegacyUIControls._pageFocusables = function() {
+		var out = [];
+		var ids = ['js-loc', 'js-lan', 'js-nat', 'js-load', 'js-src'];
+		var i;
+		var el;
+
+		for (i = 0; i < ids.length; i++) {
+			el = document.getElementById(ids[i]);
+			if (el) {
+				out.push(el);
+			}
+		}
+		return out;
 	};
 
 	window.LegacyUIControls = LegacyUIControls;
