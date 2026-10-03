@@ -50,7 +50,13 @@ Desktop.ini
 .turbo/
 *.tsbuildinfo
 
+# Paquete de widget regenerado con npm run widget
+dist/widgets/
+
 # Build opcional: descomenta si no quieres versionar artefactos generados
 # dist/
 # html5-youtube.min.js
 # html5-youtube.compat.min.js
+# SDK / emulador Samsung (paquetes ~1 GB + extracción)
+emulator/
+tools/
