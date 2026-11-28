@@ -1,49 +1,74 @@
 {
   "name": "legacy-player",
-  "version": "1.2.0",
-  "description": "Reproductor de video web compatible con navegadores y dispositivos antiguos.",
-  "main": "dist/legacy-player.min.js",
-  "files": [
-    "dist",
-    "src/css",
-    "LICENSE",
-    "README.md"
-  ],
+  "version": "1.3.0",
+  "description": "Reproductor de video web compatible con navegadores y dispositivos antiguos (IE8+, Android 4/5, Samsung Orsay/Tizen).",
+  "license": "MIT",
+  "author": "alanjmrt94 (Alan Martinez) <alanjmartinez94@gmail.com>",
+  "homepage": "https://github.com/alanjmrt94/legacy-player#readme",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/alanjmrt94/legacy-player.git"
   },
-  "homepage": "https://github.com/alanjmrt94/legacy-player#readme",
   "bugs": {
     "url": "https://github.com/alanjmrt94/legacy-player/issues"
   },
+  "main": "dist/legacy-player.min.js",
+  "browser": "dist/legacy-player.min.js",
+  "unpkg": "dist/legacy-player.min.js",
+  "jsdelivr": "dist/legacy-player.min.js",
+  "style": "src/css/legacy-player.css",
+  "files": [
+    "dist/legacy-player.js",
+    "dist/legacy-player.min.js",
+    "dist/legacy-player.minimal.js",
+    "dist/legacy-player.minimal.min.js",
+    "dist/techs/",
+    "dist/icons/",
+    "dist/icon_base.png",
+    "dist/README.md",
+    "src/css/",
+    "LICENSE",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": true,
+  "engines": {
+    "node": "^20.19.0 || ^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
+  "directories": {
+    "doc": "docs",
+    "test": "test",
+    "example": "site/demos"
+  },
   "scripts": {
     "build": "node scripts/build.js",
-    "vendor:polyfills": "node scripts/download-polyfills.js",
     "build:all": "npm run build",
+    "check:dist": "node scripts/check-dist-fresh.js",
+    "vendor:polyfills": "node scripts/download-polyfills.js",
     "test": "npm run test:legacy && npm run test:browser",
-    "test:legacy": "node test/legacy-utils-node-test.js",
-    "test:browser": "npm run build:all && npx playwright install chromium && node test/browser/run-playwright.js",
+    "test:legacy": "node test/legacy-utils-node-test.js && node test/orsay-tech-node-test.js",
+    "test:browser": "npm run build:all && (npx playwright install chromium || echo 'Playwright install omitido; se usa el Chromium ya cacheado si existe.') && node test/browser/run-playwright.js",
     "test:browser:testem": "npm run build:all && testem ci --file test/testem.json",
     "test:browserstack": "npm run build:all && testem ci --file test/testem-browserstack.json",
     "test:sauce": "npm run build:all && testem ci --file test/testem-sauce.json",
     "size": "npm run build:all && wc -c dist/legacy-player.js dist/legacy-player.min.js dist/legacy-player.minimal.js dist/legacy-player.minimal.min.js src/css/legacy-player.css && gzip -c dist/legacy-player.min.js | wc -c && gzip -c dist/legacy-player.minimal.min.js | wc -c",
     "icons": "node scripts/generate-icons.js",
+    "icons:force": "node scripts/generate-icons.js --force",
     "widget": "node scripts/package-samsung-widget.js",
     "emulator:install": "bash scripts/install-samsung-emulator.sh",
     "emulator:setup": "bash scripts/setup-samsung-emulator.sh",
     "emulator:run": "bash scripts/run-samsung-emulator.sh",
-    "icons:force": "node scripts/generate-icons.js --force",
-    "download-video": "curl -o examples/video.mp4 http://www.html5rocks.com/en/tutorials/video/basics/Chrome_ImF.mp4",
-    "start": "npm install && (test -f node_modules/.bin/serve || npm install serve --no-save --no-fund --no-audit) && npm run build:all && printf '\\n  Legacy Player v1.2.0 listo:\\n  http://localhost:3000/?profile=auto\\n  IE8 SWF: ?profile=ie8&swf=1\\n  Subtítulos: ?config=examples/config-demo.json\\n  Minimal: examples/ultra-minimal.html\\n  Dev: ./run (build + test + serve)\\n\\n' && sh -c \"npx serve . -l 3000 --no-port-switching & sleep 2 && node scripts/open-browser.js && wait\"",
+    "emulator:media": "node scripts/serve-orsay-media.js",
+    "download-video": "curl -L -o site/demos/video.mp4 https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
+    "start": "npm install && (test -f node_modules/.bin/serve || npm install serve --no-save --no-fund --no-audit) && npm run build:all && printf '\\n  Legacy Player v1.3.0 listo:\\n  http://localhost:3000/site/?profile=auto\\n  IE8 SWF: /site/?profile=ie8&swf=1\\n  Subtítulos: /site/?config=demos/config-demo.json\\n  Minimal: /site/demos/ultra-minimal.html\\n  Demos: /site/demos/legacy-player-demo.html\\n  Dev: ./run (build + test + serve)\\n\\n' && sh -c \"npx serve . -l 3000 --no-port-switching & sleep 2 && node scripts/open-browser.js && wait\"",
     "start:open": "npm start",
     "run": "npm start"
   },
   "devDependencies": {
-    "playwright": "^1.49.0",
-    "serve": "^14.2.4",
-    "testem": "~1.16.1",
-    "uglify-js": "~2.8.22"
+    "playwright": "^1.65.1",
+    "serve": "^14.2.8",
+    "testem": "^3.21.5",
+    "uglify-js": "^3.19.3"
   },
   "keywords": [
     "video",
@@ -51,11 +76,11 @@
     "legacy",
     "ie8",
     "samsung-tv",
+    "orsay",
+    "tizen",
     "android",
     "html5",
     "youtube",
     "dailymotion"
-  ],
-  "author": "alanjmrt94 (Alan Martinez) <alanjmartinez94@gmail.com>",
-  "license": "MIT"
+  ]
 }

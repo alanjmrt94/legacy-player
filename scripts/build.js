@@ -55,8 +55,9 @@ function write(file, content) {
 }
 
 function minify(input, output) {
+	/* uglify-js 3: --ie = quirks IE (reemplaza --ie8 de la 2.x) */
 	cp.execSync(
-		'uglifyjs -c -m --comments "/@license|@preserve/" -- "' + input + '" > "' + output + '"',
+		'uglifyjs --ie -c -m --comments "/@license|@preserve/" -o "' + output + '" -- "' + input + '"',
 		{ stdio: 'inherit', cwd: root }
 	);
 }

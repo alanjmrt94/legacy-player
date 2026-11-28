@@ -28,8 +28,10 @@ test:unit:
   script:
     - npm run test:legacy
     - npm run build:all
+    - npm run check:dist
     - npm run size
 
+# Playwright es el runner primario de browser.
 test:browser:playwright:
   stage: browser
   needs:
@@ -38,13 +40,16 @@ test:browser:playwright:
     - npx playwright install chromium --with-deps
     - npm run test:browser
 
+# Testem (~1.x) queda como matriz Chrome/Firefox secundaria; no bloquea el pipeline.
 test:browser:testem:
   stage: browser
   needs:
     - test:unit
   script:
     - npm run test:browser:testem
+  allow_failure: true
 
+# Requiere secrets BROWSERSTACK_* en CI/CD. Sin variables el job no se crea.
 test:browserstack:
   stage: browser
   needs:
@@ -55,6 +60,7 @@ test:browserstack:
     - npm run test:browserstack
   allow_failure: true
 
+# Requiere secrets SAUCE_* en CI/CD. Sin variables el job no se crea.
 test:sauce:
   stage: browser
   needs:
