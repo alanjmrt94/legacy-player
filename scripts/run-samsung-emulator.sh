@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 VM_NAME="2013_Smart_TV_Emulator"
-APPS_HOST="$ROOT/tools/samsung-sdk-4.1/Samsung_TV_SDK_4_Linux/Apps"
+APPS_HOST="$ROOT/emulator/sdk-4.1/Samsung_TV_SDK_4_Linux/Apps"
 
 if ! command -v VBoxManage >/dev/null 2>&1; then
 	echo "Falta VirtualBox. Instale: sudo apt-get install -y virtualbox virtualbox-qt"
@@ -26,7 +26,7 @@ VBoxManage sharedfolder remove "$VM_NAME" --name Apps 2>/dev/null || true
 VBoxManage sharedfolder add "$VM_NAME" --name Apps --hostpath "$APPS_HOST" --automount
 
 MEDIA_PORT=3080
-MEDIA_PID_FILE="$ROOT/tools/samsung-sdk-4.1/media-http.pid"
+MEDIA_PID_FILE="$ROOT/emulator/sdk-4.1/media-http.pid"
 if [[ -f "$MEDIA_PID_FILE" ]]; then
 	kill "$(cat "$MEDIA_PID_FILE")" 2>/dev/null || true
 	rm -f "$MEDIA_PID_FILE"

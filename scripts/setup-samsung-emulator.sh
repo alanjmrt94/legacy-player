@@ -6,7 +6,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SDK_ROOT="$ROOT/tools/samsung-sdk-4.1"
+SDK_ROOT="$ROOT/emulator/sdk-4.1"
 OVA="$SDK_ROOT/2013_Smart_TV_Emulator_4_1.ova"
 APPS_HOST="$SDK_ROOT/Samsung_TV_SDK_4_Linux/Apps"
 VM_NAME="2013_Smart_TV_Emulator"
@@ -21,7 +21,7 @@ fi
 
 if [[ ! -f "$OVA" ]]; then
 	echo "No se encuentra $OVA"
-	echo "Extraiga 2013_Smart_TV_Emulator_4_1_VB.zip en tools/samsung-sdk-4.1/"
+	echo "Extraiga 2013_Smart_TV_Emulator_4_1_VB.zip en emulator/sdk-4.1/"
 	exit 1
 fi
 

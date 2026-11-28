@@ -18,7 +18,7 @@ for arg in "$@"; do
 	fi
 done
 
-SDK_ROOT="$ROOT/tools/samsung-sdk-4.1"
+SDK_ROOT="$ROOT/emulator/sdk-4.1"
 EMU_DIR="$ROOT/emulator"
 ZIP_VB="$EMU_DIR/2013_Smart_TV_Emulator_4_1_VB.zip"
 TAR_SDK="$EMU_DIR/2013_Samsung_TV_SDK_4_1_LNX.tar.gz"

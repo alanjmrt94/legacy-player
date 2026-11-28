@@ -25,7 +25,7 @@ local.properties
 *.keystore
 
 # Archivos de prueba descargados (npm run download-video)
-examples/video.mp4
+site/demos/video.mp4
 
 # Cobertura y tests temporales
 coverage/
@@ -52,8 +52,12 @@ Desktop.ini
 .classpath
 .settings/
 
-# Agentes (ajustes y planes locales)
-.cursor/
+# Agentes: ignorar .cursor salvo docs/planes versionados (como TrVwBot)
+.cursor/*
+!.cursor/plans/
+!.cursor/plans/**
+!.cursor/docs/
+!.cursor/docs/**
 .claude/
 .agent/
 
@@ -67,19 +71,22 @@ __pycache__/
 .turbo/
 *.tsbuildinfo
 
-# Paquete de widget regenerado con npm run widget
+# Salida de npm run widget — no versionar (regenerable)
 dist/widgets/
+dist/widgets/**
 
 # IP LAN del host (lo genera npm run emulator:run / sync)
-samsung/orsay/http-bases.js
+platforms/samsung/orsay/http-bases.js
 
-# Build opcional: descomenta si no quieres versionar artefactos generados
-# dist/
+# dist/*.js e iconos se VERSIONAN (TV sin Node). Ver dist/README.md y docs/DIST.md.
 # html5-youtube.min.js
 # html5-youtube.compat.min.js
-# SDK / emulador Samsung (paquetes ~1 GB + extracción)
-emulator/
-tools/
+
+# Emulador Samsung (~1 GB): descargas + extracción; versionar solo README + .gitkeep
+emulator/*
+!emulator/README.md
+!emulator/.gitkeep
+# (sdk-4.1/ y ZIP quedan cubiertos por emulator/*)
 *.ova
 *.vdi
 *.vmdk

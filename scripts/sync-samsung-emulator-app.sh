@@ -4,7 +4,7 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/dist/widgets/orsay"
-DEST="$ROOT/tools/samsung-sdk-4.1/Samsung_TV_SDK_4_Linux/Apps/LegacyPlayer"
+DEST="$ROOT/emulator/sdk-4.1/Samsung_TV_SDK_4_Linux/Apps/LegacyPlayer"
 MEDIA_SRC="$DEST/media/video.mp4"
 
 if [[ ! -f "$ROOT/dist/legacy-player.js" ]]; then

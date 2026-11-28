@@ -11,9 +11,16 @@ var path = require('path');
 var url = require('url');
 
 var root = path.join(__dirname, '..');
-var dir = path.join(root, 'tools', 'samsung-sdk-4.1', 'Samsung_TV_SDK_4_Linux', 'Apps', 'LegacyPlayer');
+var dir = path.join(root, 'emulator', 'sdk-4.1', 'Samsung_TV_SDK_4_Linux', 'Apps', 'LegacyPlayer');
 var port = parseInt(process.env.ORSAY_MEDIA_PORT || '3080', 10);
 var logPath = process.env.ORSAY_MEDIA_LOG || '/tmp/legacy-player-media-http.log';
+
+if (!fs.existsSync(dir)) {
+	console.error('No está la app Orsay en:');
+	console.error('  ' + dir);
+	console.error('Ejecutá: npm run widget && bash scripts/sync-samsung-emulator-app.sh');
+	process.exit(1);
+}
 
 function stamp() {
 	return new Date().toISOString();
