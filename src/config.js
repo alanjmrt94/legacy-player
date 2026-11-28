@@ -69,8 +69,8 @@
 		},
 		offline: {
 			enabled: false,
-			swUrl: '/sw.js',
-			scope: './'
+			swUrl: '/site/sw.js',
+			scope: '/site/'
 		},
 		debug: {
 			enabled: false,

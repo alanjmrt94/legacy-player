@@ -63,12 +63,14 @@ assert(LegacyUtils.detectSourceType('https://player.vimeo.com/video/76979871') =
 assert(LegacyUtils.detectSourceType('https://cdn.example.com/live/stream.m3u8') === 'hls', 'detecta HLS');
 assert(LegacyUtils.detectSourceType('https://example.com/video.mp4') === 'native', 'detecta mp4 remoto');
 assert(
-	LegacyUtils.detectSourceType('https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4') === 'native',
-	'BBB mp4 Blender'
+	LegacyUtils.detectSourceType(
+		'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4'
+	) === 'native',
+	'BBB mp4 demo URL'
 );
 assert(
-	LegacyUtils.detectSourceType('https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v') === 'native',
-	'BBB m4v Blender'
+	LegacyUtils.detectSourceType('https://cdn.example.com/clip/BigBuckBunny_640x360.m4v') === 'native',
+	'm4v remoto es native'
 );
 assert(LegacyUtils.getMimeTypeForSrc('BigBuckBunny_640x360.m4v') === 'video/mp4', 'mime m4v como mp4');
 assert(LegacyUtils.detectSourceType('blob:http://localhost/x') === 'native', 'detecta blob');
@@ -333,6 +335,85 @@ assert(LegacyConfig.resolve({ profile: 'minimal' }).ui.tvNavigation === false, '
 	vm.runInNewContext(fs.readFileSync(path.join(root, 'src', 'ui', 'i18n.js'), 'utf8'), sandbox);
 	var notice = sandbox.window.LegacyUtils.getLegacyPlaybackNotice({ features: { swf: false }, ui: { lang: 'en' } }, ie8Ua, 'en');
 	assert(notice && notice.indexOf('HTML5 video') !== -1, 'aviso legacy en ingles');
+}());
+
+(function castHelpers() {
+	var scripts = [];
+	var sandbox = {
+		window: {},
+		document: {
+			createElement: function(tag) {
+				var el = {
+					tagName: tag,
+					src: '',
+					onload: null,
+					onerror: null,
+					parentNode: null
+				};
+				return el;
+			},
+			getElementsByTagName: function() {
+				return [];
+			},
+			head: {
+				appendChild: function(el) {
+					scripts.push(el);
+					if (el.onload) {
+						/* no auto-fire; tests call manually */
+					}
+				}
+			},
+			body: {
+				appendChild: function(el) {
+					scripts.push(el);
+				}
+			}
+		},
+		navigator: { userAgent: 'Chrome' },
+		chrome: null
+	};
+	sandbox.window = sandbox;
+	sandbox.window.document = sandbox.document;
+	vm.runInNewContext(fs.readFileSync(utilsPath, 'utf8'), sandbox);
+	var U = sandbox.window.LegacyUtils;
+
+	assert(U.isCastAvailable() === false, 'Cast no disponible sin chrome.cast');
+	assert(typeof U.loadCastSender === 'function', 'loadCastSender existe');
+	assert(typeof U.requestCastSession === 'function', 'requestCastSession existe');
+	assert(/cast_sender\.js/.test(U.CAST_SENDER_URL), 'CAST_SENDER_URL apunta al sender Google');
+
+	var loadErr = 'pending';
+	U.loadCastSender(function(err) {
+		loadErr = err;
+	});
+	assert(scripts.length === 1, 'loadCastSender inyecta script');
+	assert(scripts[0].src.indexOf('cast_sender') !== -1, 'script Cast sender');
+
+	sandbox.chrome = {
+		cast: {
+			isAvailable: true,
+			requestSession: function(ok) {
+				ok({ id: 'mock-session' });
+			}
+		}
+	};
+	sandbox.window.chrome = sandbox.chrome;
+	assert(U.isCastAvailable() === true, 'Cast disponible con chrome.cast');
+
+	var sessionOk = null;
+	U.requestCastSession(function(err, session) {
+		sessionOk = !err && session && session.id === 'mock-session';
+	});
+	assert(sessionOk === true, 'requestCastSession resuelve sesion');
+}());
+
+(function i18nOrsayCastKeys() {
+	var sandbox = { window: {} };
+	sandbox.window = sandbox;
+	vm.runInNewContext(fs.readFileSync(path.join(root, 'src', 'ui', 'i18n.js'), 'utf8'), sandbox);
+	var I18n = sandbox.window.LegacyI18n;
+	assert(I18n.t('orsayPluginMissing', 'es').indexOf('SEF') !== -1, 'i18n orsayPluginMissing ES');
+	assert(I18n.t('castUnavailable', 'en').indexOf('Chromecast') !== -1, 'i18n castUnavailable EN');
 }());
 
 console.log('\nLegacyUtils tests: ' + passed + ' passed, ' + failed + ' failed\n');

@@ -5,6 +5,7 @@
  */
 'use strict';
 
+var fs = require('fs');
 var path = require('path');
 var spawn = require('child_process').spawn;
 
@@ -56,6 +57,65 @@ function readResults(page) {
 	});
 }
 
+function findCachedChromium() {
+	var home = process.env.HOME || process.env.USERPROFILE || '';
+	var base = process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(home, '.cache', 'ms-playwright');
+	var entries;
+	var i;
+	var name;
+	var full;
+	var candidates = [
+		'chrome-linux64/chrome',
+		'chrome-linux/chrome',
+		'chrome-headless-shell-linux64/chrome-headless-shell'
+	];
+	var j;
+	var exe;
+
+	if (!home && !process.env.PLAYWRIGHT_BROWSERS_PATH) {
+		return null;
+	}
+	try {
+		entries = fs.readdirSync(base);
+	} catch (e) {
+		return null;
+	}
+	entries = entries.filter(function(entry) {
+		return entry.indexOf('chromium') === 0;
+	}).sort(function(a, b) {
+		// Preferir chromium-NNN (full) sobre chromium_headless_shell-*
+		var aHeadless = a.indexOf('chromium_') === 0 ? 1 : 0;
+		var bHeadless = b.indexOf('chromium_') === 0 ? 1 : 0;
+		if (aHeadless !== bHeadless) {
+			return aHeadless - bHeadless;
+		}
+		return b.localeCompare(a);
+	});
+	for (i = 0; i < entries.length; i++) {
+		name = entries[i];
+		for (j = 0; j < candidates.length; j++) {
+			full = path.join(base, name, candidates[j]);
+			if (fs.existsSync(full)) {
+				return full;
+			}
+		}
+	}
+	return null;
+}
+
+async function launchChromium(playwright) {
+	try {
+		return await playwright.chromium.launch({ headless: true });
+	} catch (err) {
+		var exe = findCachedChromium();
+		if (!exe) {
+			throw err;
+		}
+		console.warn('Playwright no encontró su Chromium emparejado; usando cache: ' + exe);
+		return playwright.chromium.launch({ headless: true, executablePath: exe });
+	}
+}
+
 async function main() {
 	var playwright;
 	try {
@@ -67,10 +127,11 @@ async function main() {
 
 	var server = await startServer();
 	var browser;
+	var exitCode = 1;
 	try {
-		browser = await playwright.chromium.launch({ headless: true });
+		browser = await launchChromium(playwright);
 		var page = await browser.newPage();
-		await page.goto(TEST_URL, { waitUntil: 'networkidle', timeout: 60000 });
+		await page.goto(TEST_URL, { waitUntil: 'domcontentloaded', timeout: 60000 });
 		await waitForQUnit(page);
 		var results = await readResults(page);
 		var passed = results.total - results.failed;
@@ -80,20 +141,24 @@ async function main() {
 
 		if (results.total === 0) {
 			console.error('No se ejecutó ningún test. Revisa red/CDN o dist/legacy-player.js');
-			process.exit(1);
+			exitCode = 1;
+		} else {
+			exitCode = results.failed > 0 ? 1 : 0;
 		}
-		process.exit(results.failed > 0 ? 1 : 0);
 	} catch (err) {
 		console.error('Error en tests navegador:', err.message || err);
-		process.exit(1);
+		exitCode = 1;
 	} finally {
 		if (browser) {
-			await browser.close();
+			try {
+				await browser.close();
+			} catch (ignore) {}
 		}
 		if (server) {
-			server.kill();
+			server.kill('SIGTERM');
 		}
 	}
+	process.exit(exitCode);
 }
 
 main();

@@ -189,7 +189,7 @@
 
 	OrsayTech.prototype._onPluginEvent = function(eventType, param1, param2) {
 		var type = parseInt(eventType, 10);
-		var size;
+		var playRet;
 
 		debugLog('orsay event', type, param1, param2);
 
@@ -201,17 +201,16 @@
 		}
 
 		if (type === EVENT_STREAM_INFO_READY) {
-			size = this._displaySize();
-			this._call('SetDisplayArea', 0, 0, size.width, size.height);
+			this._applyDisplayArea();
 			if (!this._started) {
-				this._call('StartPlayback');
+				playRet = this._call('StartPlayback', 0);
+				debugLog('orsay StartPlayback ret', playRet);
 				this._started = true;
-				this._playing = true;
-				this._emit('play', {});
 			}
 			this._emit('ready', {});
 			this._emit('canplay', {});
 		} else if (type === EVENT_RENDERING_START || type === EVENT_BUFFERING_COMPLETE) {
+			this._started = true;
 			this._playing = true;
 			this._emit('play', {});
 			this._emit('canplay', {});
@@ -337,7 +336,7 @@
 		if (!this._attachPlugin()) {
 			debugLog('orsay plugin no disponible');
 			if (callback) {
-				callback(new Error('Plugin Samsung Player/SEF no disponible'));
+				callback(new Error(this._pluginMissingMessage()));
 			}
 			return;
 		}
@@ -353,67 +352,18 @@
 		}
 	};
 
-	OrsayTech.prototype._applyDisplayArea = function() {
-		this._call('SetDisplayArea', 0, 0, 1280, 720);
+	OrsayTech.prototype._pluginMissingMessage = function() {
+		var I18n = window.LegacyI18n;
+		var lang = (this.config.ui && this.config.ui.lang) || 'es';
+		if (I18n && typeof I18n.t === 'function') {
+			return I18n.t('orsayPluginMissing', lang);
+		}
+		return 'Plugin Samsung Player/SEF no disponible. En Maple/Orsay no hay video HTML5; use el widget en una TV Orsay o un perfil desktop (native).';
 	};
 
-	OrsayTech.prototype._ensureHtml5Fallback = function(src) {
-		var video;
-
-		if (this._mode === 'sef' || this._mode === 'player') {
-			return;
-		}
-		if (!src || !/^https?:/i.test(src)) {
-			return;
-		}
-
-		debugLog('orsay html5 fallback', src);
-
-		if (this._html5 && this._html5.parentNode) {
-			this._html5.parentNode.removeChild(this._html5);
-		}
-
-		video = document.createElement('video');
-		video.className = 'lp-native-video';
-		video.setAttribute('width', '960');
-		video.setAttribute('height', '480');
-		video.setAttribute('autoplay', 'autoplay');
-		video.style.position = 'absolute';
-		video.style.left = '0px';
-		video.style.top = '90px';
-		video.style.width = '960px';
-		video.style.height = '480px';
-		video.style.backgroundColor = '#012';
-		video.src = src;
-		this.hostEl.appendChild(video);
-		this._html5 = video;
-
-		try {
-			video.load();
-			if (video.play) {
-				video.play();
-			}
-		} catch (playErr) {
-			debugLog('orsay html5 play', playErr.message || playErr);
-		}
-
-		LegacyUtils.addEvent(video, 'playing', function() {
-			debugLog('orsay html5 playing');
-		});
-		LegacyUtils.addEvent(video, 'error', function() {
-			var code = video.error ? video.error.code : 0;
-			debugLog('orsay html5 error', code);
-			if (window.LegacyOrsayLanSrc && String(video.src).indexOf('10.0.2.2') !== -1) {
-				debugLog('orsay html5 try LAN', window.LegacyOrsayLanSrc);
-				video.src = window.LegacyOrsayLanSrc;
-				try {
-					video.load();
-					if (video.play) {
-						video.play();
-					}
-				} catch (ignoreLan) {}
-			}
-		});
+	OrsayTech.prototype._applyDisplayArea = function() {
+		var size = this._displaySize();
+		this._call('SetDisplayArea', 0, 0, size.width, size.height);
 	};
 
 	OrsayTech.prototype.setSrc = function(src) {
@@ -421,7 +371,6 @@
 		var i;
 		var url;
 		var ret;
-		var playRet;
 		var xhr;
 
 		this._started = false;
@@ -445,14 +394,14 @@
 				xhr = new XMLHttpRequest();
 				xhr.onreadystatechange = function() {
 					if (xhr.readyState === 4) {
-						debugLog('orsay http probe', xhr.status, (xhr.responseText && xhr.responseText.length) || 0);
+						debugLog('orsay http probe (Maple XHR only)', xhr.status, (xhr.responseText && xhr.responseText.length) || 0);
 					}
 				};
 				xhr.ontimeout = function() {
-					debugLog('orsay http probe timeout');
+					debugLog('orsay http probe (Maple XHR only) timeout');
 				};
 				xhr.onerror = function() {
-					debugLog('orsay http probe error');
+					debugLog('orsay http probe (Maple XHR only) error');
 				};
 				try {
 					xhr.timeout = 5000;
@@ -465,12 +414,8 @@
 		}
 
 		this._applyDisplayArea();
-		playRet = this._call('StartPlayback', 0);
-		debugLog('orsay StartPlayback ret', playRet);
-		this._started = true;
-		this._playing = true;
-		this._emit('play', {});
-		this._ensureHtml5Fallback(this._src);
+		/* StartPlayback + emit play: OnStreamInfoReady / OnRenderingStart (eventos 9 / 7). */
+		debugLog('orsay waiting stream events after InitPlayer');
 
 		this._emit('src', { src: this._src });
 	};
@@ -573,7 +518,6 @@
 			window._legacyOrsayTechInstance = null;
 		}
 		this.plugin = null;
-		this._html5 = null;
 		if (this.hostEl && this.hostEl.parentNode) {
 			this.hostEl.parentNode.removeChild(this.hostEl);
 		}

@@ -21,8 +21,8 @@
 
 	LegacyOffline.register = function(config, callback) {
 		var offlineCfg = (config && config.offline) || {};
-		var swUrl = offlineCfg.swUrl || '/sw.js';
-		var scope = offlineCfg.scope || './';
+		var swUrl = offlineCfg.swUrl || '/site/sw.js';
+		var scope = offlineCfg.scope || '/site/';
 
 		if (offlineCfg.enabled === false) {
 			if (callback) {

@@ -43,6 +43,9 @@
 			legacyNoticeNoFlash: 'IE7/8: ?swf=1 activo pero no se detecto Adobe Flash Player. Instale Flash Player o use IE9+ con MP4.',
 			pip: 'Picture-in-Picture',
 			cast: 'Enviar a TV (Cast)',
+			orsayPluginMissing: 'Plugin Samsung Player/SEF no disponible. En Maple/Orsay no hay video HTML5; use el widget en una TV Orsay o un perfil desktop (native).',
+			castUnavailable: 'Chromecast no disponible en este navegador.',
+			castSessionFailed: 'No se pudo iniciar la sesion Cast.',
 			ariaPlaying: 'Reproduciendo',
 			ariaPaused: 'Pausado'
 		},
@@ -86,6 +89,9 @@
 			legacyNoticeNoFlash: 'IE7/8: ?swf=1 is active but Adobe Flash Player was not detected. Install Flash Player or use IE9+ with MP4.',
 			pip: 'Picture-in-Picture',
 			cast: 'Cast to TV',
+			orsayPluginMissing: 'Samsung Player/SEF plugin unavailable. Maple/Orsay has no HTML5 video; use the Orsay widget on a TV or a desktop (native) profile.',
+			castUnavailable: 'Chromecast is not available in this browser.',
+			castSessionFailed: 'Could not start a Cast session.',
 			ariaPlaying: 'Playing',
 			ariaPaused: 'Paused'
 		}

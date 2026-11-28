@@ -239,6 +239,71 @@
 		return !!(window.chrome && window.chrome.cast && window.chrome.cast.isAvailable);
 	};
 
+	LegacyUtils.CAST_SENDER_URL = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js';
+
+	/**
+	 * Carga el sender Cast de Google (Chrome/Edge). Callback(err).
+	 */
+	LegacyUtils.loadCastSender = function(callback) {
+		var done = typeof callback === 'function' ? callback : function() {};
+
+		if (LegacyUtils.isCastAvailable()) {
+			done(null);
+			return;
+		}
+
+		if (typeof window === 'undefined' || !window.document) {
+			done(new Error('cast-no-window'));
+			return;
+		}
+
+		window['__onGCastApiAvailable'] = function(isAvailable) {
+			if (isAvailable && LegacyUtils.isCastAvailable()) {
+				done(null);
+			} else {
+				done(new Error('cast-unavailable'));
+			}
+		};
+
+		LegacyUtils.loadScript(LegacyUtils.CAST_SENDER_URL, function(err) {
+			if (err) {
+				done(err);
+				return;
+			}
+			if (LegacyUtils.isCastAvailable()) {
+				done(null);
+			}
+			/* Si el script cargó pero la API aún no, __onGCastApiAvailable resolverá. */
+		});
+	};
+
+	/**
+	 * Pide una sesión Cast (chrome.cast.requestSession). Callback(err, session).
+	 */
+	LegacyUtils.requestCastSession = function(callback) {
+		var done = typeof callback === 'function' ? callback : function() {};
+		var castApi;
+
+		if (!LegacyUtils.isCastAvailable()) {
+			done(new Error('cast-unavailable'));
+			return;
+		}
+
+		castApi = window.chrome.cast;
+		try {
+			castApi.requestSession(
+				function(session) {
+					done(null, session);
+				},
+				function(err) {
+					done(err || new Error('cast-session-failed'));
+				}
+			);
+		} catch (ex) {
+			done(ex);
+		}
+	};
+
 	LegacyUtils.requestFullscreen = function(el) {
 		var video;
 		var fn;

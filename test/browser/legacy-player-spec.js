@@ -15,17 +15,15 @@
 		assert.strictEqual(LegacyUtils.detectSourceType('https://vimeo.com/76979871'), 'vimeo');
 	});
 
-	QUnit.test('detectSourceType Big Buck Bunny Blender', function(assert) {
+	QUnit.test('detectSourceType demo MP4 H.264', function(assert) {
 		assert.strictEqual(
 			LegacyUtils.detectSourceType(
-				'https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v'
+				'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4'
 			),
 			'native'
 		);
 		assert.strictEqual(
-			LegacyUtils.detectSourceType(
-				'https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_320x180.mp4'
-			),
+			LegacyUtils.detectSourceType('https://cdn.example.com/clip/BigBuckBunny_640x360.m4v'),
 			'native'
 		);
 	});
@@ -35,6 +33,13 @@
 	QUnit.test('detect Android legacy', function(assert) {
 		var ua = 'Mozilla/5.0 (Linux; Android 4.4.2; GT-I9500) AppleWebKit/537.36 Chrome/30.0.0.0 Mobile Safari/537.36';
 		assert.strictEqual(LegacyPlatform.detect(ua).suggestedProfile, 'android-legacy');
+	});
+
+	QUnit.test('detect Samsung Orsay / Tizen', function(assert) {
+		var orsayUa = 'Mozilla/5.0 (SmartHub; SMART-TV; U; Maple2012) AppleWebKit/534.7 Safari/534.7 SmartTV';
+		var tizenUa = 'Mozilla/5.0 (Linux; Tizen 2.4.0) AppleWebKit/538.1 (KHTML, like Gecko) Version/2.4.0 TV Safari/538.1';
+		assert.strictEqual(LegacyPlatform.detect(orsayUa).suggestedProfile, 'samsung-orsay');
+		assert.strictEqual(LegacyPlatform.detect(tizenUa).suggestedProfile, 'samsung-tizen');
 	});
 
 	QUnit.module('LegacyPlayer API');
@@ -53,7 +58,14 @@
 
 	QUnit.test('perfiles Samsung activan tvNavigation', function(assert) {
 		assert.strictEqual(LegacyConfig.resolve({ profile: 'samsung-orsay' }).ui.tvNavigation, true);
+		assert.strictEqual(LegacyConfig.resolve({ profile: 'samsung-tizen' }).ui.tvNavigation, true);
 		assert.strictEqual(LegacyConfig.resolve({ profile: 'minimal' }).ui.tvNavigation, false);
+	});
+
+	QUnit.test('perfil samsung-orsay prioriza tech orsay', function(assert) {
+		var cfg = LegacyConfig.resolve({ profile: 'samsung-orsay' });
+		assert.ok(cfg.techOrder.indexOf('orsay') !== -1, 'incluye orsay');
+		assert.strictEqual(cfg.techOrder[0], 'orsay');
 	});
 
 	QUnit.test('playlist next/prev index', function(assert) {
