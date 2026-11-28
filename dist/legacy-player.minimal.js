@@ -419,6 +419,71 @@
 		return !!(window.chrome && window.chrome.cast && window.chrome.cast.isAvailable);
 	};
 
+	LegacyUtils.CAST_SENDER_URL = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js';
+
+	/**
+	 * Carga el sender Cast de Google (Chrome/Edge). Callback(err).
+	 */
+	LegacyUtils.loadCastSender = function(callback) {
+		var done = typeof callback === 'function' ? callback : function() {};
+
+		if (LegacyUtils.isCastAvailable()) {
+			done(null);
+			return;
+		}
+
+		if (typeof window === 'undefined' || !window.document) {
+			done(new Error('cast-no-window'));
+			return;
+		}
+
+		window['__onGCastApiAvailable'] = function(isAvailable) {
+			if (isAvailable && LegacyUtils.isCastAvailable()) {
+				done(null);
+			} else {
+				done(new Error('cast-unavailable'));
+			}
+		};
+
+		LegacyUtils.loadScript(LegacyUtils.CAST_SENDER_URL, function(err) {
+			if (err) {
+				done(err);
+				return;
+			}
+			if (LegacyUtils.isCastAvailable()) {
+				done(null);
+			}
+			/* Si el script cargó pero la API aún no, __onGCastApiAvailable resolverá. */
+		});
+	};
+
+	/**
+	 * Pide una sesión Cast (chrome.cast.requestSession). Callback(err, session).
+	 */
+	LegacyUtils.requestCastSession = function(callback) {
+		var done = typeof callback === 'function' ? callback : function() {};
+		var castApi;
+
+		if (!LegacyUtils.isCastAvailable()) {
+			done(new Error('cast-unavailable'));
+			return;
+		}
+
+		castApi = window.chrome.cast;
+		try {
+			castApi.requestSession(
+				function(session) {
+					done(null, session);
+				},
+				function(err) {
+					done(err || new Error('cast-session-failed'));
+				}
+			);
+		} catch (ex) {
+			done(ex);
+		}
+	};
+
 	LegacyUtils.requestFullscreen = function(el) {
 		var video;
 		var fn;
@@ -1691,8 +1756,8 @@
 		},
 		offline: {
 			enabled: false,
-			swUrl: '/sw.js',
-			scope: './'
+			swUrl: '/site/sw.js',
+			scope: '/site/'
 		},
 		debug: {
 			enabled: false,
@@ -2446,7 +2511,7 @@
 	window.LegacyNativeTech = NativeTech;
 }(window, window.LegacyUtils));
 
-/*! @license Legacy Player v1.2.0 MIT License */
+/*! @license Legacy Player v1.3.0 MIT License */
 (function(window, LegacyUtils, LegacyConfig, LegacyPlatform, LegacyPolyfills, LegacyUIControls, LegacyUIRemote, LegacyOffline, LegacyUISettings) {
 	'use strict';
 
@@ -2789,6 +2854,22 @@
 		this.el.className += (this.el.className ? ' ' : '') + 'lp-has-legacy-notice';
 	};
 
+	LegacyPlayer.prototype._showRuntimeNotice = function(message) {
+		var text = message ? String(message) : '';
+		if (!text) {
+			return;
+		}
+		if (!this.noticeEl) {
+			this.noticeEl = LegacyUtils.createElement('div', 'lp-legacy-notice');
+			this.noticeEl.setAttribute('role', 'alert');
+			this.el.insertBefore(this.noticeEl, this.el.firstChild);
+			if (this.el.className.indexOf('lp-has-legacy-notice') === -1) {
+				this.el.className += (this.el.className ? ' ' : '') + 'lp-has-legacy-notice';
+			}
+		}
+		this.noticeEl.innerHTML = text;
+	};
+
 	LegacyPlayer.prototype._setupLogo = function() {
 		var logo = this.config.ui && this.config.ui.logo;
 		var img;
@@ -3107,8 +3188,10 @@
 					LegacyDebug.error('tech.init', error.message || error);
 				}
 				if (error.message) {
+					self._showRuntimeNotice(error.message);
 					self._emit('error', { message: error.message });
 				} else {
+					self._showRuntimeNotice(String(error));
 					self._emit('error', error);
 				}
 				return;
@@ -3377,19 +3460,46 @@
 
 	LegacyPlayer.prototype.cast = function() {
 		var features = this.config.features || {};
+		var self = this;
+		var lang = (this.config.ui && this.config.ui.lang) || 'es';
+		var I18n = window.LegacyI18n;
 
 		if (!features.cast) {
 			this._emit('castunavailable', { reason: 'disabled' });
 			return false;
 		}
 
+		function startSession() {
+			self._emit('castrequest', {});
+			LegacyUtils.requestCastSession(function(err, session) {
+				if (err) {
+					self._emit('castunavailable', {
+						reason: 'session-failed',
+						error: err.message || String(err)
+					});
+					return;
+				}
+				self._castSession = session || null;
+				self._emit('castconnected', { session: session });
+			});
+		}
+
 		if (LegacyUtils.isCastAvailable()) {
-			this._emit('castrequest', {});
+			startSession();
 			return true;
 		}
 
-		this._emit('castunavailable', { reason: 'unsupported' });
-		return false;
+		LegacyUtils.loadCastSender(function(err) {
+			if (err || !LegacyUtils.isCastAvailable()) {
+				self._emit('castunavailable', { reason: 'unsupported' });
+				if (I18n && self._showRuntimeNotice) {
+					self._showRuntimeNotice(I18n.t('castUnavailable', lang));
+				}
+				return;
+			}
+			startSession();
+		});
+		return true;
 	};
 
 	LegacyPlayer.prototype.quality = function(value) {
@@ -3448,7 +3558,7 @@
 		: function() { return {}; };
 	LegacyPlayer.formatPlatformLabel = LegacyPlatform ? LegacyPlatform.formatLabel : function() { return ''; };
 	LegacyPlayer.config = LegacyConfig;
-	LegacyPlayer.VERSION = '1.2.0';
+	LegacyPlayer.VERSION = '1.3.0';
 
 	window.LegacyPlayer = LegacyPlayer;
 }(window, window.LegacyUtils, window.LegacyConfig, window.LegacyPlatform, window.LegacyPolyfills, window.LegacyUIControls, window.LegacyUIRemote, window.LegacyOffline, window.LegacyUISettings));
