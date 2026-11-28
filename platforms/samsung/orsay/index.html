@@ -6,7 +6,7 @@
 	<script type="text/javascript" language="javascript" src="$MANAGER_WIDGET/Common/API/Widget.js"></script>
 	<script type="text/javascript" language="javascript" src="$MANAGER_WIDGET/Common/API/TVKeyValue.js"></script>
 	<script type="text/javascript" language="javascript" src="$MANAGER_WIDGET/Common/API/Plugin.js"></script>
-	<link rel="stylesheet" href="../../src/css/legacy-player.css">
+	<link rel="stylesheet" href="../../../src/css/legacy-player.css">
 	<style>
 		html, body { width: 1280px; height: 720px; margin: 0; overflow: hidden; position: relative; background-color: transparent; color: #eee; font-family: Arial, sans-serif; }
 		#chrome { position: relative; z-index: 50; height: 96px; padding: 8px 12px 0; background: #111; box-sizing: border-box; }
@@ -34,7 +34,7 @@
 	</div>
 	<div id="player"></div>
 	<script src="http-bases.js"></script>
-	<script src="../../dist/legacy-player.js"></script>
+	<script src="../../../dist/legacy-player.js"></script>
 	<script>
 var LegacyOrsayApp = {
 	widgetAPI: null,
@@ -185,7 +185,7 @@ LegacyOrsayApp.keyDown = function() {
 
 	if (LegacyOrsayApp.isNavKey(keyCode, tvKey)) {
 		if (keyCode === 13 || keyCode === 29443 || (tvKey && (keyCode === tvKey.KEY_ENTER || keyCode === tvKey.KEY_PANEL_ENTER))) {
-			LegacyOrsayApp.loadFromField();
+			LegacyOrsayApp.activateChrome();
 			return;
 		}
 		if (keyCode === 37 || keyCode === 4 || keyCode === 38 || keyCode === 271 ||
@@ -196,6 +196,27 @@ LegacyOrsayApp.keyDown = function() {
 			LegacyOrsayApp.cycleChrome(false);
 		}
 	}
+};
+
+LegacyOrsayApp.activateChrome = function() {
+	var ids = ['js-loc', 'js-lan', 'js-nat', 'js-load', 'js-src'];
+	var idx = typeof LegacyOrsayApp.chromeIndex === 'number' ? LegacyOrsayApp.chromeIndex : 0;
+	var el = document.getElementById(ids[idx]);
+	var tag = el && el.nodeName ? String(el.nodeName).toLowerCase() : '';
+
+	if (!el) {
+		LegacyOrsayApp.loadFromField();
+		return;
+	}
+	if (tag === 'input' || el.id === 'js-src') {
+		LegacyOrsayApp.loadFromField();
+		return;
+	}
+	if (el.click) {
+		el.click();
+		return;
+	}
+	LegacyOrsayApp.loadFromField();
 };
 
 LegacyOrsayApp.cycleChrome = function(reverse) {
@@ -363,10 +384,13 @@ LegacyOrsayApp.startPlayer = function() {
 			return;
 		}
 		LegacyOrsayApp.player = player;
-		label.innerHTML = 'LOC=HTTP en la VM :8080. LAN/NAT=PC. Enter=Cargar.';
+		if (LegacyOrsayApp._keyWatch) {
+			window.clearInterval(LegacyOrsayApp._keyWatch);
+			LegacyOrsayApp._keyWatch = 0;
+		}
+		label.innerHTML = 'LOC=HTTP en la VM :8080. LAN/NAT=PC. Enter=foco.';
 		LegacyOrsayApp.enableKeys();
 		LegacyOrsayApp.notifyEmulator(label.innerHTML);
-		LegacyOrsayApp.enableKeys();
 	});
 };
 
@@ -397,6 +421,10 @@ LegacyOrsayApp.onLoad = function() {
 };
 
 LegacyOrsayApp.onUnload = function() {
+	if (LegacyOrsayApp._keyWatch) {
+		window.clearInterval(LegacyOrsayApp._keyWatch);
+		LegacyOrsayApp._keyWatch = 0;
+	}
 };
 	</script>
 </body>

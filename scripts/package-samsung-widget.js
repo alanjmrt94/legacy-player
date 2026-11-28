@@ -12,8 +12,8 @@ var path = require('path');
 var root = path.join(__dirname, '..');
 
 var TARGETS = [
-	{ id: 'orsay', src: 'samsung/orsay' },
-	{ id: 'tizen', src: 'samsung/tizen' }
+	{ id: 'orsay', src: 'platforms/samsung/orsay' },
+	{ id: 'tizen', src: 'platforms/samsung/tizen' }
 ];
 
 function copyFile(from, to) {
@@ -47,6 +47,8 @@ function copyTree(fromDir, toDir) {
 
 function rewriteHtml(html) {
 	return html
+		.split('../../../dist/').join('dist/')
+		.split('../../../src/').join('src/')
 		.split('../../dist/').join('dist/')
 		.split('../../src/').join('src/');
 }
