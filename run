@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# Compila, ejecuta tests y sirve en http://localhost:3000
+# Compila, corre tests Node y sirve el repo en http://localhost:3000
 set -euo pipefail
+cd "$(dirname "$0")"
 
 npm run build:all
 npm run test:legacy
-npx serve . -l 3000
+npx serve . -l 3000 --no-port-switching

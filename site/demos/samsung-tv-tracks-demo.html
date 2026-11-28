@@ -5,7 +5,7 @@
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Legacy Player — pistas WebVTT</title>
-	<link rel="stylesheet" href="../src/css/legacy-player.css">
+	<link rel="stylesheet" href="../../src/css/legacy-player.css">
 	<style>
 		body { margin: 0; padding: 16px; font-family: Arial, sans-serif; background: #0a0a0a; color: #eee; }
 		#js-player { width: 100%; max-width: 960px; }
@@ -25,11 +25,11 @@
 	<div id="js-player" class="legacy-player"></div>
 	<p id="js-status">Inicializando...</p>
 
-	<script src="../dist/legacy-player.js"></script>
+	<script src="../../dist/legacy-player.js"></script>
 	<script>
 (function() {
 	var profile = 'samsung-orsay';
-	var src = 'https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v';
+	var src = 'https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4';
 	var params = window.location.search.replace(/^\?/, '').split('&');
 	var i;
 	var pair;
@@ -93,6 +93,6 @@
 		D-pad: flechas mueven el foco, Enter activa el botón.
 		Seek: teclas media 412 / 417 (no las flechas, con <code>tvNavigation</code>).
 	</p>
-	<p><a href="samsung-tv-lan-demo.html">Demo LAN</a> · <a href="../docs/DEVICE-PROFILES.md">Perfiles</a></p>
+	<p><a href="samsung-tv-lan-demo.html">Demo LAN</a> · <a href="../../docs/DEVICE-PROFILES.md">Perfiles</a></p>
 </body>
 </html>

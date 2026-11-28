@@ -15,7 +15,7 @@ var path = require('path');
 var root = path.join(__dirname, '..');
 var source = path.join(root, 'dist', 'icon_base.png');
 var iconsDir = path.join(root, 'dist', 'icons');
-var faviconOut = path.join(root, 'favicon.ico');
+var faviconOut = path.join(root, 'site', 'favicon.ico');
 
 /** Tamaños PNG de referencia (dist/icons/). */
 var PNG_SIZES = [16, 32, 48, 64, 128];
@@ -29,11 +29,11 @@ var ICO_SIZES = [16, 32, 48];
  * Tizen TV: icon.png 512×423.
  */
 var WIDGET_ICONS = [
-	{ rel: 'samsung/orsay/icons/thumb.png', geom: '106x87' },
-	{ rel: 'samsung/orsay/icons/bigthumb.png', geom: '115x95' },
-	{ rel: 'samsung/orsay/icons/list.png', geom: '85x70' },
-	{ rel: 'samsung/orsay/icons/biglist.png', geom: '95x78' },
-	{ rel: 'samsung/tizen/icon.png', geom: '512x423' }
+	{ rel: 'platforms/samsung/orsay/icons/thumb.png', geom: '106x87' },
+	{ rel: 'platforms/samsung/orsay/icons/bigthumb.png', geom: '115x95' },
+	{ rel: 'platforms/samsung/orsay/icons/list.png', geom: '85x70' },
+	{ rel: 'platforms/samsung/orsay/icons/biglist.png', geom: '95x78' },
+	{ rel: 'platforms/samsung/tizen/icon.png', geom: '512x423' }
 ];
 
 var force = process.argv.indexOf('--force') !== -1;
@@ -199,7 +199,7 @@ function main() {
 	if (totalWrote === 0 && totalSkipped > 0) {
 		console.log('Para regenerar todo tras cambiar icon_base.png: npm run icons:force');
 	} else if (totalWrote > 0) {
-		console.log('Revise los cambios y commitee favicon.ico y dist/icons/ si corresponde.');
+		console.log('Revise los cambios y commitee site/favicon.ico y dist/icons/ si corresponde.');
 	}
 }
 

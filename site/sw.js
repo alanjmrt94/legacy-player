@@ -3,12 +3,14 @@
 (function() {
 	'use strict';
 
-	var CACHE_NAME = 'legacy-player-v1.2.0';
+	var CACHE_NAME = 'legacy-player-v1.3.0';
 	var PRECACHE = [
 		'./offline.html',
-		'./dist/legacy-player.js',
-		'./dist/legacy-player.min.js',
-		'./src/css/legacy-player.css'
+		'./index.html',
+		'./favicon.ico',
+		'../dist/legacy-player.js',
+		'../dist/legacy-player.min.js',
+		'../src/css/legacy-player.css'
 	];
 
 	self.addEventListener('install', function(event) {

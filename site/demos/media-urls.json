@@ -1,0 +1,26 @@
+{
+	"_comment": "Clips H.264 de prueba (peach.blender.org y el bucket GTV ya no sirven). Preferir el clip corto para demos/TV.",
+	"recommended": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
+	"sources": {
+		"bbb_360_10s_1mb": {
+			"url": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
+			"note": "Big Buck Bunny 640×360, ~10 s, ~1 MB — default demos"
+		},
+		"bbb_360_10s_5mb": {
+			"url": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_5MB.mp4",
+			"note": "Misma resolución, mayor bitrate"
+		},
+		"bbb_full": {
+			"url": "https://remotion.media/BigBuckBunny.mp4",
+			"note": "Película completa ~158 MB; no usar como default"
+		},
+		"mdn_flower": {
+			"url": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+			"note": "Clip corto CC0 (MDN)"
+		}
+	},
+	"local": {
+		"download": "npm run download-video → site/demos/video.mp4",
+		"orsay_lan": "http://<IP-LAN>:3080/media/video.mp4"
+	}
+}

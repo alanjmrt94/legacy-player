@@ -1,9 +1,9 @@
 {
 	"profile": "minimal",
-	"src": "https://download.blender.org/peach/bigbuckbunny_movies/BigBuckBunny_640x360.m4v",
+	"src": "https://test-videos.co.uk/vids/bigbuckbunny/mp4/h264/360/Big_Buck_Bunny_360_10s_1MB.mp4",
 	"textTracks": [
 		{
-			"src": "examples/subtitles/es.vtt",
+			"src": "demos/subtitles/es.vtt",
 			"srclang": "es",
 			"label": "Español",
 			"kind": "subtitles",
