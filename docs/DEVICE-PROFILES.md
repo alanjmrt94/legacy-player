@@ -57,7 +57,7 @@ SmartHub; SMART-TV; U; Maple2012
 ### Despliegue
 
 - Widget: [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md) (`npm run widget` → `dist/widgets/orsay`)
-- Sin widget: `examples/samsung-tv-lan-demo.html` por HTTP en la LAN
+- Sin widget: `site/site/demos/samsung-tv-lan-demo.html` por HTTP en la LAN
 - `preload: 'metadata'`
 - `ui.tvNavigation: true` (por defecto en este perfil): flechas mueven el foco, Enter activa el botón, seek con teclas media 412/417. En Maple el D-pad va al ancla `#lp-key-anchor`, no a `document` — [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md#d-pad-y-foco-por-qué-fallaba-y-el-parche).
 
@@ -80,7 +80,7 @@ Checklist antes de abrir la app en la TV:
 - [x] Polyfills tier `orsay` (los cinco de arriba), no el tier IE9
 - [x] Sin HLS.js
 - [x] Controles grandes (tema `tv`) y `tvNavigation`
-- [ ] Confirmar en el equipo que `<track>` / WebVTT no está (el demo `examples/samsung-tv-tracks-demo.html` lo indica)
+- [ ] Confirmar en el equipo que `<track>` / WebVTT no está (el demo `site/demos/samsung-tv-tracks-demo.html` lo indica)
 
 ## Samsung Tizen (`samsung-tizen`)
 
@@ -113,7 +113,7 @@ Linux; Tizen 2.4.0 ... TV Safari
 | Vimeo | — | ❌ (perfil deshabilita vimeo) | ❌ |
 | HTML5 `<video>` | `native` | ✅ en IE Ability | ❌ en IE8 real |
 
-> Hallazgos confirmados en IE Ability (jul 2026): `?profile=ie8` reproduce MP4; YouTube/Vimeo no en IE7/IE8 emulado. Detalle en `.cursor/TESTING-IE-LEGACY.md`.
+> Hallazgos confirmados en IE Ability (jul 2026): `?profile=ie8` reproduce MP4; YouTube/Vimeo no en IE7/IE8 emulado. Detalle en [TESTING-IE-LEGACY.md](../.cursor/docs/TESTING-IE-LEGACY.md).
 
 ### Requisitos
 
@@ -126,9 +126,9 @@ Linux; Tizen 2.4.0 ... TV Safari
 
 | URL | Comportamiento |
 |-----|----------------|
-| `?profile=ie8` | Playlist MP4 (Big Buck Bunny) |
-| `?profile=ie8&swf=1` | Playlist YouTube SWF |
-| `?profile=ie8&swf=1&debug=1` | Panel debug con `youtube-ie8` readiness |
+| `/site/?profile=ie8` | Playlist MP4 (Big Buck Bunny) |
+| `/site/?profile=ie8&swf=1` | Playlist YouTube SWF |
+| `/site/?profile=ie8&swf=1&debug=1` | Panel debug con `youtube-ie8` readiness |
 
 Perfil actual: `index.html` con `LegacyPlayer.bootstrap()`.
 
@@ -149,7 +149,7 @@ Activar solo en HTTPS o `localhost`:
 config: {
   offline: {
     enabled: true,
-    swUrl: '/sw.js',
+    swUrl: '/site/sw.js',
     scope: './'
   }
 }
@@ -211,4 +211,4 @@ Modelo de referencia para el widget Orsay. Investigación de plataforma (octubre
 - [x] Widget en emulador 4.1 (Open App → LegacyPlayer; video EMP cerrado)
 - [ ] Sideload + MP4 HTTP LAN en UN40ES6800
 
-Ver [SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md) para patrones del prototipo probado en TV.
+Ver [SAMSUNG-LEGACY-REFERENCE.md](../.cursor/docs/SAMSUNG-LEGACY-REFERENCE.md) para patrones del prototipo probado en TV.

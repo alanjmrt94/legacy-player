@@ -23,13 +23,13 @@ Ver también [VERSION-0.6.0.md](./VERSION-0.6.0.md).
 ```javascript
 LegacyPlayer.bootstrapFromConfig({
   el: '#player',
-  configUrl: 'examples/config-demo.json'
+  configUrl: 'site/demos/config-demo.json'
 });
 ```
 
-Demo: `?config=examples/config-demo.json`
+Demo: `?config=site/demos/config-demo.json`
 
-Video de prueba: [Big Buck Bunny (Blender)](https://download.blender.org/peach/bigbuckbunny_movies/) — `BigBuckBunny_640x360.m4v`. Catálogo: `examples/media-urls.json`.
+Video de prueba: [Big Buck Bunny (Blender)](https://download.blender.org/peach/bigbuckbunny_movies/) — `BigBuckBunny_640x360.m4v`. Catálogo: `site/demos/media-urls.json`.
 
 ## Dailymotion
 
@@ -61,7 +61,7 @@ dailymotion: { apiScript: 'https://api.dmcdn.net/all.js' }
 
 Perfil `minimal` con `memory.splitTechBundles: true` carga techs bajo demanda.
 
-Demo minimal: [examples/ultra-minimal.html](../examples/ultra-minimal.html)
+Demo minimal: [site/demos/ultra-minimal.html](../site/demos/ultra-minimal.html)
 
 ```bash
 npm run size   # compara full vs minimal (gzip)

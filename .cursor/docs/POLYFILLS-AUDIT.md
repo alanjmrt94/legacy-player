@@ -111,7 +111,7 @@ Regenerar: `npm run vendor:polyfills`
 | `ie8` | `false` | 15 | tier `ie8` si UA ≤ 8 |
 | `samsung-orsay` | `false` | 15 | tier `orsay` siempre |
 
-Demo LAN: [examples/samsung-tv-lan-demo.html](../examples/samsung-tv-lan-demo.html)
+Demo LAN: [site/demos/samsung-tv-lan-demo.html](../site/demos/samsung-tv-lan-demo.html)
 
 ---
 
@@ -153,7 +153,7 @@ Demo LAN: [examples/samsung-tv-lan-demo.html](../examples/samsung-tv-lan-demo.ht
 |--------|-----------|------------|
 | `script.onload` no dispara en IE8 | **Crítico** | `onreadystatechange` en `LegacyUtils.loadScript` |
 | `String.trim` antes de es5-shim | **Alto** | `LegacyUtils.trimString` con fallback |
-| Polyfills 404 desde `examples/` | **Crítico** | `getPolyfillVendorBase()` desde ruta del bundle |
+| Polyfills 404 desde `demos/` | **Crítico** | `getPolyfillVendorBase()` desde ruta del bundle |
 | `addEventListener` en demo | **Alto** | `player.on()` → `LegacyUtils.addEvent` |
 | `querySelector` sin guard | Medio | `#id` → `getElementById` primero |
 | YouTube SWF HTTP en HTTPS | Mixed content | `getYouTubeSwfEmbedUrl` → `https://` en paginas seguras |
@@ -250,4 +250,5 @@ CSS: clases `.lp-stepper`, `.lp-stepper-btn`, `.lp-stepper-label`.
 
 - `src/polyfills/loader.js` — resolución de tiers
 - `scripts/download-polyfills.js` — descarga vendor
-- `.cursor/PLAN-COMPATIBILIDAD-LEGACY.md` — plan Fase A (local)
+- [TESTING-IE-LEGACY.md](./TESTING-IE-LEGACY.md) — IE Ability vs IE8 real
+- [plan.pending.md](../plans/plan.pending.md) — backlog (polyfills extra solo si Maple lo exige)

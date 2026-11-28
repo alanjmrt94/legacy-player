@@ -55,13 +55,13 @@ config: {
 ```javascript
 LegacyPlayer.bootstrapFromConfig({
   el: '#player',
-  configUrl: 'examples/config-demo.json'
+  configUrl: 'site/demos/config-demo.json'
 }, function(err, player) {
   if (!err) { player.play(); }
 });
 ```
 
-Demo: `http://localhost:3000/?config=examples/config-demo.json`
+Demo: `http://localhost:3000/site/?config=site/demos/config-demo.json`
 
 Formato del JSON (completo o solo config):
 
@@ -96,7 +96,7 @@ npm run test:legacy
 npm run test:browser
 npm start
 # Subtítulos + config:
-# http://localhost:3000/?config=examples/config-demo.json
+# http://localhost:3000/site/?config=site/demos/config-demo.json
 ```
 
 ## Pendiente v0.6.x

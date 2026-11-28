@@ -174,6 +174,6 @@ Caché actualizada: `legacy-player-v0.8.4` en `sw.js`.
 ## Referencias
 
 - [CHANGELOG.md](../CHANGELOG.md)
-- [DEVICE-PROFILES.md](./DEVICE-PROFILES.md) — matriz IE8
+- [DEVICE-PROFILES.md](../../docs/DEVICE-PROFILES.md) — matriz IE8
 - [POLYFILLS-AUDIT.md](./POLYFILLS-AUDIT.md) — tiers y vendor
 - [CHANGELOG.md § 0.8.3](../CHANGELOG.md) — debug, polyfills, auditoría runtime

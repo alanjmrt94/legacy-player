@@ -18,7 +18,7 @@ El prototipo **`player2/`** (Video.js 6.13 + jQuery + polyfills IE8) fue **retir
 | Plugin YouTube | `LegacyYouTubeTech` / `LegacyYouTubeCompatTech` |
 | Polyfills IE8 en `player2/` | `src/polyfills/vendor/` + `LegacyPolyfills` |
 | Perfil Samsung TV | `profile: 'samsung-tv'` / `samsung-orsay` |
-| Demo Samsung | [examples/samsung-tv-demo.html](../examples/samsung-tv-demo.html) |
+| Demo Samsung | [demos/samsung-tv-demo.html](../demos/samsung-tv-demo.html) |
 
 ### Migración mínima
 
@@ -41,6 +41,6 @@ El prototipo **`player2/`** (Video.js 6.13 + jQuery + polyfills IE8) fue **retir
 
 ### Referencias históricas
 
-Fragmentos del prototipo Video.js Samsung están en [SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md). El código activo está solo en `src/` y `dist/`.
+Fragmentos del prototipo Video.js Samsung están en [SAMSUNG-LEGACY-REFERENCE.md](../.cursor/docs/SAMSUNG-LEGACY-REFERENCE.md). El código activo está solo en `src/` y `dist/`.
 
 Ver [BUNDLE-SIZE.md](./BUNDLE-SIZE.md) para la comparativa de peso con Video.js.

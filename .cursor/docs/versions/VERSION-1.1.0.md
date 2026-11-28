@@ -7,14 +7,14 @@
 
 - [x] `ui.tvNavigation` en perfiles `samsung-orsay`, `samsung-tizen` y `samsung-tv`: flechas mueven el foco, Enter activa el botón, clase `.lp-focused`
 - [x] Teclas media 412 / 417 siguen haciendo seek
-- [x] Esqueleto Orsay (`samsung/orsay/config.xml`) y Tizen (`samsung/tizen/config.xml`)
+- [x] Esqueleto Orsay (`platforms/samsung/orsay/config.xml`) y Tizen (`platforms/samsung/tizen/config.xml`)
 - [x] `npm run widget` → `dist/widgets/`
 - [x] Iconos de launcher Samsung desde `dist/icon_base.png`
-- [x] Demo `examples/samsung-tv-tracks-demo.html` (WebVTT + capítulos)
+- [x] Demo `demos/samsung-tv-tracks-demo.html` (WebVTT + capítulos)
 - [x] Checklist Orsay y flujo UN40ES6800 en la documentación
 - [x] Emulador SDK 4.1 en VirtualBox: UI completo (1024 MB, 64 MB VRAM, VBoxVGA, Hint 1280×800)
 - [x] `scripts/install-samsung-emulator.sh` / `npm run emulator:install|setup|run` — de cero si los ZIP están en `emulator/`
-- [x] Guía [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md) (descargas history.html, Guest Additions 4.1 vs ISO 7.2)
+- [x] Guía [SAMSUNG-EMULATOR.md](../../docs/SAMSUNG-EMULATOR.md) (descargas history.html, Guest Additions 4.1 vs ISO 7.2)
 
 ## Pendiente (requiere hardware o credenciales)
 
@@ -30,6 +30,6 @@
 
 ## Referencias
 
-- [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md)
-- [PLAN-DESARROLLO.md](./PLAN-DESARROLLO.md)
-- [DEVICE-PROFILES.md](./DEVICE-PROFILES.md)
+- [SAMSUNG-EMULATOR.md](../../docs/SAMSUNG-EMULATOR.md)
+- [PLAN-DESARROLLO.md](../../docs/PLAN-DESARROLLO.md)
+- [DEVICE-PROFILES.md](../../docs/DEVICE-PROFILES.md)

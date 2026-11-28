@@ -7,13 +7,13 @@
 
 | Área | Cambio |
 |------|--------|
-| Transcodificación | [TRANSCODING.md](./TRANSCODING.md) ampliado (FFmpeg, HLS, proxy, flujo) |
-| Peso vs Video.js | [BUNDLE-SIZE.md](./BUNDLE-SIZE.md) con medición v0.9.0 y ratio gzip |
+| Transcodificación | [TRANSCODING.md](../../docs/TRANSCODING.md) ampliado (FFmpeg, HLS, proxy, flujo) |
+| Peso vs Video.js | [BUNDLE-SIZE.md](../../docs/BUNDLE-SIZE.md) con medición v0.9.0 y ratio gzip |
 | i18n aviso legacy | `.lp-legacy-notice` vía `LegacyI18n` (ES/EN) |
 | Calidad YouTube | `getQualities` / `setQuality` en panel ⚙ |
 | Config JSON IE8 | `XDomainRequest` en `loadJson` cross-domain |
 | CI | `.gitlab-ci.yml` + BrowserStack/Sauce vía Testem |
-| `player2/` (Video.js) | Deprecado — [DEPRECATED.md](./DEPRECATED.md) |
+| `player2/` (Video.js) | Deprecado — [DEPRECATED.md](../../docs/DEPRECATED.md) |
 
 ## i18n del aviso legacy
 
@@ -49,18 +49,17 @@ El panel de ajustes muestra el selector solo si hay más de una opción.
 
 ## CI
 
-Ver [CI.md](./CI.md).
+Ver [CI.md](../../docs/CI.md).
 
 | Job | Requisito |
 |-----|-----------|
 | `test:unit` | Siempre |
 | `test:browser:playwright` | Siempre |
-| `test:browserstack` | `BROWSERSTACK_USERNAME`, `BROWSERSTACK_ACCESS_KEY` |
-| `test:sauce` | `SAUCE_USERNAME`, `SAUCE_ACCESS_KEY` |
+| `test:browserstack` / `test:sauce` | Variables opcionales en CI (ver [CI.md](../../docs/CI.md); no documentar valores) |
 
 ## Deprecación `player2/`
 
-El directorio **player2/** (Video.js 6) fue eliminado. Migración y sustitutos en [DEPRECATED.md](./DEPRECATED.md).
+El directorio **player2/** (Video.js 6) fue eliminado. Migración y sustitutos en [DEPRECATED.md](../../docs/DEPRECATED.md).
 
 ## Tests
 

@@ -112,8 +112,9 @@ src/
   techs/youtube-compat-tech.js
   css/legacy-player.css   # incluye temas
 test/legacy-utils-node-test.js
-docs/VERSION-0.1.0.md
-docs/VERSION-0.2.0.md
+.cursor/docs/versions/VERSION-0.1.0.md
+.cursor/docs/versions/VERSION-0.2.0.md
+
 CHANGELOG.md
 ```
 

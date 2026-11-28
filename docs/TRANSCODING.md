@@ -76,10 +76,12 @@ player.on('formatunsupported', function(e) {
 
 ## Proxy CORS y LAN
 
+Estrategia TLS/HTTP fuera del TV: [SSL-TLS-LAN.md](./SSL-TLS-LAN.md).
+
 | Problema | Solución |
 |----------|----------|
 | Video en otro dominio sin CORS | Proxy backend mismo origen |
-| TV sin acceso a internet | Servir MP4 en LAN (`examples/samsung-tv-lan-demo.html`) |
+| TV sin acceso a internet | Servir MP4 en LAN (`site/demos/samsung-tv-lan-demo.html`) |
 | Config JSON cross-domain en IE8 | `LegacyUtils.loadJson` usa `XDomainRequest` cuando aplica (v0.9.0+) |
 
 ### MP4 por HTTP en la LAN (Orsay antiguo)
@@ -87,7 +89,7 @@ player.on('formatunsupported', function(e) {
 Maple (incluido el UN40ES6800) reproduce mejor un MP4 progresivo en la misma red que un archivo remoto o `file://`.
 
 ```text
-http://192.168.1.20:3000/examples/samsung-tv-lan-demo.html?src=http://192.168.1.20:3000/examples/video.mp4
+http://<LAN_IP>:3000/site/demos/samsung-tv-lan-demo.html?src=http://<LAN_IP>:3000/site/demos/video.mp4
 ```
 
 O, ya empaquetado, el widget busca `media/video.mp4` junto al `index.html` (`?src=` lo reemplaza).
@@ -120,9 +122,12 @@ location /media/ {
 
 ### Node (ejemplo mínimo)
 
+Validar host contra una whitelist (`trustedHosts`); no exponer un open proxy.
+
 ```javascript
 app.get('/proxy/video', function(req, res) {
   var url = req.query.url;
+  // TODO: permitir solo hosts en trustedHosts antes de reenviar
   request(url).pipe(res);
 });
 ```

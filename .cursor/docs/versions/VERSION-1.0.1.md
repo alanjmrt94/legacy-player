@@ -17,7 +17,7 @@
 npm run icons
 ```
 
-Ver [ICONS.md](./ICONS.md).
+Ver [ICONS.md](../../docs/ICONS.md).
 
 ## Pendiente (sin cambios respecto a v1.0.0)
 

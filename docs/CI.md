@@ -1,54 +1,54 @@
 # CI / pruebas en navegador
 
-**Repositorio:** https://github.com/alanjmrt94/legacy-player (público). El archivo [`.gitlab-ci.yml`](../.gitlab-ci.yml) define jobs reutilizables; en GitHub se pueden replicar con Actions o ejecutar los mismos comandos en local.
+Pipeline definido en [`.gitlab-ci.yml`](../.gitlab-ci.yml). URL del remoto: `package.json` → `repository.url`.
 
 ## Pipeline (`.gitlab-ci.yml`)
 
 | Job | Cuándo corre | Descripción |
 |-----|--------------|-------------|
-| `test:unit` | Siempre | Tests Node + build + `npm run size` |
-| `test:browser:playwright` | Siempre | Chromium headless (local/CI) |
-| `test:browser:testem` | Siempre | Chrome + Firefox headless vía Testem |
-| `test:browserstack` | Si `BROWSERSTACK_*` definidas | IE11, Chrome, Firefox en BrowserStack |
-| `test:sauce` | Si `SAUCE_*` definidas | IE11, Chrome en Sauce Labs |
+| `test:unit` | Siempre | Tests Node + **build** + **`check:dist`** + `size` |
+| `test:browser:playwright` | Siempre | Chromium headless (**runner primario**) |
+| `test:browser:testem` | Siempre | Chrome + Firefox vía Testem 1.x (**secundario**, `allow_failure`) |
+| `test:browserstack` | Si `BROWSERSTACK_*` definidas | IE11 / Chrome / Firefox en BrowserStack |
+| `test:sauce` | Si `SAUCE_*` definidas | IE11 / Chrome en Sauce Labs |
+
+BrowserStack y Sauce llevan `allow_failure: true` (flaky / cuota). Sin secrets el job **no se crea** (`rules: if`).
+
+## Credenciales opcionales (GitLab / GitHub)
+
+Los jobs `test:browserstack` y `test:sauce` solo se crean si existen las variables de entorno documentadas en [`.gitlab-ci.yml`](../.gitlab-ci.yml) (`rules: if`). Cargarlas como **masked** en CI/CD; **nunca** pegar valores en el repo ni en issues.
+
+Sin esas variables el pipeline local (unit + Playwright) alcanza para PRs.
 
 ## Comandos locales
 
 ```bash
 npm test                      # unit + playwright
-npm run test:legacy           # solo Node (78+ tests)
+npm run test:legacy           # Node (utils + Orsay/D-pad)
+npm run build && npm run check:dist   # drift src/ vs dist/
 npm run test:browser          # Playwright
-npm run test:browser:testem   # Testem Chrome/Firefox
+npm run test:browser:testem   # Testem (opcional)
 npm run test:browserstack     # requiere credenciales
 npm run test:sauce            # requiere credenciales
 ```
 
-## BrowserStack
+## Tooling
 
-1. Crear cuenta en [browserstack.com](https://www.browserstack.com/).
-2. En **GitHub** → **Settings → Secrets and variables → Actions** (o GitLab → CI/CD → Variables):
-   - `BROWSERSTACK_USERNAME`
-   - `BROWSERSTACK_ACCESS_KEY` (masked)
-3. Testem usa el launcher integrado `browserstack <browser>`.
+- **Playwright ^1.65:** pruebas browser oficiales. `npm run test:browser` intenta `playwright install chromium` y, si el host no es soportado, usa Chromium cacheado.
+- **Testem ~3.21:** matriz Chrome/Firefox secundaria (`allow_failure` en CI). Engines: Node 20.19+ / 22.12+ / 24+ / **26+** (Node 25 queda fuera a propósito).
+- **uglify-js 3.x:** minify con `--ie` (quirks IE; reemplaza `--ie8` de la 2.x).
+- **Node:** `package.json` → `engines` alineado a Testem/Playwright actuales.
 
-Config: [test/testem-browserstack.json](../test/testem-browserstack.json)
+## Artefactos `dist/`
 
-## Sauce Labs
-
-1. Crear cuenta en [saucelabs.com](https://saucelabs.com/).
-2. Variables CI:
-   - `SAUCE_USERNAME`
-   - `SAUCE_ACCESS_KEY` (masked)
-3. Testem launcher `sauce <browser>` (requiere conectividad a Sauce).
-
-Config: [test/testem-sauce.json](../test/testem-sauce.json)
+Ver [DIST.md](./DIST.md) — `dist/` versionado + `npm run check:dist`.
 
 ## Notas IE8 real
 
-BrowserStack y Sauce permiten **IE11 en modo documento IE8** (F12). IE8 nativo requiere VM o dispositivo físico; los tests automatizados cubren API del núcleo en Node y regresiones en Chromium/Firefox/IE11.
+BrowserStack/Sauce: **IE11 en modo documento IE8**. IE8 nativo sigue siendo validación manual (hardware pendiente).
 
 ## Referencias
 
-- [PUBLISHING.md](./PUBLISHING.md) — repositorio GitHub
-- [Testem BrowserStack](https://github.com/testem/testem#browserstack)
-- [docs/BUNDLE-SIZE.md](./BUNDLE-SIZE.md)
+- [DIST.md](./DIST.md)
+- [PUBLISHING.md](./PUBLISHING.md)
+- [BUNDLE-SIZE.md](./BUNDLE-SIZE.md)

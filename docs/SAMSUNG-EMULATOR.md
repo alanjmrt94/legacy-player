@@ -42,12 +42,12 @@ Tizen actual (otro hardware): [TV Extension Download](https://developer.samsung.
 | `2013_Smart_TV_Emulator_4_1_VB.zip` | [history.html](https://developer.samsung.com/smarttv/legacy/tools/history.html) → SDK 4.1 → Emulator Image | `emulator/` (gitignored) |
 | `2013_Samsung_TV_SDK_4_1_LNX.tar.gz` | [history.html](https://developer.samsung.com/smarttv/legacy/tools/history.html) → SDK 4.1 → IDE for Linux | `emulator/` (gitignored) |
 
-Extracción local (tampoco se versiona): `tools/samsung-sdk-4.1/` — OVA + `Samsung_TV_SDK_4_Linux/`.
+Extracción local (tampoco se versiona): `emulator/sdk-4.1/` — OVA + `Samsung_TV_SDK_4_Linux/`.
 
 ```bash
-mkdir -p tools/samsung-sdk-4.1
-unzip emulator/2013_Smart_TV_Emulator_4_1_VB.zip -d tools/samsung-sdk-4.1
-tar -xzf emulator/2013_Samsung_TV_SDK_4_1_LNX.tar.gz -C tools/samsung-sdk-4.1
+mkdir -p emulator/sdk-4.1
+unzip emulator/2013_Smart_TV_Emulator_4_1_VB.zip -d emulator/sdk-4.1
+tar -xzf emulator/2013_Samsung_TV_SDK_4_1_LNX.tar.gz -C emulator/sdk-4.1
 ```
 
 Host: `sudo apt-get install -y virtualbox virtualbox-qt virtualbox-dkms virtualbox-guest-additions-iso`
@@ -64,7 +64,7 @@ El ISO de Additions queda en `/usr/share/virtualbox/VBoxGuestAdditions.iso` (ver
 bash scripts/install-samsung-emulator.sh
 ```
 
-Equivale a: instalar VirtualBox + extraer ZIP/tar → `tools/samsung-sdk-4.1/` → build del widget → `Apps/LegacyPlayer` → importar OVA y dejar la VM con la tabla de abajo.
+Equivale a: instalar VirtualBox + extraer ZIP/tar → `emulator/sdk-4.1/` → build del widget → `Apps/LegacyPlayer` → importar OVA y dejar la VM con la tabla de abajo.
 
 ```bash
 bash scripts/install-samsung-emulator.sh --start   # lo mismo y arranca la GUI
@@ -76,9 +76,9 @@ npm run emulator:run       # sync + startvm
 ## Extraer a mano (si no usa el install)
 
 ```bash
-mkdir -p tools/samsung-sdk-4.1
-unzip emulator/2013_Smart_TV_Emulator_4_1_VB.zip -d tools/samsung-sdk-4.1
-tar -xzf emulator/2013_Samsung_TV_SDK_4_1_LNX.tar.gz -C tools/samsung-sdk-4.1
+mkdir -p emulator/sdk-4.1
+unzip emulator/2013_Smart_TV_Emulator_4_1_VB.zip -d emulator/sdk-4.1
+tar -xzf emulator/2013_Samsung_TV_SDK_4_1_LNX.tar.gz -C emulator/sdk-4.1
 bash scripts/setup-samsung-emulator.sh
 ```
 
@@ -104,7 +104,7 @@ Nombre: **`2013_Smart_TV_Emulator`**.
 | VT-x / AMD-V host | — | **On en BIOS** |
 | Nested VT-x/AMD-V | Off | **On** (`--nested-hw-virt on`) |
 | Clipboard | Off | Bidireccional (opcional) |
-| Shared folder | `Apps` → `D:\Share\Apps` | `Apps` → `tools/samsung-sdk-4.1/Samsung_TV_SDK_4_Linux/Apps` |
+| Shared folder | `Apps` → `D:\Share\Apps` | `Apps` → `emulator/sdk-4.1/Samsung_TV_SDK_4_Linux/Apps` |
 | Maximum Guest Screen Size | Automatic → 640×480 | **Hint 1280×800** (no Automatic) |
 | Auto-resize Guest Display | Off | **On** |
 | Scale Factor | — | **100 %** (`GUI/Scale` false). Scale agranda píxeles; no recupera el recorte |
@@ -243,7 +243,7 @@ Comprobado en octubre 2026 (OVA **2013 Smart TV Emulator**, VirtualBox 7, widget
 - App: `sendReadyEvent`, polyfills `orsay`, tech `orsay`, SEF **1.113**.
 - D-pad: foco amarillo, LAN / NAT / LOC / Cargar / URL.
 - Red guest: DHCP en **`eth1`** (no `eth0`). Maple hace HEAD HTTP (`probe 200`) a NAT (`10.0.2.2:3080`), LAN (`http://<IP-LAN-del-host>:3080`) y **LOC** (`http://127.0.0.1:8080/media/video.mp4`).
-- Servidor Range en el host (`scripts/serve-orsay-media.js`, puerto **3080**). Servidor Range **dentro del guest** (`samsung/orsay/guest-http.py`, puerto **8080**), arrancado por `guest-net.sh` vía `/etc/rc.local`.
+- Servidor Range en el host (`scripts/serve-orsay-media.js`, puerto **3080**). Servidor Range **dentro del guest** (`platforms/samsung/orsay/guest-http.py`, puerto **8080**), arrancado por `guest-net.sh` vía `/etc/rc.local`.
 - MP4 de prueba: H.264 **Baseline** + AAC, `faststart` (`media/video.mp4`).
 
 ### Qué no funciona

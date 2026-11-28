@@ -27,7 +27,7 @@
 - [x] Solo audio — parcial: `ui.audioOnly`
 - [x] ARIA control remoto — mejorado: `aria-pressed`, `aria-live`, foco en toolbar
 - [x] Calidad YouTube API — `availableQualities()`, `quality()`
-- [x] Plugins / techs — documentado en [API.md](./API.md) (`registerTech`)
+- [x] Plugins / techs — documentado en [API.md](../../docs/API.md) (`registerTech`)
 
 ### Correcciones
 
@@ -37,7 +37,7 @@
 ## Favicon
 
 - [x] `favicon.ico` en la raíz — multi-resolución **16×16, 32×32, 48×48** generado con `npm run icons`
-- [x] Fuente: `dist/icon_base.png` — ver [ICONS.md](./ICONS.md)
+- [x] Fuente: `dist/icon_base.png` — ver [ICONS.md](../../docs/ICONS.md)
 - [x] `<link rel="shortcut icon">` + `<link rel="icon">` en `index.html` (IE8)
 
 ## Peso del bundle (referencia)
@@ -51,7 +51,7 @@ npm run size
 | `legacy-player.min.js` | ~23 KB |
 | `legacy-player.minimal.min.js` | ~13 KB |
 
-Ver [BUNDLE-SIZE.md](./BUNDLE-SIZE.md).
+Ver [BUNDLE-SIZE.md](../../docs/BUNDLE-SIZE.md).
 
 ## Pendiente post-1.0
 
@@ -65,5 +65,5 @@ Ver [BUNDLE-SIZE.md](./BUNDLE-SIZE.md).
 ## Referencias
 
 - [CHANGELOG.md](../CHANGELOG.md)
-- [API.md](./API.md)
-- [CI.md](./CI.md)
+- [API.md](../../docs/API.md)
+- [CI.md](../../docs/CI.md)

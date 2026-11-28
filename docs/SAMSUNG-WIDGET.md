@@ -6,10 +6,10 @@ Esqueleto para instalar Legacy Player como app del launcher, no solo como URL en
 
 | Ruta | Uso |
 |------|-----|
-| `samsung/orsay/` | `config.xml` + `index.html` Maple 2012–2014. Vista previa: `http://localhost:3000/samsung/orsay/` |
-| `samsung/orsay/http-bases.example.js` | Plantilla NAT/LAN/LOC. `http-bases.js` lo genera el sync (no se versiona) |
-| `samsung/tizen/` | `config.xml` W3C + `index.html` Tizen TV 2.3+ |
-| `npm run icons` | Genera `samsung/orsay/icons/*.png` y `samsung/tizen/icon.png` (512×423) desde `dist/icon_base.png` |
+| `platforms/samsung/orsay/` | `config.xml` + `index.html` Maple 2012–2014. Vista previa: `http://localhost:3000/platforms/samsung/orsay/` |
+| `platforms/samsung/orsay/http-bases.example.js` | Plantilla NAT/LAN/LOC. `http-bases.js` lo genera el sync (no se versiona) |
+| `platforms/samsung/tizen/` | `config.xml` W3C + `index.html` Tizen TV 2.3+ |
+| `npm run icons` | Genera `platforms/samsung/orsay/icons/*.png` y `platforms/samsung/tizen/icon.png` (512×423) desde `dist/icon_base.png` |
 | `npm run widget` | Copia bundle, CSS y polyfills a `dist/widgets/orsay` y `dist/widgets/tizen` |
 
 El televisor **UN40ES6800** (2012) es Orsay, no Tizen. Use el paquete `orsay`.
@@ -24,7 +24,7 @@ SDK y emulador VirtualBox: [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md). De cero
 | `icons/bigthumb.png` | 115×95 | `BigThumbIcon` |
 | `icons/list.png` | 85×70 | `ListIcon` |
 | `icons/biglist.png` | 95×78 | `BigListIcon` |
-| `samsung/tizen/icon.png` | 512×423 | `<icon>` Tizen TV |
+| `platforms/samsung/tizen/icon.png` | 512×423 | `<icon>` Tizen TV |
 
 ## Empaquetar
 
@@ -99,6 +99,6 @@ El perfil que carga es `samsung-tizen`. El `package` del `config.xml` es `lgcypl
 
 ## Sin widget
 
-Si solo quiere probar el reproductor en la TV, sirva el repo por HTTP y abra `examples/samsung-tv-lan-demo.html`. Ver [TRANSCODING.md](./TRANSCODING.md).
+Si solo quiere probar el reproductor en la TV, sirva el repo por HTTP y abra `site/demos/samsung-tv-lan-demo.html`. Ver [TRANSCODING.md](./TRANSCODING.md).
 
 Emulador SDK 4.1 (VirtualBox, no Tizen): [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md).

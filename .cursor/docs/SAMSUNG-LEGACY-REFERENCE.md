@@ -1,6 +1,6 @@
 # Referencia Samsung — prototipos históricos (archivados)
 
-**Nota:** La carpeta `old/` fue eliminada del repositorio en v1.0.x. Este documento conserva fragmentos útiles para el [plan de desarrollo](./PLAN-DESARROLLO.md).
+**Nota:** La carpeta `old/` fue eliminada del repositorio en v1.0.x. Este documento conserva fragmentos útiles para el [plan de desarrollo](../../docs/PLAN-DESARROLLO.md).
 
 ## Contexto
 
@@ -97,7 +97,7 @@ const host = process.env.HOST || '0.0.0.0';
 // disableHostCheck: true  — acceso desde IP de la TV
 ```
 
-**Equivalente actual:** `./run` / `npx serve . -l 3000` + `examples/samsung-tv-lan-demo.html`.
+**Equivalente actual:** `./run` / `npx serve . -l 3000` + `site/demos/samsung-tv-lan-demo.html`.
 
 ---
 
@@ -133,7 +133,7 @@ compress: {
 </video>
 ```
 
-No portar React/Video.js — ver [DEPRECATED.md](./DEPRECATED.md).
+No portar React/Video.js — ver [DEPRECATED.md](../../docs/DEPRECATED.md).
 
 ---
 
@@ -141,11 +141,11 @@ No portar React/Video.js — ver [DEPRECATED.md](./DEPRECATED.md).
 
 El prototipo incluía `elephantsdream` con MP4 + varios `.vtt` + capítulos (estilo Video.js examples).
 
-**Backlog:** `examples/samsung-tv-tracks-demo.html` con WebVTT del proyecto actual (`examples/subtitles/es.vtt`).
+**Backlog:** `demos/samsung-tv-tracks-demo.html` con WebVTT del proyecto actual (`site/demos/subtitles/es.vtt`).
 
 ---
 
 ## Referencias
 
-- [PLAN-DESARROLLO.md](./PLAN-DESARROLLO.md) — Fase 6, 8 y UN40ES6800
-- [DEVICE-PROFILES.md](./DEVICE-PROFILES.md) — perfiles `samsung-*`
+- [PLAN-DESARROLLO.md](../../docs/PLAN-DESARROLLO.md) — Fase 6, 8 y UN40ES6800
+- [DEVICE-PROFILES.md](../../docs/DEVICE-PROFILES.md) — perfiles `samsung-*`

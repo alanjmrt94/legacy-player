@@ -1,4 +1,4 @@
-# API pública — Legacy Player v1.2.0
+# API pública — Legacy Player v1.3.0
 
 Documentación de la API estable para integradores y plugins (techs).
 
@@ -22,7 +22,7 @@ Desde JSON externo:
 ```javascript
 LegacyPlayer.bootstrapFromConfig({
   el: '#player',
-  configUrl: 'examples/config-demo.json'
+  configUrl: 'demos/config-demo.json'  /* relativo a /site/ */
 });
 ```
 
@@ -95,24 +95,25 @@ player.pictureInPicture(false); // salir
 
 Config: `features.pip: true` (por defecto), `ui.showPiP: true`.
 
-## Chromecast (parcial)
+## Chromecast (sender web)
 
-No incluye el SDK de Google Cast. Expone detección y evento para integrar el sender:
+Con `features.cast: true`, `player.cast()` carga el sender de Google (`cast_sender.js`) si hace falta y pide una sesión (`chrome.cast.requestSession`). Solo Chrome/Edge con extensión Cast; perfiles Orsay/IE8 llevan `cast: false`.
 
 ```javascript
 config: { features: { cast: true }, ui: { showCast: true } }
 
-player.on('castrequest', function() {
-  // cargar cast.framework.js y abrir sesión aquí
-});
+player.on('castrequest', function() { /* sesión pedida */ });
+player.on('castconnected', function(e) { /* e.detail.session */ });
 player.on('castunavailable', function(e) {
-  console.log(e.detail.reason); // 'disabled' | 'unsupported'
+  // 'disabled' | 'unsupported' | 'session-failed'
 });
 
 player.cast();
 ```
 
-**DLNA:** no hay API web estándar en navegadores legacy; use proxy o app nativa.
+Helpers: `LegacyUtils.loadCastSender(cb)`, `LegacyUtils.requestCastSession(cb)`, `LegacyUtils.isCastAvailable()`.
+
+No incluye app **receiver** Cast ni media custom en el dispositivo. **DLNA:** fuera de alcance web (stack nativo); ver roadmap pendiente.
 
 ## Modos especiales
 
@@ -150,7 +151,7 @@ Oculta el video visualmente; el audio sigue reproduciendo.
 
 ## Eventos
 
-`ready`, `play`, `pause`, `ended`, `timeupdate`, `volumechange`, `error`, `src`, `qualitychange`, `castrequest`, `castunavailable`, `enterpictureinpicture`, `playlistindex`, `texttrackchange`, `formatunsupported`.
+`ready`, `play`, `pause`, `ended`, `timeupdate`, `volumechange`, `error`, `src`, `qualitychange`, `castrequest`, `castconnected`, `castunavailable`, `enterpictureinpicture`, `playlistindex`, `texttrackchange`, `formatunsupported`.
 
 ```javascript
 player.on('ready', function() {});
@@ -217,4 +218,4 @@ LegacyPlayer.config.resolve({ profile: 'ie8' });
 ## Referencias
 
 - [DEVICE-PROFILES.md](./DEVICE-PROFILES.md)
-- [VERSION-1.0.0.md](./VERSION-1.0.0.md)
+- [VERSION-1.0.0.md](../.cursor/docs/versions/VERSION-1.0.0.md)

@@ -39,7 +39,7 @@ Controles en barra: **◀** `1 / N` **▶** (solo si hay más de un ítem).
 
 - `memory.lazyLoadExternalApis: true` (por defecto)
 - YouTube, Vimeo, hls.js y polyfills IE8 solo se cargan cuando la tech correspondiente se usa
-- Documentado en [BUNDLE-SIZE.md](./BUNDLE-SIZE.md)
+- Documentado en [BUNDLE-SIZE.md](../../docs/BUNDLE-SIZE.md)
 
 ### 4.4 — Buffer HLS
 
@@ -52,7 +52,7 @@ Controles en barra: **◀** `1 / N` **▶** (solo si hay más de un ítem).
 
 ### 4.6 — Comparativa de peso
 
-- [BUNDLE-SIZE.md](./BUNDLE-SIZE.md) + script `npm run size`
+- [BUNDLE-SIZE.md](../../docs/BUNDLE-SIZE.md) + script `npm run size`
 
 ## Tests en navegador
 

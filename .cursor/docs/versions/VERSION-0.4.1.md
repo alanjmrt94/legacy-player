@@ -64,5 +64,5 @@ config: {
 ## Referencias
 
 - [VERSION-0.4.0.md](./VERSION-0.4.0.md) — Fase 3 (funcionalidad base)
-- [DEVICE-PROFILES.md](./DEVICE-PROFILES.md)
+- [DEVICE-PROFILES.md](../../docs/DEVICE-PROFILES.md)
 - [CHANGELOG.md](../CHANGELOG.md)

@@ -1,13 +1,14 @@
 # Plan de desarrollo — Legacy Player
 
-**Última actualización:** octubre 2026 (v1.2.0)  
-**Estado:** v1.2.0; emulador SDK 4.1 (app/D-pad OK, video EMP no); falta TV / Android / IE8 físicos  
-**Plan local (agente):** `.cursor/plans/legacy-player-v1.1-samsung.md` (carpeta `.cursor/` no versionada)  
-**Repositorio público:** https://github.com/alanjmrt94/legacy-player
+**Última actualización:** noviembre 2026 (v1.3.0 + P2 deuda)  
+**Estado:** v1.3.0; emulador SDK 4.1 (app/D-pad OK, video EMP no); hardware TV/Android/IE8 **bloqueado**  
+**Backlog activo (local):** [plan.pending.md](../.cursor/plans/plan.pending.md)  
+**Remoto:** `package.json` → `repository.url`
 
-Documento maestro del roadmap. Los hitos cerrados viven en [CHANGELOG.md](../CHANGELOG.md) y `docs/VERSION-*.md`.
+Documento maestro del roadmap. Los hitos cerrados viven en [CHANGELOG.md](../CHANGELOG.md) y [`.cursor/docs/versions/`](../.cursor/docs/versions/). Artefactos: [DIST.md](./DIST.md). Backlog: [plan.pending.md](../.cursor/plans/plan.pending.md). Docs internos Cursor: [`.cursor/docs/`](../.cursor/docs/).
 
-Fragmentos de código de prototipos Samsung archivados: [SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md).
+Fragmentos de código de prototipos Samsung archivados: [SAMSUNG-LEGACY-REFERENCE.md](../.cursor/docs/SAMSUNG-LEGACY-REFERENCE.md).  
+IE Ability vs IE8 real: [TESTING-IE-LEGACY.md](../.cursor/docs/TESTING-IE-LEGACY.md). TLS/LAN: [SSL-TLS-LAN.md](./SSL-TLS-LAN.md).
 
 ---
 
@@ -35,18 +36,19 @@ Fragmentos de código de prototipos Samsung archivados: [SAMSUNG-LEGACY-REFERENC
 - [x] Favicon e iconos (`dist/icon_base.png` + `npm run icons`)
 - [ ] Pruebas en hardware real (Android 4.4+, Samsung TV, IE8)
 
-Ver [VERSION-1.0.0.md](./VERSION-1.0.0.md), [VERSION-1.0.1.md](./VERSION-1.0.1.md), [VERSION-1.1.0.md](./VERSION-1.1.0.md) y [VERSION-1.2.0.md](./VERSION-1.2.0.md).
+Ver [VERSION-1.0.0.md](../.cursor/docs/versions/VERSION-1.0.0.md), [VERSION-1.0.1.md](../.cursor/docs/versions/VERSION-1.0.1.md), [VERSION-1.1.0.md](../.cursor/docs/versions/VERSION-1.1.0.md), [VERSION-1.2.0.md](../.cursor/docs/versions/VERSION-1.2.0.md) y [VERSION-1.3.0.md](../.cursor/docs/versions/VERSION-1.3.0.md).
 
 ---
 
 ## Pendiente post-1.0 (general)
 
-- [ ] Validación en **Android 4.4+**
-- [ ] Validación en **Samsung TV físico** (Orsay / Tizen)
-- [ ] Validación en **IE8 real** (no solo emulación)
-- [ ] SDK Cast completo (hoy: eventos `castrequest` / `castunavailable`)
-- [ ] DLNA (fuera de alcance web estándar; stack nativo)
-- [ ] CI BrowserStack / Sauce con credenciales en GitLab
+- [!] Validación en **Android 4.4+** → [plan.pending.md](../.cursor/plans/plan.pending.md)
+- [!] Validación en **Samsung TV físico** (Orsay / Tizen) → plan.pending
+- [!] Validación en **IE8 real** (no solo emulación) → plan.pending
+- [x] Cast **sender** web (`loadCastSender` + sesión); receiver Cast app → fuera / pending
+- [!] DLNA (fuera de alcance web estándar; stack nativo) → plan.pending
+- [x] CI BrowserStack / Sauce: jobs listos ([CI.md](./CI.md)); credenciales solo en CI masked
+- [x] Política `dist/` versionado + `npm run check:dist` ([DIST.md](./DIST.md))
 
 ---
 
@@ -54,14 +56,14 @@ Ver [VERSION-1.0.0.md](./VERSION-1.0.0.md), [VERSION-1.0.1.md](./VERSION-1.0.1.m
 
 Requerido para instalación en launcher de TV (no solo abrir URL en navegador).
 
-- [x] Esqueleto `config.xml` Orsay (Maple 2012–2014) — `samsung/orsay/config.xml`
-- [x] Esqueleto `config.xml` Tizen 2.x+ — `samsung/tizen/config.xml`
+- [x] Esqueleto `config.xml` Orsay (Maple 2012–2014) — `platforms/samsung/orsay/config.xml`
+- [x] Esqueleto `config.xml` Tizen 2.x+ — `platforms/samsung/tizen/config.xml`
 - [x] Guía empaquetado (ZIP Orsay / `.wgt` Tizen) y despliegue USB / servidor de apps — [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md)
 - [x] Iconos del widget desde `dist/icon_base.png` (tamaños Samsung) — `npm run icons`
 - [x] Documentar en [DEVICE-PROFILES.md](./DEVICE-PROFILES.md)
 - [x] Emulador SDK 4.1 (VirtualBox) y script de cero — [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md), `npm run emulator:install`
 
-El prototipo histórico **no** incluía widget; solo HTML estático por HTTP LAN (ver [SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md)).
+El prototipo histórico **no** incluía widget; solo HTML estático por HTTP LAN (ver [SAMSUNG-LEGACY-REFERENCE.md](../.cursor/docs/SAMSUNG-LEGACY-REFERENCE.md)).
 
 ---
 
@@ -78,7 +80,7 @@ Próximos pasos detallados: [SAMSUNG-EMULATOR.md — Próximos pasos](./SAMSUNG-
 
 ## Fase 8 — Mejoras desde prototipo Samsung (archivado)
 
-Resumen de investigación (jul 2026). Código útil preservado en [SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md).
+Resumen de investigación (jul 2026). Código útil preservado en [SAMSUNG-LEGACY-REFERENCE.md](../.cursor/docs/SAMSUNG-LEGACY-REFERENCE.md).
 
 ### Ya absorbido por Legacy Player v1.0.x
 
@@ -87,7 +89,7 @@ Resumen de investigación (jul 2026). Código útil preservado en [SAMSUNG-LEGAC
 - [x] Polyfills tier Orsay — `src/polyfills/loader.js`
 - [x] Teclas media TV — `src/ui/remote.js`
 - [x] Tema TV — `src/css/legacy-player.css`
-- [x] Demo LAN MP4 — `examples/samsung-tv-lan-demo.html`
+- [x] Demo LAN MP4 — `site/demos/samsung-tv-lan-demo.html`
 - [x] HLS nativo Tizen — `src/techs/hls-tech.js`
 
 ### Mejoras a portar (backlog)
@@ -100,7 +102,7 @@ Resumen de investigación (jul 2026). Código útil preservado en [SAMSUNG-LEGAC
 
 #### 8.2 — Demo pistas WebVTT / capítulos (media)
 
-- [x] `examples/samsung-tv-tracks-demo.html`
+- [x] `site/demos/samsung-tv-tracks-demo.html`
 - [ ] Validar subtítulos en Orsay (WebVTT puede no ser nativo; el demo lo avisa)
 
 #### 8.3 — Documentación Orsay bootstrap (media)
@@ -145,16 +147,21 @@ Resumen de investigación (jul 2026). Código útil preservado en [SAMSUNG-LEGAC
 
 ## Artefactos en git vs `.gitignore`
 
+Política completa: [DIST.md](./DIST.md) (artefactos versionados + `npm run check:dist`).
+
 | Ruta | ¿Versionar? | Motivo |
 |------|-------------|--------|
 | `src/` | Sí | Código fuente |
-| `dist/*.js`, `dist/techs/` | Sí (por ahora) | Despliegue en TV sin Node/npm |
+| `dist/*.js`, `dist/techs/` | Sí | TV sin Node; CI `npm run check:dist` |
 | `dist/icon_base.png` | Sí | Fuente del icono |
-| `favicon.ico` | Sí | Favicon multi-resolución (16/32/48) |
+| `site/favicon.ico` | Sí | Favicon multi-resolución (16/32/48) |
 | `dist/icons/*.png` | Sí | PNGs de referencia; `npm run icons` solo crea faltantes |
+| `dist/widgets/` | No | `npm run widget` |
 | `emulator/*.zip`, `emulator/*.tar.gz` | No | SDK Samsung ~1 GB (`.gitignore`) |
-| `tools/samsung-sdk-4.1/` | No | Extracción local del SDK / OVA |
-| `samsung/orsay/http-bases.js` | No | IP LAN del host; versionar `http-bases.example.js` |
+| `emulator/sdk-4.1/` | No | Extracción local del SDK / OVA |
+| `platforms/samsung/` | Sí | Fuente widget Orsay/Tizen |
+| `platforms/samsung/orsay/http-bases.js` | No | IP LAN del host; versionar `http-bases.example.js` |
+| `site/` (+ `site/demos/`) | Sí | Playground + demos HTML/JSON |
 
 ---
 
@@ -168,19 +175,25 @@ npm run emulator:install   # VirtualBox + SDK 4.1 + VM (ZIP en emulator/)
 npm run emulator:run       # arrancar emulador
 npm run test       # unit + Playwright
 npm run size       # peso gzip
+npm run check:dist # drift dist/ tras build (CI)
 ```
 
 ---
 
 ## Referencias cruzadas
 
+- [DIST.md](./DIST.md) — política `dist/` versionado
+- [CI.md](./CI.md) — pipeline, credenciales opcionales, Testem
 - [SAMSUNG-WIDGET.md](./SAMSUNG-WIDGET.md) — widget Orsay / Tizen
 - [SAMSUNG-EMULATOR.md](./SAMSUNG-EMULATOR.md) — SDK 4.1, VM VirtualBox (1 GB, VBoxVGA, Hint 1280×800, Additions 4.1)
-- [VERSION-1.2.0.md](./VERSION-1.2.0.md)
-- [VERSION-1.1.0.md](./VERSION-1.1.0.md)
+- [VERSION-1.3.0.md](../.cursor/docs/versions/VERSION-1.3.0.md)
+- [VERSION-1.2.0.md](../.cursor/docs/versions/VERSION-1.2.0.md)
+- [VERSION-1.1.0.md](../.cursor/docs/versions/VERSION-1.1.0.md)
 - [PUBLISHING.md](./PUBLISHING.md) — GitHub público, clone, push, distribución
-- [SAMSUNG-LEGACY-REFERENCE.md](./SAMSUNG-LEGACY-REFERENCE.md) — código archivado de prototipos
+- [SAMSUNG-LEGACY-REFERENCE.md](../.cursor/docs/SAMSUNG-LEGACY-REFERENCE.md) — código archivado de prototipos
 - [DEVICE-PROFILES.md](./DEVICE-PROFILES.md) — perfiles Samsung
+- [TESTING-IE-LEGACY.md](../.cursor/docs/TESTING-IE-LEGACY.md) — IE Ability vs IE8 real
+- [SSL-TLS-LAN.md](./SSL-TLS-LAN.md) — HTTP LAN / proxy TLS
 - [ICONS.md](./ICONS.md) — favicon legacy
-- [POLYFILLS-AUDIT.md](./POLYFILLS-AUDIT.md) — IE8 / Orsay
-- [API.md](./API.md) — API pública v1.2.0
+- [POLYFILLS-AUDIT.md](../.cursor/docs/POLYFILLS-AUDIT.md) — IE8 / Orsay
+- [API.md](./API.md) — API pública v1.3.0

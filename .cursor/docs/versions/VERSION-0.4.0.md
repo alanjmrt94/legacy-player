@@ -14,7 +14,7 @@ Perfiles dedicados para **Android 4/5**, **Samsung Orsay**, **Samsung Tizen**, *
 - Techs: `native` + `youtube` (sin HLS ni Vimeo)
 - UI táctil (`ui.touchFriendly`)
 - `preload: 'none'` y buffer reducido
-- Demo: `examples/android-legacy-demo.html`
+- Demo: `demos/android-legacy-demo.html`
 
 ### 3.2 — Perfil Samsung Orsay (`samsung-orsay`)
 
@@ -92,7 +92,7 @@ config: {
 
 Orden de concatenación actualizado: incluye `platform.js`, `flash-tech.js`, `offline/register.js`.
 
-Ver también [DEVICE-PROFILES.md](./DEVICE-PROFILES.md).
+Ver también [DEVICE-PROFILES.md](../../docs/DEVICE-PROFILES.md).
 
 ---
 

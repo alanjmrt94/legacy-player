@@ -29,7 +29,7 @@ Amplía las fuentes soportadas con **Vimeo**, **HLS** opcional, **detección de 
 
 ### 2.4 — Transcodificación
 
-- Documentado en [TRANSCODING.md](./TRANSCODING.md)
+- Documentado en [TRANSCODING.md](../../docs/TRANSCODING.md)
 
 ### 2.5 — Playlist
 
